@@ -1,0 +1,73 @@
+{
+  "name": "splashpay-main",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Splash Pay: pay a café in USDC, the café gets ringgit stablecoins in its own wallet. Non-custodial, on Solana.",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.33.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "program:build": "bash scripts/anchor.sh build",
+    "program:test": "bash scripts/anchor.sh test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@gsap/react": "2.1.2",
+    "@noble/curves": "2.4.0",
+    "@phosphor-icons/react": "2.1.10",
+    "@privy-io/react-auth": "3.52.2",
+    "@solana-program/compute-budget": "0.20.0",
+    "@solana-program/memo": "0.16.0",
+    "@solana-program/system": "0.16.0",
+    "@solana-program/token": "0.18.0",
+    "@solana/kit": "8.6.0",
+    "drizzle-orm": "0.45.4",
+    "geist": "1.9.2",
+    "gsap": "3.15.1",
+    "motion": "15.0.1",
+    "next": "16.5.0",
+    "next-themes": "0.4.6",
+    "postgres": "3.4.10",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.4",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp"
+    ]
+  }
+}

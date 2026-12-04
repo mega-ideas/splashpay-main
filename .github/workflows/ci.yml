@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan history for secrets
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 \
+            detect --source /repo --redact --verbose --exit-code 1
+
+  web:
+    name: lint, typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+        env:
+          NEXT_PUBLIC_SOLANA_CLUSTER: devnet
+          NEXT_PUBLIC_JUDGE_MODE: "true"
+
+  program:
+    name: anchor build and LiteSVM tests
+    runs-on: ubuntu-latest
+    container: solanafoundation/anchor:v1.0.2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /root/.cargo/registry
+            target
+          key: anchor-${{ hashFiles('Cargo.lock') }}
+      - name: Build (no program keypair is kept)
+        run: |
+          anchor build --ignore-keys
+          rm -f target/deploy/*-keypair.json
+      - name: Check the committed IDL matches the build
+        run: diff -u programs/splash-pay/idl/splash_pay.json target/idl/splash_pay.json
+      - run: cargo test -p splash-pay
