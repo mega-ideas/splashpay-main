@@ -1,0 +1,150 @@
+"use client";
+
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { CaretDown, CheckCircle, ShieldCheck, WarningCircle, SealCheck } from "@phosphor-icons/react";
+import { Sheet } from "@/components/glass/sheet";
+import { Amount } from "@/components/glass/amount";
+import { PillButton } from "@/components/glass/pill-button";
+import { EASE } from "@/lib/motion";
+import { cn } from "@/lib/cn";
+
+export interface SheetRow {
+  label: string;
+  value: React.ReactNode;
+}
+
+/**
+ * The one approve sheet (spec 5.1 step 6), reused by checkout, send and cash
+ * out. It only offers the button when the transaction's test run passed;
+ * otherwise it shows the reason and no button.
+ */
+export function ApproveSheet({
+  open,
+  onClose,
+  title,
+  head,
+  amountSen,
+  summary,
+  rows,
+  details,
+  checks,
+  simulation,
+  confirmLabel = "Confirm payment",
+  onConfirm,
+  busy,
+  status,
+  error,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  head: React.ReactNode;
+  amountSen: number | bigint;
+  summary?: React.ReactNode;
+  rows: SheetRow[];
+  details?: SheetRow[];
+  checks?: { ok: boolean; text: string };
+  simulation: { ran: boolean; ok: boolean; error: string | null } | null;
+  confirmLabel?: string;
+  onConfirm: () => void;
+  busy?: boolean;
+  status?: string | null;
+  error?: string | null;
+}) {
+  const [showDetails, setShowDetails] = useState(false);
+  const canPay = Boolean(simulation?.ran && simulation.ok && checks?.ok !== false);
+
+  return (
+    <Sheet open={open} onClose={busy ? () => {} : onClose} title={title} dismissible={!busy}>
+      <div className="flex items-center gap-3">{head}</div>
+      <div className="mt-4">
+        <Amount sen={amountSen} className="text-[52px]" />
+      </div>
+      {summary ? <div className="mt-2 text-[14px] text-sub">{summary}</div> : null}
+
+      <dl className="glass-strong mt-4 rounded-[20px] px-4" style={{ background: "var(--glass-strong)", border: "1px solid var(--glass-border)" }}>
+        {rows.map((r, i) => (
+          <div key={r.label} className={cn("flex items-center justify-between gap-3 py-3 text-[14px]", i > 0 && "border-t border-line")}>
+            <dt className="text-sub">{r.label}</dt>
+            <dd className="text-right font-semibold">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {details?.length ? (
+        <div className="mt-2">
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center justify-between px-1 text-[14px] font-semibold text-sub"
+            aria-expanded={showDetails}
+            onClick={() => setShowDetails((s) => !s)}
+          >
+            Transaction details
+            <motion.span animate={{ rotate: showDetails ? 180 : 0 }} transition={{ duration: 0.2, ease: EASE.signature }}>
+              <CaretDown size={16} weight="bold" />
+            </motion.span>
+          </button>
+          <AnimatePresence initial={false}>
+            {showDetails ? (
+              <motion.dl
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1, transition: { duration: 0.32, ease: EASE.signature } }}
+                exit={{ height: 0, opacity: 0, transition: { duration: 0.2, ease: EASE.exit } }}
+                className="overflow-hidden px-1"
+              >
+                {details.map((r) => (
+                  <div key={r.label} className="flex items-start justify-between gap-4 py-1.5 text-[13px]">
+                    <dt className="text-sub">{r.label}</dt>
+                    <dd className="tabular max-w-[62%] break-all text-right">{r.value}</dd>
+                  </div>
+                ))}
+              </motion.dl>
+            ) : null}
+          </AnimatePresence>
+        </div>
+      ) : null}
+
+      {checks ? (
+        <p
+          className="mt-3 flex items-center gap-2 rounded-2xl px-3 py-2.5 text-[13px] font-semibold"
+          style={{
+            background: checks.ok ? "var(--chip-green-bg)" : "var(--chip-gold-bg)",
+            color: checks.ok ? "var(--green-text)" : "var(--gold-text)",
+          }}
+        >
+          {checks.ok ? <ShieldCheck size={18} weight="fill" /> : <WarningCircle size={18} weight="fill" />}
+          {checks.text}
+        </p>
+      ) : null}
+
+      {simulation?.ran && simulation.ok ? (
+        <p className="mt-2 flex items-center gap-2 px-1 text-[13px] text-green">
+          <CheckCircle size={16} weight="fill" /> Test run passed
+        </p>
+      ) : null}
+      {simulation?.ran && !simulation.ok ? (
+        <p role="alert" className="mt-2 flex items-center gap-2 px-1 text-[13px] font-semibold text-red">
+          <WarningCircle size={16} weight="fill" /> {simulation.error ?? "The test run failed."} No money moved.
+        </p>
+      ) : null}
+      {error ? (
+        <p role="alert" className="mt-2 px-1 text-[13px] font-semibold text-red">
+          {error}
+        </p>
+      ) : null}
+
+      <div className="mt-4">
+        {canPay ? (
+          <PillButton size="lg" onClick={onConfirm} disabled={busy} aria-busy={busy}>
+            <SealCheck size={22} weight="bold" />
+            {busy ? (status ?? "Confirming…") : confirmLabel}
+          </PillButton>
+        ) : null}
+        <PillButton variant="ghost" className="mt-1 w-full" onClick={onClose} disabled={busy}>
+          Cancel
+        </PillButton>
+      </div>
+    </Sheet>
+  );
+}
