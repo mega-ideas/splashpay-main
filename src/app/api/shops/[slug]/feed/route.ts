@@ -1,0 +1,100 @@
+import { shopFeed, type OrderView } from "@/server/orders";
+import { onOrderEvent } from "@/server/feed";
+import { decodeProof, verifyOwnerProof } from "@/lib/owner-auth";
+import { publicConfig } from "@/lib/config";
+import { handle, json } from "@/server/http";
+
+// Café orders and takings (spec 5.2). Server-sent events: a snapshot, then
+// each newly paid order. Pushes instantly on the same instance and polls the
+// database every 2 s otherwise. The client falls back to polling every 3 s.
+
+export const dynamic = "force-dynamic";
+
+/** Start of "today" in Malaysia (UTC+8, no DST). */
+function startOfMytDay(now = new Date()): Date {
+  const myt = new Date(now.getTime() + 8 * 3600_000);
+  myt.setUTCHours(0, 0, 0, 0);
+  return new Date(myt.getTime() - 8 * 3600_000);
+}
+
+function takings(orders: OrderView[]) {
+  const since = startOfMytDay().getTime();
+  const today = orders.filter((o) => o.paidAt && Date.parse(o.paidAt) >= since);
+  const byMint: Record<string, string> = {};
+  let totalSen = 0;
+  for (const o of today) {
+    totalSen += o.totalSen;
+    byMint[o.settleMint] = (BigInt(byMint[o.settleMint] ?? "0") + BigInt(o.settleAmountBase)).toString();
+  }
+  return { count: today.length, totalSen, byMint };
+}
+
+export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
+  try {
+    const { slug } = await ctx.params;
+    const first = await shopFeed(slug);
+    if (!first) return json({ error: "Shop not found." }, { status: 404 });
+    const { shop } = first;
+
+    const url = new URL(req.url);
+    const raw = url.searchParams.get("proof") ?? req.headers.get("x-owner-proof") ?? "";
+    const proof = decodeProof(raw);
+    const demoOpen = shop.isDemo && publicConfig.judgeMode;
+    if (!demoOpen && !(proof && shop.walletAddress && verifyOwnerProof(proof, slug, shop.walletAddress))) {
+      return json({ error: "Only the shop's owner can see its orders." }, { status: 401 });
+    }
+
+    const snapshot = { shop: { slug: shop.slug, name: shop.name, isDemo: shop.isDemo }, orders: first.orders, takings: takings(first.orders) };
+    if (url.searchParams.get("mode") === "poll") return json(snapshot);
+
+    const encoder = new TextEncoder();
+    let closed = false;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const send = (event: string, data: unknown) => {
+          if (closed) return;
+          controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+        };
+        const seen = new Set(first.orders.map((o) => o.id));
+        send("snapshot", snapshot);
+
+        const push = (o: OrderView) => {
+          if (seen.has(o.id)) return;
+          seen.add(o.id);
+          send("paid", o);
+        };
+        const off = onOrderEvent(slug, push);
+        const poll = setInterval(async () => {
+          try {
+            const next = await shopFeed(slug);
+            next?.orders.forEach(push);
+            send("ping", { t: Date.now() });
+          } catch {
+            /* keep the stream; the next poll may succeed */
+          }
+        }, 2_000);
+        // Serverless functions have a time limit; the client reconnects.
+        const stop = setTimeout(() => close(), 55_000);
+        const close = () => {
+          if (closed) return;
+          closed = true;
+          off();
+          clearInterval(poll);
+          clearTimeout(stop);
+          try {
+            controller.close();
+          } catch {
+            /* already closed */
+          }
+        };
+        req.signal.addEventListener("abort", close);
+      },
+    });
+
+    return new Response(stream, {
+      headers: { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" },
+    });
+  } catch (e) {
+    return handle(e);
+  }
+}

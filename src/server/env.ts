@@ -1,0 +1,43 @@
+import "server-only";
+import { z } from "zod";
+
+// Server secrets are read here and nowhere else. Values are never logged;
+// errors name the variable, never its contents.
+
+const schema = z.object({
+  HELIUS_RPC_URL: z.string().url().optional().or(z.literal("")),
+  FALLBACK_RPC_URL: z.string().url().optional().or(z.literal("")),
+  HELIUS_WEBHOOK_SECRET: z.string().optional(),
+  SPLASH_INTENT_SIGNER_SECRET: z.string().optional(),
+  COINGECKO_API_PLAN: z.enum(["demo", "pro"]).default("demo"),
+  COINGECKO_API_KEY: z.string().optional(),
+  JUPITER_API_KEY: z.string().optional(),
+  DATABASE_URL: z.string().optional(),
+  PRIVY_APP_SECRET: z.string().optional(),
+});
+
+let cached: z.infer<typeof schema> | null = null;
+
+export function serverEnv() {
+  if (!cached) {
+    const parsed = schema.safeParse(process.env);
+    if (!parsed.success) {
+      const names = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
+      throw new Error(`Invalid server environment: ${names}`);
+    }
+    cached = parsed.data;
+  }
+  return cached;
+}
+
+export class MissingEnvError extends Error {
+  constructor(readonly variable: string) {
+    super(`${variable} is not set on this server.`);
+  }
+}
+
+export function requireEnv<K extends keyof ReturnType<typeof serverEnv>>(key: K): NonNullable<ReturnType<typeof serverEnv>[K]> {
+  const v = serverEnv()[key];
+  if (v === undefined || v === null || v === "") throw new MissingEnvError(String(key));
+  return v as NonNullable<ReturnType<typeof serverEnv>[K]>;
+}

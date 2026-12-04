@@ -1,0 +1,165 @@
+// Spec section 4, plus the columns the splash_pay program needs (D43):
+// orders.order_seq (the ledger bit), intent expiry, and shops.shop_id_hex /
+// next_order_seq. Money is integers: sen as integer, base units as bigint.
+
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+const id = () => text("id").primaryKey();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    privyId: text("privy_id").notNull(),
+    handle: text("handle"),
+    walletAddress: text("wallet_address"),
+    displayMode: text("display_mode", { enum: ["simple", "crypto"] }).notNull().default("simple"),
+    kycLevel: text("kyc_level", { enum: ["none", "verified", "enhanced"] }).notNull().default("none"),
+    partnerCustomerRef: text("partner_customer_ref"),
+    signinMethodsCount: integer("signin_methods_count").notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("users_privy_id").on(t.privyId),
+    uniqueIndex("users_handle").on(t.handle),
+    index("users_wallet").on(t.walletAddress),
+  ],
+);
+
+export const linkedWallets = pgTable("linked_wallets", {
+  id: id(),
+  userId: text("user_id").notNull(),
+  address: text("address").notNull(),
+  kind: text("kind", { enum: ["phantom", "metamask", "binance_web3", "exchange_declared"] }).notNull(),
+  proofSig: text("proof_sig"),
+  linkedAt: createdAt(),
+});
+
+export const shops = pgTable(
+  "shops",
+  {
+    id: id(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    category: text("category").notNull().default("cafe"),
+    ownerUserId: text("owner_user_id"),
+    walletAddress: text("wallet_address").notNull(),
+    acceptedMints: text("accepted_mints").array().notNull().default(sql`'{}'::text[]`),
+    city: text("city"),
+    ssmNo: text("ssm_no"),
+    status: text("status", { enum: ["pending", "approved", "live"] }).notNull().default("pending"),
+    approvedBy: text("approved_by"),
+    isDemo: boolean("is_demo").notNull().default(false),
+    /** On-chain shop PDA, once registered with `register_shop`. */
+    onchainShop: text("onchain_shop"),
+    /** Next order_seq to hand out; the ledger bit for that order. */
+    nextOrderSeq: integer("next_order_seq").notNull().default(0),
+  },
+  (t) => [uniqueIndex("shops_slug").on(t.slug)],
+);
+
+export const menuItems = pgTable("menu_items", {
+  id: id(),
+  shopId: text("shop_id").notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  priceMyrSen: integer("price_myr_sen").notNull(),
+  icon: text("icon").notNull().default("coffee"),
+  active: boolean("active").notNull().default(true),
+  sort: integer("sort").notNull().default(0),
+});
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: id(),
+    shopId: text("shop_id").notNull(),
+    table: text("table_no").notNull(),
+    itemsJson: jsonb("items_json").notNull(),
+    totalMyrSen: integer("total_myr_sen").notNull(),
+    orderSeq: integer("order_seq").notNull(),
+    payMint: text("pay_mint"),
+    payAmountBase: bigint("pay_amount_base", { mode: "bigint" }),
+    settleMint: text("settle_mint").notNull(),
+    settleAmountBase: bigint("settle_amount_base", { mode: "bigint" }).notNull(),
+    payer: text("payer"),
+    /** Kept from the Solana Pay design: the intent's shop+seq is the reference now. */
+    referencePubkey: text("reference_pubkey").notNull(),
+    memo: text("memo").notNull(),
+    status: text("status", { enum: ["created", "pending", "paid", "expired"] }).notNull().default("created"),
+    intentExpiresAt: timestamp("intent_expires_at", { withTimezone: true }),
+    txSig: text("tx_sig"),
+    createdAt: createdAt(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("orders_reference").on(t.referencePubkey),
+    uniqueIndex("orders_shop_seq").on(t.shopId, t.orderSeq),
+    uniqueIndex("orders_tx_sig").on(t.txSig),
+    index("orders_shop_created").on(t.shopId, t.createdAt),
+  ],
+);
+
+export const deposits = pgTable(
+  "deposits",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    txSig: text("tx_sig").notNull(),
+    mint: text("mint").notNull(),
+    amountBase: bigint("amount_base", { mode: "bigint" }).notNull(),
+    sourceAddress: text("source_address"),
+    sourceKind: text("source_kind"),
+    screeningStatus: text("screening_status", { enum: ["checking", "clear", "flagged", "error"] })
+      .notNull()
+      .default("checking"),
+    screenedAt: timestamp("screened_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("deposits_tx_sig").on(t.txSig, t.mint)],
+);
+
+export const transfers = pgTable("transfers", {
+  id: id(),
+  fromUser: text("from_user").notNull(),
+  toUser: text("to_user").notNull(),
+  mint: text("mint").notNull(),
+  amountBase: bigint("amount_base", { mode: "bigint" }).notNull(),
+  txSig: text("tx_sig"),
+  createdAt: createdAt(),
+});
+
+export const exchangeAccts = pgTable("exchange_accts", {
+  id: id(),
+  userId: text("user_id").notNull(),
+  exchange: text("exchange", { enum: ["hata", "blox"] }).notNull(),
+  address: text("address").notNull(),
+  memo: text("memo"),
+  acceptedMints: text("accepted_mints").array().notNull().default(sql`'{}'::text[]`),
+  firstSendDone: boolean("first_send_done").notNull().default(false),
+  createdAt: createdAt(),
+});
+
+export const zekeDrafts = pgTable("zeke_drafts", {
+  id: id(),
+  userId: text("user_id").notNull(),
+  intentJson: jsonb("intent_json").notNull(),
+  status: text("status", { enum: ["draft", "approved", "rejected", "expired"] }).notNull().default("draft"),
+  createdAt: createdAt(),
+});
+
+export type Shop = typeof shops.$inferSelect;
+export type MenuItem = typeof menuItems.$inferSelect;
+export type Order = typeof orders.$inferSelect;
