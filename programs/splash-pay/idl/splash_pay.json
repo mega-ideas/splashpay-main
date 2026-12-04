@@ -1,0 +1,1656 @@
+{
+  "address": "SPLASHpay1111111111111111111111111111111111",
+  "metadata": {
+    "name": "splash_pay",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Splash Pay: non-custodial, pass-through settlement for Splash Menus orders"
+  },
+  "instructions": [
+    {
+      "name": "accept_admin",
+      "discriminator": [
+        112,
+        42,
+        45,
+        90,
+        116,
+        181,
+        13,
+        170
+      ],
+      "accounts": [
+        {
+          "name": "new_admin",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize",
+      "docs": [
+        "One-time setup, callable only by the program's upgrade authority."
+      ],
+      "discriminator": [
+        175,
+        175,
+        109,
+        31,
+        13,
+        152,
+        155,
+        237
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "program",
+          "address": "SPLASHpay1111111111111111111111111111111111"
+        },
+        {
+          "name": "program_data"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "intent_signer",
+          "type": "pubkey"
+        },
+        {
+          "name": "fee_recipient",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "open_ledger_page",
+      "discriminator": [
+        71,
+        249,
+        106,
+        27,
+        68,
+        97,
+        239,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "shop",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shop.shop_id",
+                "account": "Shop"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ledger",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  101,
+                  100,
+                  103,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shop"
+              },
+              {
+                "kind": "account",
+                "path": "shop.ledger_pages",
+                "account": "Shop"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "pay",
+      "docs": [
+        "Settles one order. Must directly follow an Ed25519 verify instruction",
+        "carrying the Splash-signed intent."
+      ],
+      "discriminator": [
+        119,
+        18,
+        216,
+        65,
+        192,
+        117,
+        122,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "Owner of `payer_token`; signs the transfer."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "shop",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shop.shop_id",
+                "account": "Shop"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ledger",
+          "docs": [
+            "Ownership and discriminator are checked by the loader; shop and page",
+            "are checked against the intent in the handler."
+          ],
+          "writable": true
+        },
+        {
+          "name": "mint_rule",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  105,
+                  110,
+                  116,
+                  95,
+                  114,
+                  117,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "mint_rule"
+          ]
+        },
+        {
+          "name": "payer_token",
+          "writable": true
+        },
+        {
+          "name": "shop_token",
+          "docs": [
+            "Must be the canonical ATA of the shop's registered wallet, so a",
+            "swapped QR code or a tampered client cannot redirect the money."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "shop.settlement_wallet",
+                "account": "Shop"
+              },
+              {
+                "kind": "account",
+                "path": "token_program"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                140,
+                151,
+                37,
+                143,
+                78,
+                36,
+                137,
+                241,
+                187,
+                61,
+                16,
+                41,
+                20,
+                142,
+                13,
+                131,
+                11,
+                90,
+                19,
+                153,
+                218,
+                255,
+                16,
+                132,
+                4,
+                142,
+                123,
+                216,
+                219,
+                233,
+                248,
+                89
+              ]
+            }
+          }
+        },
+        {
+          "name": "fee_token",
+          "docs": [
+            "Required only when the intent carries a non-zero fee."
+          ],
+          "writable": true,
+          "optional": true
+        },
+        {
+          "name": "token_program",
+          "relations": [
+            "mint_rule"
+          ]
+        },
+        {
+          "name": "associated_token_program",
+          "address": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
+        },
+        {
+          "name": "instructions_sysvar",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "propose_admin",
+      "discriminator": [
+        121,
+        214,
+        199,
+        212,
+        87,
+        39,
+        117,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "proposed",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "register_mint",
+      "discriminator": [
+        242,
+        43,
+        74,
+        162,
+        217,
+        214,
+        191,
+        171
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "mint_rule",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  105,
+                  110,
+                  116,
+                  95,
+                  114,
+                  117,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "max_payment",
+          "type": "u64"
+        },
+        {
+          "name": "acknowledged_risks",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "register_shop",
+      "discriminator": [
+        206,
+        29,
+        211,
+        170,
+        44,
+        208,
+        166,
+        77
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "shop",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  112
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "shop_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "shop_id",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "settlement_wallet",
+          "type": "pubkey"
+        },
+        {
+          "name": "fee_bps",
+          "type": "u16"
+        },
+        {
+          "name": "is_demo",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "set_config",
+      "discriminator": [
+        108,
+        158,
+        154,
+        175,
+        212,
+        98,
+        52,
+        66
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "intent_signer",
+          "type": {
+            "option": "pubkey"
+          }
+        },
+        {
+          "name": "fee_recipient",
+          "type": {
+            "option": "pubkey"
+          }
+        },
+        {
+          "name": "paused",
+          "type": {
+            "option": "bool"
+          }
+        }
+      ]
+    },
+    {
+      "name": "update_mint",
+      "discriminator": [
+        212,
+        203,
+        57,
+        78,
+        75,
+        245,
+        222,
+        5
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint",
+          "relations": [
+            "mint_rule"
+          ]
+        },
+        {
+          "name": "mint_rule",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  105,
+                  110,
+                  116,
+                  95,
+                  114,
+                  117,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "max_payment",
+          "type": {
+            "option": "u64"
+          }
+        },
+        {
+          "name": "enabled",
+          "type": {
+            "option": "bool"
+          }
+        },
+        {
+          "name": "acknowledged_risks",
+          "type": {
+            "option": "u16"
+          }
+        }
+      ]
+    },
+    {
+      "name": "update_shop",
+      "discriminator": [
+        198,
+        28,
+        146,
+        6,
+        97,
+        168,
+        11,
+        87
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "shop",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  104,
+                  111,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shop.shop_id",
+                "account": "Shop"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "settlement_wallet",
+          "type": {
+            "option": "pubkey"
+          }
+        },
+        {
+          "name": "status",
+          "type": {
+            "option": "u8"
+          }
+        },
+        {
+          "name": "fee_bps",
+          "type": {
+            "option": "u16"
+          }
+        },
+        {
+          "name": "is_demo",
+          "type": {
+            "option": "bool"
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "MintRule",
+      "discriminator": [
+        26,
+        13,
+        222,
+        65,
+        76,
+        4,
+        228,
+        111
+      ]
+    },
+    {
+      "name": "OrderLedger",
+      "discriminator": [
+        216,
+        168,
+        209,
+        28,
+        163,
+        58,
+        229,
+        87
+      ]
+    },
+    {
+      "name": "Shop",
+      "discriminator": [
+        57,
+        31,
+        123,
+        216,
+        254,
+        72,
+        11,
+        77
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AdminTransferProposed",
+      "discriminator": [
+        203,
+        168,
+        175,
+        51,
+        239,
+        104,
+        20,
+        85
+      ]
+    },
+    {
+      "name": "AdminTransferred",
+      "discriminator": [
+        255,
+        147,
+        182,
+        5,
+        199,
+        217,
+        38,
+        179
+      ]
+    },
+    {
+      "name": "ConfigUpdated",
+      "discriminator": [
+        40,
+        241,
+        230,
+        122,
+        11,
+        19,
+        198,
+        194
+      ]
+    },
+    {
+      "name": "LedgerPageOpened",
+      "discriminator": [
+        8,
+        157,
+        143,
+        131,
+        12,
+        45,
+        206,
+        26
+      ]
+    },
+    {
+      "name": "MintRuleUpdated",
+      "discriminator": [
+        39,
+        129,
+        144,
+        205,
+        243,
+        38,
+        75,
+        65
+      ]
+    },
+    {
+      "name": "OrderPaid",
+      "discriminator": [
+        228,
+        254,
+        193,
+        72,
+        11,
+        166,
+        51,
+        231
+      ]
+    },
+    {
+      "name": "ShopRegistered",
+      "discriminator": [
+        6,
+        160,
+        70,
+        210,
+        200,
+        70,
+        128,
+        237
+      ]
+    },
+    {
+      "name": "ShopUpdated",
+      "discriminator": [
+        240,
+        144,
+        13,
+        226,
+        237,
+        28,
+        193,
+        159
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 12000,
+      "name": "Unauthorized",
+      "msg": "Only the admin can do this"
+    },
+    {
+      "code": 12001,
+      "name": "NotUpgradeAuthority",
+      "msg": "Signer is not the program's upgrade authority"
+    },
+    {
+      "code": 12002,
+      "name": "InvalidProgramData",
+      "msg": "Program data account does not belong to this program"
+    },
+    {
+      "code": 12003,
+      "name": "NoPendingAdmin",
+      "msg": "No admin transfer is pending for this signer"
+    },
+    {
+      "code": 12004,
+      "name": "ZeroAddress",
+      "msg": "Address must not be the default (all zero) key"
+    },
+    {
+      "code": 12005,
+      "name": "Paused",
+      "msg": "Splash Pay is paused"
+    },
+    {
+      "code": 12006,
+      "name": "CpiNotAllowed",
+      "msg": "pay must be called directly, not through another program"
+    },
+    {
+      "code": 12007,
+      "name": "ShopNotLive",
+      "msg": "Shop is not live"
+    },
+    {
+      "code": 12008,
+      "name": "InvalidShopStatus",
+      "msg": "Unknown shop status"
+    },
+    {
+      "code": 12009,
+      "name": "FeeBpsTooHigh",
+      "msg": "Fee is above the 1% ceiling"
+    },
+    {
+      "code": 12010,
+      "name": "LedgerShopMismatch",
+      "msg": "Ledger page does not belong to this shop"
+    },
+    {
+      "code": 12011,
+      "name": "LedgerPageMismatch",
+      "msg": "Ledger page does not match the order number"
+    },
+    {
+      "code": 12012,
+      "name": "LedgerPagesExhausted",
+      "msg": "Too many ledger pages"
+    },
+    {
+      "code": 12013,
+      "name": "OrderAlreadyPaid",
+      "msg": "This order is already paid"
+    },
+    {
+      "code": 12014,
+      "name": "MintDisabled",
+      "msg": "This token is not enabled for payments"
+    },
+    {
+      "code": 12015,
+      "name": "UnacknowledgedMintRisk",
+      "msg": "Token carries a risk the admin has not acknowledged"
+    },
+    {
+      "code": 12016,
+      "name": "TransferFeeNotSupported",
+      "msg": "Token charges a transfer fee; not supported"
+    },
+    {
+      "code": 12017,
+      "name": "TransferHookNotSupported",
+      "msg": "Token has a transfer hook; not supported"
+    },
+    {
+      "code": 12018,
+      "name": "NonTransferableMint",
+      "msg": "Token is non-transferable"
+    },
+    {
+      "code": 12019,
+      "name": "UnknownMintExtension",
+      "msg": "Token has an extension Splash Pay does not know"
+    },
+    {
+      "code": 12020,
+      "name": "InvalidMintData",
+      "msg": "Could not read the mint"
+    },
+    {
+      "code": 12021,
+      "name": "InvalidRiskFlags",
+      "msg": "Acknowledged risk flags contain unknown bits"
+    },
+    {
+      "code": 12022,
+      "name": "MissingIntentSignature",
+      "msg": "Missing the Splash signature instruction before pay"
+    },
+    {
+      "code": 12023,
+      "name": "MalformedIntentSignature",
+      "msg": "Splash signature instruction is malformed"
+    },
+    {
+      "code": 12024,
+      "name": "IntentSignerMismatch",
+      "msg": "Intent was not signed by the Splash intent signer"
+    },
+    {
+      "code": 12025,
+      "name": "MalformedIntent",
+      "msg": "Intent has the wrong length or tag"
+    },
+    {
+      "code": 12026,
+      "name": "IntentShopMismatch",
+      "msg": "Intent is for a different shop"
+    },
+    {
+      "code": 12027,
+      "name": "IntentMintMismatch",
+      "msg": "Intent is for a different token"
+    },
+    {
+      "code": 12028,
+      "name": "IntentPayerMismatch",
+      "msg": "Intent is bound to a different payer"
+    },
+    {
+      "code": 12029,
+      "name": "IntentExpired",
+      "msg": "Intent has expired; ask for a new quote"
+    },
+    {
+      "code": 12030,
+      "name": "IntentTtlTooLong",
+      "msg": "Intent is valid for too long"
+    },
+    {
+      "code": 12031,
+      "name": "ZeroAmount",
+      "msg": "Amount must be greater than zero"
+    },
+    {
+      "code": 12032,
+      "name": "AmountOverCap",
+      "msg": "Amount is above the per-payment cap for this token"
+    },
+    {
+      "code": 12033,
+      "name": "FeeTooHigh",
+      "msg": "Fee is above the shop's fee rate"
+    },
+    {
+      "code": 12034,
+      "name": "FeeAccountMissing",
+      "msg": "Fee account is required when the fee is not zero"
+    },
+    {
+      "code": 12035,
+      "name": "SelfPayment",
+      "msg": "Payer and shop accounts must differ"
+    },
+    {
+      "code": 12036,
+      "name": "SettlementMismatch",
+      "msg": "Shop did not receive exactly the order amount"
+    },
+    {
+      "code": 12037,
+      "name": "Overflow",
+      "msg": "Arithmetic overflow"
+    }
+  ],
+  "types": [
+    {
+      "name": "AdminTransferProposed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "proposed",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AdminTransferred",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "previous",
+            "type": "pubkey"
+          },
+          {
+            "name": "admin",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "docs": [
+        "Global settings. One per deployment, PDA `[\"config\"]`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "docs": [
+              "Can list mints, register shops and change settings."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "pending_admin",
+            "docs": [
+              "Proposed new admin; `Pubkey::default()` when none is pending."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "intent_signer",
+            "docs": [
+              "Ed25519 key whose signature every payment intent must carry. It holds",
+              "no funds: a leaked signer can only produce intents that a customer",
+              "must still sign and pay for."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_recipient",
+            "docs": [
+              "Owner of the token accounts that receive the (optional) Splash fee."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConfigUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "intent_signer",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LedgerPageOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "page",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MintRule",
+      "docs": [
+        "Per-mint payment rule, PDA `[\"mint_rule\", mint]`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_program",
+            "docs": [
+              "Token program that owns the mint (SPL Token or Token-2022)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "decimals",
+            "type": "u8"
+          },
+          {
+            "name": "max_payment",
+            "docs": [
+              "Largest single payment, in base units."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "enabled",
+            "type": "bool"
+          },
+          {
+            "name": "acknowledged_risks",
+            "docs": [
+              "Risk flags (see `constants::risk`) the admin has accepted for this mint."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MintRuleUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "max_payment",
+            "type": "u64"
+          },
+          {
+            "name": "enabled",
+            "type": "bool"
+          },
+          {
+            "name": "risks",
+            "type": "u16"
+          },
+          {
+            "name": "acknowledged_risks",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderLedger",
+      "docs": [
+        "Exactly-once bitmap for a shop's orders, PDA `[\"ledger\", shop, page_le]`.",
+        "Bit `n` of page `p` is order number `p * ORDERS_PER_PAGE + n`."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "paid",
+            "type": "u64"
+          },
+          {
+            "name": "page",
+            "type": "u16"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "_reserved",
+            "type": {
+              "array": [
+                "u8",
+                5
+              ]
+            }
+          },
+          {
+            "name": "bits",
+            "type": {
+              "array": [
+                "u8",
+                8192
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "OrderPaid",
+      "docs": [
+        "Emitted once per settled order. Together with the ledger bit this is the",
+        "public receipt: anyone can check an order was paid without trusting",
+        "Splash's database."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "order_seq",
+            "type": "u32"
+          },
+          {
+            "name": "payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "settlement_wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Shop",
+      "docs": [
+        "A shop approved by a Splash admin, PDA `[\"shop\", shop_id]`.",
+        "`shop_id` is `sha256(slug)` computed off-chain, so slugs stay off-chain."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shop_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "settlement_wallet",
+            "docs": [
+              "The shop owner's own wallet. Takings land in its associated token",
+              "accounts and nowhere else."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ShopStatus"
+              }
+            }
+          },
+          {
+            "name": "is_demo",
+            "docs": [
+              "Demo shops are labelled \"Demo shop by Move Labs\" in every client."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "ledger_pages",
+            "docs": [
+              "Number of ledger pages opened so far (pages are 0..ledger_pages)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "paid_count",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ShopRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "shop_id",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "settlement_wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "is_demo",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ShopStatus",
+      "docs": [
+        "Borsh stores the variant index (Live = 0, Suspended = 1). The public,",
+        "instruction-level code is 1 / 2 (`as_code`, `from_code`) so a zeroed",
+        "argument can never mean \"live\"."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Live"
+          },
+          {
+            "name": "Suspended"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ShopUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shop",
+            "type": "pubkey"
+          },
+          {
+            "name": "settlement_wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "is_demo",
+            "type": "bool"
+          }
+        ]
+      }
+    }
+  ]
+}
