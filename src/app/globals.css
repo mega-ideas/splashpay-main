@@ -1,0 +1,338 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Aurora glass (spec 7a). Every colour is a token; components never use hex.
+   Light is the default; [data-theme="dark"] is Kopi Night.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  --bg-base: #edf1f0;
+  --glow-a: rgba(13, 99, 112, 0.3);   /* teal, top-left */
+  --glow-b: rgba(217, 164, 65, 0.32); /* gold, right */
+  --glow-c: rgba(107, 79, 216, 0.18); /* violet, bottom */
+
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-strong: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 10px 30px -12px rgba(18, 49, 59, 0.18);
+  --sheet: rgba(255, 255, 255, 0.8);
+  --scrim: rgba(18, 49, 59, 0.28);
+  --solid: #ffffff;
+
+  --text: #12313b;
+  --text-sub: #5b6b71;
+  --text-faint: rgba(18, 49, 59, 0.42);
+  --line: rgba(18, 49, 59, 0.08);
+
+  --btn-primary-from: #1e4552;
+  --btn-primary-to: #0e2a33;
+  --btn-primary-text: #ffffff;
+  --btn-secondary: rgba(255, 255, 255, 0.7);
+
+  --teal-text: #0d6370;
+  --gold-text: #9a6b14;
+  --green-text: #157a50;
+  --red-text: #b8322e;
+  --blue-text: #1f55c9;
+  --violet-text: #5b3fd0;
+
+  --chip-green-bg: rgba(21, 146, 95, 0.12);
+  --chip-gold-bg: rgba(217, 164, 65, 0.18);
+  --chip-blue-bg: rgba(36, 99, 235, 0.12);
+  --chip-neutral-bg: rgba(18, 49, 59, 0.06);
+
+  /* Orb gradients: identical in both themes. */
+  --orb-gold: linear-gradient(160deg, #f4d38a, #c98f28);
+  --orb-teal: linear-gradient(160deg, #5fc3c9, #0d6370);
+  --orb-blue: linear-gradient(160deg, #7da8ff, #2463eb);
+  --orb-green: linear-gradient(160deg, #6fd9a6, #15925f);
+  --orb-red: linear-gradient(160deg, #ff9c8f, #d64541);
+  --orb-violet: linear-gradient(160deg, #a996ff, #5b3fd0);
+  --orb-pink: linear-gradient(160deg, #f59cc6, #c93d82);
+  --orb-ink: linear-gradient(160deg, #3b5a66, #0e2a33);
+  --orb-shine: radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.95) 0, rgba(255, 255, 255, 0) 32%);
+
+  --radius-card: 26px;
+  --radius-sheet: 34px;
+  --blur: 24px;
+
+  --ease-signature: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --dur-quick: 160ms;
+  --dur-standard: 320ms;
+  --dur-slow: 600ms;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-base: #120e0b; /* espresso */
+  --glow-a: rgba(217, 164, 65, 0.42); /* amber */
+  --glow-b: rgba(196, 98, 52, 0.34);  /* copper */
+  --glow-c: rgba(13, 99, 112, 0.3);   /* teal */
+
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-strong: rgba(255, 255, 255, 0.11);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --glass-shadow: 0 14px 36px -16px rgba(0, 0, 0, 0.6);
+  --sheet: rgba(38, 30, 24, 0.86);
+  --scrim: rgba(0, 0, 0, 0.5);
+  --solid: #1e1814;
+
+  --text: #f7efe4; /* cream */
+  --text-sub: rgba(247, 239, 228, 0.62);
+  --text-faint: rgba(247, 239, 228, 0.4);
+  --line: rgba(255, 255, 255, 0.1);
+
+  --btn-primary-from: #f7efe4;
+  --btn-primary-to: #eadfce;
+  --btn-primary-text: #1b140f;
+  --btn-secondary: rgba(255, 255, 255, 0.1);
+
+  --teal-text: #6fcfc9;
+  --gold-text: #f4d38a;
+  --green-text: #6fd9a6;
+  --red-text: #ff9c8f;
+  --blue-text: #9dbcff;
+  --violet-text: #c3b6ff;
+
+  --chip-green-bg: rgba(111, 217, 166, 0.14);
+  --chip-gold-bg: rgba(244, 211, 138, 0.16);
+  --chip-blue-bg: rgba(125, 168, 255, 0.16);
+  --chip-neutral-bg: rgba(255, 255, 255, 0.08);
+
+  --orb-ink: linear-gradient(160deg, #6b5a4c, #2a211a);
+}
+
+/* Tailwind v4 theme bridge: utilities read the same tokens. */
+@theme inline {
+  --color-base: var(--bg-base);
+  --color-ink: var(--text);
+  --color-sub: var(--text-sub);
+  --color-faint: var(--text-faint);
+  --color-line: var(--line);
+  --color-teal: var(--teal-text);
+  --color-gold: var(--gold-text);
+  --color-green: var(--green-text);
+  --color-red: var(--red-text);
+  --color-blue: var(--blue-text);
+  --color-violet: var(--violet-text);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-card: var(--radius-card);
+  --radius-sheet: var(--radius-sheet);
+}
+
+/* ------------------------------------------------------------------ base */
+
+html {
+  background: var(--bg-base);
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100dvh;
+  color: var(--text);
+  background: var(--bg-base);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* The page glow: three radial gradients over --bg-base, fixed behind content
+   so the glass has something to blur while content scrolls. */
+.aurora {
+  position: fixed;
+  inset: -20vmax;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42vmax 42vmax at 12% 8%, var(--glow-a), transparent 62%),
+    radial-gradient(38vmax 38vmax at 96% 40%, var(--glow-b), transparent 64%),
+    radial-gradient(46vmax 46vmax at 40% 104%, var(--glow-c), transparent 66%);
+  will-change: transform;
+}
+
+.app-frame {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+}
+
+/* ----------------------------------------------------------------- glass */
+
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(180%);
+  backdrop-filter: blur(var(--blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+.glass-strong {
+  background: var(--glass-strong);
+}
+
+.glass-sheet {
+  background: var(--sheet);
+  -webkit-backdrop-filter: blur(calc(var(--blur) + 8px)) saturate(180%);
+  backdrop-filter: blur(calc(var(--blur) + 8px)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--glass-highlight), 0 -20px 60px -20px rgba(0, 0, 0, 0.25);
+}
+
+/* Fallbacks: reduced transparency and no backdrop-filter get solid surfaces. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-sheet,
+  .glass-strong {
+    background: var(--solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass-sheet,
+  .glass-strong {
+    background: var(--solid);
+  }
+}
+
+/* Low-power devices can opt down to 12px blur (spec 8a). */
+[data-blur="low"] {
+  --blur: 12px;
+}
+
+/* ------------------------------------------------------------------- orbs */
+
+.orb {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  color: #fff;
+  isolation: isolate;
+  box-shadow:
+    inset 0 -6px 12px rgba(0, 0, 0, 0.18),
+    inset 0 2px 4px rgba(255, 255, 255, 0.35),
+    0 10px 22px -10px var(--orb-glow, rgba(0, 0, 0, 0.35));
+}
+
+.orb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--orb-shine);
+  z-index: -1;
+  mix-blend-mode: screen;
+  opacity: 0.85;
+}
+
+.orb > svg {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18));
+}
+
+.orb-gold { background: var(--orb-gold); --orb-glow: rgba(201, 143, 40, 0.65); }
+.orb-teal { background: var(--orb-teal); --orb-glow: rgba(13, 99, 112, 0.6); }
+.orb-blue { background: var(--orb-blue); --orb-glow: rgba(36, 99, 235, 0.6); }
+.orb-green { background: var(--orb-green); --orb-glow: rgba(21, 146, 95, 0.6); }
+.orb-red { background: var(--orb-red); --orb-glow: rgba(214, 69, 65, 0.6); }
+.orb-violet { background: var(--orb-violet); --orb-glow: rgba(91, 63, 208, 0.6); }
+.orb-pink { background: var(--orb-pink); --orb-glow: rgba(201, 61, 130, 0.6); }
+.orb-ink { background: var(--orb-ink); --orb-glow: rgba(14, 42, 51, 0.5); }
+
+/* ---------------------------------------------------------------- buttons */
+
+.btn-primary {
+  background: linear-gradient(180deg, var(--btn-primary-from), var(--btn-primary-to));
+  color: var(--btn-primary-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 24px -14px rgba(0, 0, 0, 0.55);
+}
+
+.btn-secondary {
+  background: var(--btn-secondary);
+  color: var(--text);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.press {
+  transition: transform var(--dur-quick) var(--ease-signature), opacity var(--dur-quick) var(--ease-signature);
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+/* ---------------------------------------------------------------- amounts */
+
+.amount {
+  font-weight: 300;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.amount .cents {
+  font-size: 0.55em;
+  opacity: 0.55;
+  letter-spacing: -0.02em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Items animated by GSAP start hidden only when motion is allowed, so
+   content never stays invisible if JS is slow or motion is off. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-rise] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Scan line */
+@keyframes scanline {
+  0%, 100% { transform: translateY(-60px); opacity: 0.2; }
+  50% { transform: translateY(60px); opacity: 1; }
+}
+
+.focus-ring:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--teal-text);
+  outline-offset: 2px;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+.pb-nav {
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+}
