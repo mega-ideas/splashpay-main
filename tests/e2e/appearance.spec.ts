@@ -11,6 +11,8 @@ async function themeBeforeHydration(page: import("@playwright/test").Page) {
 }
 
 test("Light, Dark and System are saved per device with no flash on load", async ({ page }, info) => {
+  // Five full page loads: give it room when the whole suite runs in parallel.
+  test.slow();
   await themeBeforeHydration(page);
   await page.goto("/me/appearance");
   const group = page.getByRole("radiogroup", { name: "Theme" });

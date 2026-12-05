@@ -1,4 +1,5 @@
 import "server-only";
+import { assertSpendable } from "@/server/deposits";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/server/db";
@@ -137,6 +138,7 @@ export async function buildCashOut(wallet: string, input: { exchange: ExchangeId
   const fx = await getFx();
   await enforceDailyCap(wallet, input.amountSen, fx);
   const amountBase = senToTokenBase(token, input.amountSen, fx);
+  await assertSpendable(wallet, token, amountBase);
   const dest = await resolveDestination(row.address, token);
   const built = await buildTokenTransfer({ from: wallet, to: dest, token, amountBase, memo: row.memo });
   return {

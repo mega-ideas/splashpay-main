@@ -105,12 +105,8 @@ export async function simulateWire(wire: Base64EncodedWireTransaction, opts: Sim
   };
 }
 
-/** Compile a v0 transaction for `payer`, compress with lookup tables, simulate. */
-export async function buildAndSimulate(input: {
-  payer: Address;
-  instructions: Instruction[];
-  lookupTables?: string[];
-}): Promise<BuiltTransaction> {
+/** Compile a v0 transaction for `payer`, compressed with lookup tables (not simulated). */
+async function compile(input: { payer: Address; instructions: Instruction[]; lookupTables?: string[] }) {
   const [alts, latest] = await Promise.all([
     loadLookupTables(input.lookupTables ?? []),
     withRpc((rpc) => rpc.getLatestBlockhash({ commitment: "confirmed" }).send()),
@@ -122,10 +118,29 @@ export async function buildAndSimulate(input: {
     (m) => appendTransactionMessageInstructions(input.instructions, m),
   );
   const compressed = Object.keys(alts).length ? compressTransactionMessageUsingAddressLookupTables(message, alts) : message;
-  const wire = getBase64EncodedWireTransaction(compileTransaction(compressed));
+  return { wire: getBase64EncodedWireTransaction(compileTransaction(compressed)), lastValidBlockHeight: latest.value.lastValidBlockHeight.toString() };
+}
+
+/** Compile a v0 transaction for `payer`, compress with lookup tables, simulate. */
+export async function buildAndSimulate(input: {
+  payer: Address;
+  instructions: Instruction[];
+  lookupTables?: string[];
+}): Promise<BuiltTransaction> {
+  const { wire, lastValidBlockHeight } = await compile(input);
   const { accounts: _accounts, ...simulation } = await simulateWire(wire);
   void _accounts;
-  return { wire, simulation, lastValidBlockHeight: latest.value.lastValidBlockHeight.toString() };
+  return { wire, simulation, lastValidBlockHeight };
+}
+
+/** Like buildAndSimulate, and also returns the simulated state of `watch` accounts (for amount checks). */
+export async function buildSimulateWatching(
+  input: { payer: Address; instructions: Instruction[]; lookupTables?: string[] },
+  watch: string[],
+): Promise<{ built: BuiltTransaction; accounts: Array<string | null> }> {
+  const { wire, lastValidBlockHeight } = await compile(input);
+  const { accounts, ...simulation } = await simulateWire(wire, { watch });
+  return { built: { wire, simulation, lastValidBlockHeight }, accounts };
 }
 
 /** Amount field of a classic SPL token account (bytes 64..72, u64 LE). */

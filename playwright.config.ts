@@ -38,6 +38,8 @@ const serverEnv: Record<string, string> = {
   DATABASE_URL: "",
   PGLITE_DIR: ".data/pglite-e2e",
   DEMO_SHOP_WALLET: E2E_SHOP_WALLET,
+  // Empty so the webhook answers "not set up" whatever .env.local holds.
+  HELIUS_WEBHOOK_SECRET: "",
 };
 
 export default defineConfig({

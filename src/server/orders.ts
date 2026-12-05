@@ -25,6 +25,7 @@ import {
   shopPda,
 } from "@/lib/solana/splash-pay";
 import { emitOrderEvent } from "@/server/feed";
+import { assertSpendable } from "@/server/deposits";
 
 export class CheckoutError extends Error {
   constructor(
@@ -89,6 +90,8 @@ export async function createCheckout(input: {
   if (priced.totalSen > MAX_ORDER_SEN) throw new CheckoutError("Orders are capped at RM 200 for now.");
 
   const quote = await checkoutQuote(priced.totalSen);
+  // Money from a deposit that's still being checked isn't used to pay (D19).
+  if (quote.ok) await assertSpendable(input.payer, quote.pay.token, BigInt(quote.pay.estimateBase));
   const settleMint = address(quote.settle.token.mint);
   const tokenProgram = address(quote.settle.token.tokenProgram);
   const settleAmount = BigInt(quote.settle.amountBase);

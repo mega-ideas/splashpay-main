@@ -43,6 +43,7 @@
   --chip-gold-bg: rgba(217, 164, 65, 0.18);
   --chip-blue-bg: rgba(36, 99, 235, 0.12);
   --chip-neutral-bg: rgba(18, 49, 59, 0.06);
+  --chip-red-bg: rgba(184, 50, 46, 0.1);
 
   /* Orb gradients: identical in both themes. */
   --orb-gold: linear-gradient(160deg, #f4d38a, #c98f28);
@@ -105,6 +106,7 @@
   --chip-gold-bg: rgba(244, 211, 138, 0.16);
   --chip-blue-bg: rgba(125, 168, 255, 0.16);
   --chip-neutral-bg: rgba(255, 255, 255, 0.08);
+  --chip-red-bg: rgba(255, 156, 143, 0.14);
 
   --orb-ink: linear-gradient(160deg, #6b5a4c, #2a211a);
 }
@@ -314,6 +316,15 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* "Checking" dot: a soft breathing pulse (off under reduced motion). */
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.6); opacity: 0.35; }
+}
+.dot-breathe {
+  animation: breathe 1.8s ease-in-out infinite;
 }
 
 /* Scan line */

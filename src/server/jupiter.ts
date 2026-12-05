@@ -43,6 +43,15 @@ function headers(): Record<string, string> {
 
 export class SwapUnavailableError extends Error {}
 
+async function quote(params: Record<string, string>): Promise<JupiterQuote> {
+  const q = new URLSearchParams({ ...params, restrictIntermediateTokens: "true" });
+  const res = await fetch(`${BASE}/quote?${q}`, { headers: headers(), signal: AbortSignal.timeout(8_000), cache: "no-store" });
+  if (!res.ok) throw new SwapUnavailableError(`Jupiter quote failed (${res.status})`);
+  const body = (await res.json()) as JupiterQuote;
+  if (!body.inAmount || !/^\d+$/.test(body.inAmount) || !/^\d+$/.test(body.outAmount ?? "")) throw new SwapUnavailableError("Jupiter returned no route");
+  return body;
+}
+
 export async function quoteExactOut(params: {
   inputMint: string;
   outputMint: string;
@@ -50,7 +59,7 @@ export async function quoteExactOut(params: {
   slippageBps: number;
   maxAccounts?: number;
 }): Promise<JupiterQuote> {
-  const q = new URLSearchParams({
+  return quote({
     inputMint: params.inputMint,
     outputMint: params.outputMint,
     amount: params.outAmount.toString(),
@@ -58,13 +67,19 @@ export async function quoteExactOut(params: {
     slippageBps: String(params.slippageBps),
     // Leave room in the transaction for the ed25519 and pay instructions.
     maxAccounts: String(params.maxAccounts ?? 40),
-    restrictIntermediateTokens: "true",
   });
-  const res = await fetch(`${BASE}/quote?${q}`, { headers: headers(), signal: AbortSignal.timeout(8_000), cache: "no-store" });
-  if (!res.ok) throw new SwapUnavailableError(`Jupiter quote failed (${res.status})`);
-  const body = (await res.json()) as JupiterQuote;
-  if (!body.inAmount || !/^\d+$/.test(body.inAmount)) throw new SwapUnavailableError("Jupiter returned no route");
-  return body;
+}
+
+/** Sell exactly `inAmount` of a token (Convert to USDC). */
+export async function quoteExactIn(params: { inputMint: string; outputMint: string; inAmount: bigint; slippageBps: number }): Promise<JupiterQuote> {
+  return quote({
+    inputMint: params.inputMint,
+    outputMint: params.outputMint,
+    amount: params.inAmount.toString(),
+    swapMode: "ExactIn",
+    slippageBps: String(params.slippageBps),
+    maxAccounts: "48",
+  });
 }
 
 function toInstruction(ix: RawIx): Instruction {

@@ -1,4 +1,5 @@
 import "server-only";
+import { assertSpendable } from "@/server/deposits";
 import { address, getCompiledTransactionMessageDecoder, getTransactionDecoder, type Base64EncodedWireTransaction } from "@solana/kit";
 import { serverEnv } from "@/server/env";
 import { withRpc } from "@/server/solana";
@@ -190,6 +191,7 @@ export async function buildEarn(input: { kind: "deposit" | "withdraw"; owner: st
   if (input.kind === "deposit") {
     const fx = await getFx();
     await enforceDailyCap(input.owner, valueSen(token, amount, fx), fx);
+    await assertSpendable(input.owner, token, amount);
   }
 
   const { transaction } = await lendFetch<{ transaction: string }>(`/earn/${input.kind}`, {

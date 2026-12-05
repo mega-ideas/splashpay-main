@@ -10,8 +10,9 @@ import { ADDRESS_RE } from "@/server/wallet-auth";
 import { publicConfig } from "@/lib/config";
 import { tokenByMint } from "@/lib/solana/tokens";
 import { EXCHANGES, last4 } from "@/lib/cashout";
+import { listDeposits } from "@/server/deposits";
 
-// Home activity: café payments, sends and receives, cash-outs. A send shows
+// Home activity: café payments, sends and receives, cash-outs, deposits. A send shows
 // on both sides (spec 1: "receipt on both sides"). All public on-chain data.
 
 export async function GET(req: Request) {
@@ -62,6 +63,21 @@ export async function GET(req: Request) {
           txSig: m.txSig,
         };
       }),
+      // Money in from outside Splash, with its check state. A Splash send shows once, as "received".
+      ...(await listDeposits(owner, 10))
+        .filter((d) => d.symbol !== "token" && !moves.some((m) => m.txSig === d.txSig))
+        .map((d) => ({
+          kind: "deposit" as const,
+          at: d.at,
+          id: d.id,
+          from: d.from,
+          symbol: d.symbol,
+          decimals: d.decimals,
+          amountBase: d.amountBase,
+          sen: d.sen,
+          txSig: d.txSig,
+          state: d.state,
+        })),
     ].sort((a, b) => b.at.localeCompare(a.at));
 
     return json({ items: items.slice(0, 12) });

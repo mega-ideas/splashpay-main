@@ -38,14 +38,39 @@ export const users = pgTable(
   ],
 );
 
-export const linkedWallets = pgTable("linked_wallets", {
-  id: id(),
-  userId: text("user_id").notNull(),
-  address: text("address").notNull(),
-  kind: text("kind", { enum: ["phantom", "metamask", "binance_web3", "exchange_declared"] }).notNull(),
-  proofSig: text("proof_sig"),
-  linkedAt: createdAt(),
-});
+export const linkedWallets = pgTable(
+  "linked_wallets",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    address: text("address").notNull(),
+    kind: text("kind", { enum: ["phantom", "metamask", "binance_web3", "exchange_declared"] }).notNull(),
+    proofSig: text("proof_sig"),
+    linkedAt: createdAt(),
+  },
+  // A wallet that signs can belong to one Splash account only (D19).
+  (t) => [uniqueIndex("linked_wallets_address").on(t.address), index("linked_wallets_user").on(t.userId)],
+);
+
+/**
+ * One-time code that ties a "link your wallet" page opened inside Phantom's
+ * own browser (where the user isn't signed in to Splash) to the Splash
+ * account that asked for it. The code is the nonce in the signed message.
+ */
+export const linkRequests = pgTable(
+  "link_requests",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    /** The Splash account (embedded wallet address) named in the message. */
+    account: text("account").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    linkedAddress: text("linked_address"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("link_requests_user").on(t.userId)],
+);
 
 export const shops = pgTable(
   "shops",
@@ -128,7 +153,7 @@ export const deposits = pgTable(
     screenedAt: timestamp("screened_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("deposits_tx_sig").on(t.txSig, t.mint)],
+  (t) => [uniqueIndex("deposits_tx_sig").on(t.txSig, t.mint), index("deposits_user").on(t.userId, t.createdAt)],
 );
 
 export const transfers = pgTable("transfers", {

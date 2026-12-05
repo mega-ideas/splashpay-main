@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
 import {
+  ArrowDown,
   Bank,
   Coffee,
   CreditCard,
@@ -139,6 +140,37 @@ function Activity({ address }: { address: string }) {
                     <p className="text-[13px] text-sub">Splash Menus · {time(it.at)}</p>
                   </Link>
                   <span className="tabular text-[17px] font-semibold">−{formatRinggit(o.totalSen, { bare: true })}</span>
+                </li>
+              );
+            }
+            if (it.kind === "deposit") {
+              const checking = it.state === "checking" || it.state === "still-checking";
+              const amount = it.sen !== null ? formatRinggit(BigInt(it.sen), { bare: true }) : `${formatUnits(BigInt(it.amountBase), it.decimals, 2)} ${it.symbol}`;
+              return (
+                <li key={it.id} className={row}>
+                  <Orb tone={it.state === "rejected" ? "red" : checking ? "gold" : "green"} size="md">
+                    <ArrowDown size={20} weight="bold" />
+                  </Orb>
+                  <Link href="/add" className="min-w-0 flex-1">
+                    <p className="truncate text-[16px] font-semibold">{it.from ? `From ··${it.from}` : "Deposit"}</p>
+                    <p className="text-[13px] text-sub">
+                      Added · {it.symbol} · {time(it.at)}
+                    </p>
+                  </Link>
+                  <span className="flex flex-col items-end gap-0.5">
+                    <span className={cn("tabular text-[17px] font-semibold", it.state === "ready" && "text-green")}>+{amount}</span>
+                    {it.state !== "ready" ? (
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                        style={{
+                          background: it.state === "rejected" ? "var(--chip-red-bg)" : "var(--chip-gold-bg)",
+                          color: it.state === "rejected" ? "var(--red-text)" : "var(--gold-text)",
+                        }}
+                      >
+                        {it.state === "rejected" ? "Not accepted" : "Checking"}
+                      </span>
+                    ) : null}
+                  </span>
                 </li>
               );
             }

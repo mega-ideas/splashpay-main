@@ -6,6 +6,7 @@ import { ApiError } from "@/server/errors";
 import { ensureUser } from "@/server/wallet-auth";
 import { getFx } from "@/server/coingecko";
 import { enforceDailyCap, senToTokenBase, valueSen } from "@/server/spend";
+import { assertSpendable } from "@/server/deposits";
 import { buildTokenTransfer, observeTransfer, resolveDestination } from "@/server/transfer";
 import { checkHandle, normalizeHandle } from "@/lib/handles";
 import { publicConfig } from "@/lib/config";
@@ -99,6 +100,7 @@ export async function buildSend(input: { from: string; toHandle: string; symbol:
   const fx = await getFx();
   await enforceDailyCap(input.from, input.amountSen, fx);
   const amountBase = senToTokenBase(t, input.amountSen, fx);
+  await assertSpendable(input.from, t, amountBase);
   const dest = await resolveDestination(to.address, t);
   const built = await buildTokenTransfer({ from: input.from, to: dest, token: t, amountBase, memo: SEND_MEMO });
   return {

@@ -10,6 +10,7 @@ const SCREENS = [
   "/receive",
   "/cash-out",
   "/add",
+  "/add/link",
   "/card",
   "/me/security",
   "/me/appearance",
@@ -80,9 +81,7 @@ test("the theme follows the phone setting", async ({ page }, info) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", info.project.name);
 });
 
-test("coming-soon screens say so", async ({ page }) => {
-  await page.goto("/add");
-  await expect(page.getByText("Add money is coming soon")).toBeVisible();
+test("the card screen says Coming soon", async ({ page }) => {
   await page.goto("/card");
   await expect(page.getByText("Splash Card is coming soon")).toBeVisible();
   await expect(page.getByText(/Issued by a licensed partner/)).toBeVisible();

@@ -118,7 +118,44 @@ export async function getSolanaTokenMyr(mint: string): Promise<TokenPeg> {
 }
 
 interface OnchainToken {
-  data?: { attributes?: { total_reserve_in_usd?: string | null } };
+  data?: {
+    attributes?: {
+      total_reserve_in_usd?: string | null;
+      name?: string | null;
+      symbol?: string | null;
+      decimals?: number | null;
+      image_url?: string | null;
+      price_usd?: string | null;
+    };
+  };
+}
+
+export interface SolanaTokenMeta {
+  name: string | null;
+  symbol: string | null;
+  /** Coin image from CoinGecko, loaded at runtime (no bundled logos). */
+  imageUrl: string | null;
+  /** Total DEX reserve in whole US dollars. */
+  liquidityUsd: bigint | null;
+  asOf: Date;
+  stale: boolean;
+}
+
+/** Name, symbol, image and DEX liquidity of any Solana token, from CoinGecko on-chain data. */
+export async function getSolanaTokenMeta(mint: string): Promise<SolanaTokenMeta> {
+  const r = await cgFetch<OnchainToken>(`/onchain/networks/solana/tokens/${encodeURIComponent(mint)}`);
+  const a = r.value.data?.attributes ?? {};
+  const raw = a.total_reserve_in_usd;
+  // Only CoinGecko's own image hosts (next.config remotePatterns).
+  const image = a.image_url && /^https:\/\/(coin-images|assets)\.coingecko\.com\//.test(a.image_url) && !a.image_url.includes("missing") ? a.image_url : null;
+  return {
+    name: a.name?.slice(0, 40) ?? null,
+    symbol: a.symbol?.slice(0, 12) ?? null,
+    imageUrl: image,
+    liquidityUsd: raw && /^\d+(\.\d+)?$/.test(raw) ? BigInt(raw.split(".")[0]!) : null,
+    asOf: r.asOf,
+    stale: r.stale,
+  };
 }
 
 /** Total DEX reserve for a Solana token in whole US dollars, from CoinGecko on-chain data. */

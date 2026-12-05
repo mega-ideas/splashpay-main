@@ -25,6 +25,8 @@ export const defaults = {
     priceStale: false,
   },
   "/api/activity": { items: [] },
+  "/api/deposits": { items: [], scanError: null, checkWindowMs: 300000, screening: "US Treasury OFAC sanctions list" },
+  "/api/convert": { available: false, reason: "Convert uses Jupiter on mainnet, so it's off in judge mode.", offers: [] },
   "/api/me": { handle: "sky" },
   "/api/contacts": { items: [{ handle: "aisyah", address: AISYAH_WALLET }] },
   "/api/earn": {
