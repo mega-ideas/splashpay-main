@@ -34,6 +34,7 @@ describe("draft rules", () => {
         saved: true,
         expiresAt: new Date(NOW.getTime() + DRAFT_TTL_MS).toISOString(),
       },
+      lang: "en",
     });
     expect(c.resolveHandle).not.toHaveBeenCalled();
   });

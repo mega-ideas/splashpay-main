@@ -1,9 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  COMPARE_ONLY_COUNT,
+  EARN_BLOCK_TEXT,
+  EXAMPLE_PRINCIPAL_SEN,
   JUPITER_LEND_USDC,
+  RISK_MEANING,
+  RISK_ORDER,
   VAULTS,
   compactUsd,
   dailyEarnBase,
+  dailyEarnSen,
+  earnBlock,
+  exampleEstimateText,
+  rateDisplay,
+  updatedAgo,
+  yearlyEarnSen,
+  yieldsAsOf,
   filterVaults,
   groupByRisk,
   pctToBps,
@@ -100,6 +112,112 @@ describe("filters, grouping and display", () => {
     expect(dailyEarnBase(200_000_000n, 365)).toBe(20_000n);
     expect(dailyEarnBase(0n, 365)).toBe(0n);
     expect(dailyEarnBase(1_000_000n, -5)).toBe(0n);
+  });
+});
+
+describe("RM estimates (integer sen)", () => {
+  it("estimates a year on RM 1,000, rounded down to the sen", () => {
+    expect(EXAMPLE_PRINCIPAL_SEN).toBe(100_000n);
+    // RM 1,000 at 3.25% = RM 32.50.
+    expect(yearlyEarnSen(EXAMPLE_PRINCIPAL_SEN, 325)).toBe(3_250n);
+    // RM 1,000 at 4.47% = RM 44.70.
+    expect(yearlyEarnSen(EXAMPLE_PRINCIPAL_SEN, 447)).toBe(4_470n);
+    // RM 0.33 at 3.33% = 1.0989 sen -> 1 sen (never rounds up).
+    expect(yearlyEarnSen(33n, 333)).toBe(1n);
+    expect(typeof yearlyEarnSen(EXAMPLE_PRINCIPAL_SEN, 325)).toBe("bigint");
+  });
+
+  it("is zero for nothing, a zero or negative rate, or a broken rate", () => {
+    expect(yearlyEarnSen(0n, 325)).toBe(0n);
+    expect(yearlyEarnSen(-100n, 325)).toBe(0n);
+    expect(yearlyEarnSen(100_000n, 0)).toBe(0n);
+    expect(yearlyEarnSen(100_000n, -5)).toBe(0n);
+    expect(yearlyEarnSen(100_000n, Number.NaN)).toBe(0n);
+    expect(dailyEarnSen(100_000n, Number.POSITIVE_INFINITY)).toBe(0n);
+  });
+
+  it("stays exact for large balances (no float)", () => {
+    // RM 90 trillion at 5%: beyond 2^53 sen, still exact.
+    const big = 9_000_000_000_000_000n;
+    expect(yearlyEarnSen(big, 500)).toBe(450_000_000_000_000n);
+  });
+
+  it("estimates a day in sen", () => {
+    // RM 838.00 (200 USDC at 4.19) at 3.25%: 7.46 sen a day -> 7 sen.
+    expect(dailyEarnSen(83_800n, 325)).toBe(7n);
+    // RM 3,650 at 3.65% = RM 0.365... a day: 36 sen.
+    expect(dailyEarnSen(365_000n, 365)).toBe(36n);
+    expect(dailyEarnSen(1n, 325)).toBe(0n);
+  });
+
+  it("says the example estimate in words", () => {
+    expect(exampleEstimateText(325)).toBe("About RM 32.50 a year on RM 1,000 at today's rate");
+    expect(exampleEstimateText(0)).toBe("About RM 0.00 a year on RM 1,000 at today's rate");
+  });
+});
+
+describe("rate display: one meaning everywhere", () => {
+  it("puts the 30-day average big and today's rate small", () => {
+    expect(rateDisplay(447, 325)).toEqual({ big: "4.47%", small: "Today 3.25%", isAverage: true });
+    expect(rateDisplay(447, null)).toEqual({ big: "4.47%", small: "30-day avg", isAverage: true });
+  });
+
+  it("falls back to today's rate, labelled, and never invents a number", () => {
+    expect(rateDisplay(null, 325)).toEqual({ big: "3.25%", small: "Today · no 30-day avg yet", isAverage: false });
+    expect(rateDisplay(null, undefined)).toEqual({ big: "unavailable", small: "", isAverage: false });
+    expect(rateDisplay(Number.NaN, null).big).toBe("unavailable");
+  });
+});
+
+describe("why Earn buttons are off", () => {
+  const ok = { loading: false, error: false, live: true, signedIn: true, signInConfigured: true, positionBase: 1n };
+  it("is null when everything works", () => {
+    expect(earnBlock(ok)).toBeNull();
+  });
+  it("gives the most important reason first", () => {
+    expect(earnBlock({ ...ok, loading: true, error: true })).toEqual({ kind: "loading" });
+    expect(earnBlock({ ...ok, error: true, live: false })).toEqual({ kind: "error" });
+    expect(earnBlock({ ...ok, live: false, signedIn: false })).toEqual({ kind: "mainnet" });
+    expect(earnBlock({ ...ok, signedIn: false })).toEqual({ kind: "signin" });
+    expect(earnBlock({ ...ok, signedIn: false, signInConfigured: false })).toEqual({ kind: "no-signin" });
+    expect(earnBlock({ ...ok, positionBase: 0n })).toEqual({ kind: "no-position" });
+  });
+  it("speaks to users, not developers", () => {
+    expect(EARN_BLOCK_TEXT.mainnet).toBe("Earn works on mainnet only");
+    expect(EARN_BLOCK_TEXT.signin).toBe("Sign in to add USDC");
+    expect(EARN_BLOCK_TEXT["no-signin"]).toBe("Sign-in is unavailable right now");
+    for (const t of Object.values(EARN_BLOCK_TEXT)) expect(t).not.toMatch(/NEXT_PUBLIC|PRIVY|env/i);
+  });
+});
+
+describe("explore extras", () => {
+  it("counts the compare-only vaults from the real list", () => {
+    expect(COMPARE_ONLY_COUNT).toBe(VAULTS.length - 1);
+  });
+
+  it("explains every risk tier", () => {
+    for (const r of RISK_ORDER) expect(RISK_MEANING[r].length).toBeGreaterThan(20);
+  });
+
+  it("takes the newest DeFiLlama point as the data time", () => {
+    const res = {
+      asOf: day(0),
+      vaults: [{ asOf: day(2) }, { asOf: null }, { asOf: day(1) }] as never,
+    };
+    expect(yieldsAsOf(res)).toBe(day(1));
+    expect(yieldsAsOf({ asOf: day(0), vaults: [] })).toBe(day(0));
+    expect(yieldsAsOf(null)).toBeNull();
+  });
+
+  it("says how old the data is", () => {
+    const at = (ms: number) => new Date(NOW - ms).toISOString();
+    expect(updatedAgo(at(20_000), NOW)).toBe("updated just now");
+    expect(updatedAgo(at(5 * 60_000), NOW)).toBe("updated 5 min ago");
+    expect(updatedAgo(at(2 * 3_600_000 + 59_000), NOW)).toBe("updated 2h ago");
+    expect(updatedAgo(at(3 * 86_400_000), NOW)).toBe("updated 3d ago");
+    expect(updatedAgo(at(-60_000), NOW)).toBe("updated just now");
+    expect(updatedAgo("nope", NOW)).toBeNull();
+    expect(updatedAgo(null, NOW)).toBeNull();
   });
 });
 

@@ -3,6 +3,7 @@ import { FX_PATH, cgFetch, cgPeek, type Fetched } from "@/server/coingecko";
 import { serverEnv } from "@/server/env";
 import { ApiError } from "@/server/errors";
 import { buildCandles, candleQuery, candlesChange, inferIntervalMs, parseOhlc, parseVolumes } from "@/lib/candles";
+import { shariahRuling } from "@/lib/coin-listings";
 import { profileFrom, type CgCoinFull } from "@/lib/coin-profile";
 import {
   LIST_TTL_MS,
@@ -131,7 +132,7 @@ function rows(value: unknown): MarketRow[] {
   return (value as CgMarket[]).map(toRow).filter((x): x is MarketRow => x !== null);
 }
 
-/** One Market list: top coins, the Solana ecosystem, tokenized stocks or stablecoins. */
+/** One Market list: Coins (everything on Hata or Luno), the Solana ecosystem, tokenized stocks or stablecoins. */
 export async function getMarketList(segment: Segment, vs: Vs): Promise<MarketListResponse> {
   if (vs === "idr") return getIdrList(segment);
   const r = await cgFetch<CgMarket[]>(marketsPath(segment, "myr"), { ttlMs: LIST_TTL_MS });
@@ -266,13 +267,22 @@ export async function getSolanaMint(id: string): Promise<string | null> {
   }
 }
 
-/** Shariah screening: Splash rates no coins itself, so this is "Coming soon" until a recognised adviser's screening is wired in. */
-export function shariahScreening(): CoinDetailResponse["shariah"] {
-  // SHARIAH_SCREENING_ENABLED is the switch for that future source. No source
-  // is connected yet, so there is nothing true to show and the status stays
-  // "coming-soon" either way: never a made-up status.
-  const v = serverEnv().SHARIAH_SCREENING_ENABLED?.trim().toLowerCase();
-  return { enabled: v === "true", status: "coming-soon" };
+/**
+ * Is Shariah status shown? SHARIAH_SCREENING_ENABLED is a kill switch over the
+ * SC Shariah Advisory Council's published rulings: on unless set to "false".
+ */
+export function shariahEnabled(): boolean {
+  return serverEnv().SHARIAH_SCREENING_ENABLED?.trim().toLowerCase() !== "false";
+}
+
+/**
+ * A coin's Shariah status: the SC Shariah Advisory Council's own ruling, or
+ * null when it has none (not a verdict). Splash rates no coins itself. With
+ * the switch off, nothing: no ruling and `enabled: false`.
+ */
+export function shariahScreening(id: string): CoinDetailResponse["shariah"] {
+  if (!shariahEnabled()) return { enabled: false, ruling: null };
+  return { enabled: true, ruling: shariahRuling(id) };
 }
 
 /** The coin's profile in one unit, or null if CoinGecko can't give it right now. */
@@ -360,7 +370,7 @@ export async function getCoinDetail(id: string, vs: Vs): Promise<CoinDetailRespo
     jupiter,
     perps: hasPerps(row.id),
     profile: profile?.value ?? null,
-    shariah: shariahScreening(),
+    shariah: shariahScreening(row.id),
     asOf: asOf.toISOString(),
     stale,
     source: "CoinGecko",

@@ -15,7 +15,7 @@ import { formatBps } from "@/lib/earn";
 import { formatUnits, parseDecimal, usdBaseToSen } from "@/lib/money";
 import { EASE } from "@/lib/motion";
 import { solscanTx } from "@/lib/config";
-import { EARN_RISK } from "@/lib/yields";
+import { EARN_BLOCK_TEXT, EARN_RISK, earnBlock } from "@/lib/yields";
 import { cn } from "@/lib/cn";
 
 // Jupiter Lend USDC deposit and withdraw for the Grow sub-pages (Your Earn,
@@ -71,7 +71,18 @@ export type EarnState = ReturnType<typeof useEarn>;
  * `prefillAll` opens the Add sheet with the whole wallet USDC filled in: the
  * café's "Move today's USDC to Earn" link lands here.
  */
-export function EarnActions({ state, addLabel = "Add USDC", prefillAll = false }: { state: EarnState; addLabel?: string; prefillAll?: boolean }) {
+export function EarnActions({
+  state,
+  addLabel = "Add USDC",
+  prefillAll = false,
+  onDone,
+}: {
+  state: EarnState;
+  addLabel?: string;
+  prefillAll?: boolean;
+  /** Called once a deposit or withdrawal lands, e.g. to settle the main card. */
+  onDone?: (kind: "deposit" | "withdraw") => void;
+}) {
   const { wallet, address, earn, balances, d, live, walletUsdc, position, rate } = state;
   const [entry, setEntry] = useState<"deposit" | "withdraw" | null>(prefillAll ? "deposit" : null);
   const [value, setValue] = useState("");
@@ -97,6 +108,14 @@ export function EarnActions({ state, addLabel = "Add USDC", prefillAll = false }
   const limit = entry === "deposit" ? walletUsdc : position;
   if (amountBase !== null && amountBase !== "max" && amountBase > limit) inputError = entry === "deposit" ? "More than the USDC in your wallet." : "More than you have in Earn.";
   const shownBase = amountBase === "max" ? position : amountBase;
+  const block = earnBlock({
+    loading: earn.loading,
+    error: !earn.loading && !d,
+    live,
+    signedIn: Boolean(address),
+    signInConfigured: wallet.configured,
+    positionBase: position,
+  });
 
   function open(kind: "deposit" | "withdraw") {
     setEntry(kind);
@@ -137,6 +156,7 @@ export function EarnActions({ state, addLabel = "Add USDC", prefillAll = false }
       setUseAll(false);
       earn.reload();
       balances.reload();
+      onDone?.(built.kind);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That didn't go through. No money moved.");
     } finally {
@@ -174,10 +194,21 @@ export function EarnActions({ state, addLabel = "Add USDC", prefillAll = false }
           <ArrowUp size={20} weight="bold" /> Withdraw
         </PillButton>
       </div>
-      {!address && wallet.configured ? (
-        <button data-rise type="button" onClick={wallet.login} className="min-h-11 px-1 text-left text-[14px] font-semibold text-teal">
-          Sign in to use Earn
-        </button>
+      {(block && block.kind !== "loading") || (!address && wallet.configured) ? (
+        <div data-rise className="-mt-2 flex flex-col items-start">
+          {block?.kind === "signin" ? (
+            <button type="button" onClick={wallet.login} className="min-h-11 px-1 text-left text-[14px] font-semibold text-teal">
+              {EARN_BLOCK_TEXT.signin}
+            </button>
+          ) : block && block.kind !== "loading" ? (
+            <p className="px-1 py-1 text-[13px] text-sub">{EARN_BLOCK_TEXT[block.kind]}</p>
+          ) : null}
+          {!address && wallet.configured && block?.kind !== "signin" ? (
+            <button type="button" onClick={wallet.login} className="min-h-11 px-1 text-left text-[14px] font-semibold text-teal">
+              Sign in to use Earn
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <Sheet open={entry !== null} onClose={() => setEntry(null)} title={entry === "withdraw" ? "Withdraw from Earn" : "Add USDC to Earn"}>
@@ -203,7 +234,7 @@ export function EarnActions({ state, addLabel = "Add USDC", prefillAll = false }
           </button>
         </div>
         <p className={cn("mt-2 px-1 text-[13px]", inputError ? "font-semibold text-red" : "text-sub")}>
-          {inputError ?? (shownBase && rate ? `About RM ${formatUnits(usdBaseToSen(shownBase, rate), 2, 2)} · ${d ? formatBps(d.vault.rateBps) : ""} a year now` : " ")}
+          {inputError ?? (shownBase && rate ? `About RM ${formatUnits(usdBaseToSen(shownBase, rate), 2, 2)}${d ? ` · today ${formatBps(d.vault.rateBps)} a year` : ""}` : " ")}
         </p>
         {error && !sheet ? (
           <p role="alert" className="mt-1 px-1 text-[13px] font-semibold text-red">
@@ -228,7 +259,7 @@ export function EarnActions({ state, addLabel = "Add USDC", prefillAll = false }
               </Orb>
               <div>
                 <p className="text-[17px] font-bold">Jupiter Lend USDC</p>
-                <p className="text-[13px] text-sub">{formatBps(d.vault.rateBps)} a year now · variable</p>
+                <p className="text-[13px] text-sub">Today {formatBps(d.vault.rateBps)} a year · variable</p>
               </div>
             </>
           }

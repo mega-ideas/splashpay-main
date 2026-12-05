@@ -1,40 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { CaretRight, CheckCircle, Compass, Lightning, Plant } from "@phosphor-icons/react";
+import { CaretRight, CheckCircle, Compass, Plant } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
-import { MainnetOnly, SoonChip, TagChip } from "@/components/grow/bits";
+import { MainnetChip, PayFromEarnCard, TagChip, TrustLine } from "@/components/grow/bits";
+import { CountAmount, RateUnavailable } from "@/components/grow/rate-count";
 import { formatBps } from "@/lib/earn";
-import { formatUnits, usdBaseToSen } from "@/lib/money";
-import { EARN_RISK, EARN_RISK_POINTS, VAULTS, dailyEarnBase } from "@/lib/yields";
+import { formatRinggit, usdBaseToSen } from "@/lib/money";
+import { EARN_BLOCK_TEXT, EARN_RISK, EARN_RISK_POINTS, VAULTS, dailyEarnSen, rateDisplay } from "@/lib/yields";
 
 export function YourEarnScreen() {
   const state = useEarn();
   const { wallet, address, d, earn, live, position, rate } = state;
-  const perDay = d ? dailyEarnBase(position, d.vault.rateBps) : 0n;
+  const positionSen = rate ? usdBaseToSen(position, rate) : null;
+  // Daily estimate in sen at today's rate, integer maths.
+  const perDaySen = d && positionSen !== null ? dailyEarnSen(positionSen, d.vault.rateBps) : 0n;
+  const rates = rateDisplay(d?.avg30dBps, d?.vault.rateBps);
 
   return (
     <>
-      {d && !live ? <MainnetOnly reason={d.reason} /> : null}
-
       <GlassCard strong className="p-5">
         <div className="flex items-center gap-3">
           <Orb tone="green" size="md">
             <Plant size={20} weight="fill" />
           </Orb>
           <p className="flex-1 text-[17px] font-bold">USDC Earn</p>
-          {live && d ? <TagChip tone="green">Live</TagChip> : null}
+          {live && d ? <TagChip tone="green">Live</TagChip> : d ? <MainnetChip /> : null}
         </div>
 
         {earn.loading ? (
           <div className="mt-4 h-12 w-40 animate-pulse rounded-xl" style={{ background: "var(--chip-neutral-bg)" }} />
-        ) : earn.error || !d ? (
-          <p className="mt-4 text-[15px] font-semibold text-sub">Jupiter Lend isn&apos;t answering, so the rate is unavailable. {earn.error}</p>
+        ) : !d ? (
+          <RateUnavailable className="mt-4" onRetry={earn.reload} />
         ) : (
           <>
-            <p className="mt-3 text-[15px] font-semibold text-green">{formatBps(d.vault.rateBps)} a year · variable</p>
+            <p className="mt-3 text-[15px] font-semibold text-green">
+              {rates.big} a year{rates.isAverage ? ` · 30-day avg · today ${formatBps(d.vault.rateBps)}` : " · variable"}
+            </p>
             <p className="text-[13px] text-sub">Via Jupiter Lend · stays in your wallet · interest-based, not Shariah</p>
           </>
         )}
@@ -44,16 +48,21 @@ export function YourEarnScreen() {
             <>
               <p className="text-[16px] font-bold">Sign in to see your Earn</p>
               <p className="mt-1 text-[14px] text-sub">Your position is read from your own wallet. Splash never holds your money.</p>
-              {!wallet.configured ? <p className="mt-2 text-[13px] text-sub">Sign-in isn&apos;t set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID).</p> : null}
+              {/* For developers: this shows when the Privy app id env var isn't set on the deployment. */}
+              {!wallet.configured ? <p className="mt-2 text-[13px] text-sub">{EARN_BLOCK_TEXT["no-signin"]}</p> : null}
             </>
           ) : position > 0n ? (
             <>
               <p className="text-[14px] text-sub">Your deposit</p>
-              <p className="amount text-[40px] leading-tight">
-                {usdc(position)} <span className="text-[18px] text-sub">USDC</span>
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                {positionSen !== null ? <CountAmount sen={positionSen} className="text-[40px] leading-tight" /> : <span className="amount text-[40px] leading-tight">{usdc(position)}</span>}
+                <span className="text-[15px] font-semibold text-sub">{positionSen !== null ? `${usdc(position)} USDC` : "USDC"}</span>
               </p>
-              {rate ? <p className="text-[13px] text-sub">About RM {formatUnits(usdBaseToSen(position, rate), 2, 2)}</p> : null}
-              {perDay > 0n ? <p className="mt-1 text-[14px] font-semibold text-green">Earning about +{usdc(perDay, 4)} USDC a day at today&apos;s rate</p> : null}
+              {positionSen !== null ? (
+                <p className="mt-1 text-[14px] font-semibold text-green">
+                  {perDaySen > 0n ? `Earning about +${formatRinggit(perDaySen)} a day at today's rate` : "Earning less than RM 0.01 a day at today's rate"}
+                </p>
+              ) : null}
               {d?.earnedBase ? <p className="text-[13px] text-sub">+{usdc(d.earnedBase, 4)} USDC earned so far</p> : null}
             </>
           ) : (
@@ -67,18 +76,11 @@ export function YourEarnScreen() {
         </div>
       </GlassCard>
 
+      <TrustLine />
+
       <EarnActions state={state} addLabel="Add" />
 
-      <GlassCard className="flex items-center gap-3 p-4" aria-disabled="true">
-        <Orb tone="gold" size="md">
-          <Lightning size={20} weight="fill" />
-        </Orb>
-        <div className="flex-1">
-          <p className="text-[16px] font-bold">Pay from Earn</p>
-          <p className="text-[13px] text-sub">Tops up a payment when your wallet runs short</p>
-        </div>
-        <SoonChip />
-      </GlassCard>
+      <PayFromEarnCard />
 
       <GlassCard className="p-4">
         <h2 className="text-[16px] font-bold">Good to know</h2>

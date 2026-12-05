@@ -6,10 +6,10 @@ import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
-import { MainnetOnly, RiskCard, SoonChip, TagChip } from "@/components/grow/bits";
+import { MainnetChip, RiskCard, SoonChip, TagChip, TrustLine } from "@/components/grow/bits";
+import { CountRate, RateUnavailable } from "@/components/grow/rate-count";
 import { useJson } from "@/lib/client/hooks";
-import { formatBps } from "@/lib/earn";
-import { EARN_RISK, RISK_LABEL, compactUsd, rateText, vaultBySlug, type VaultInfo, type YieldsResponse } from "@/lib/yields";
+import { EARN_RISK, RISK_LABEL, compactUsd, rateDisplay, rateText, vaultBySlug, type VaultInfo, type YieldsResponse } from "@/lib/yields";
 
 const RISK_TONE = { lower: "green", medium: "gold", higher: "red" } as const;
 
@@ -54,24 +54,28 @@ function WhereFrom({ v }: { v: VaultInfo }) {
 function JupiterVault({ v }: { v: VaultInfo }) {
   const state = useEarn();
   const { d, earn, position, live } = state;
+  const rates = rateDisplay(d?.avg30dBps, d?.vault.rateBps);
 
   return (
     <>
-      {d && !live ? <MainnetOnly reason={d.reason} /> : null}
-
       <GlassCard strong className="p-5">
         <Header v={v} />
+        {d && !live ? (
+          <div className="mt-3">
+            <MainnetChip />
+          </div>
+        ) : null}
         {earn.loading ? (
           <div className="mt-4 h-12 w-40 animate-pulse rounded-xl" style={{ background: "var(--chip-neutral-bg)" }} />
-        ) : earn.error || !d ? (
-          <p className="mt-4 text-[15px] font-semibold text-sub">Rate unavailable right now. {earn.error}</p>
+        ) : !d ? (
+          <RateUnavailable className="mt-4" onRetry={earn.reload} />
         ) : (
           <>
             <p className="mt-4 flex items-baseline gap-2">
-              <span className="amount text-[44px] leading-none">{d.avg30dBps !== null ? formatBps(d.avg30dBps) : formatBps(d.vault.rateBps)}</span>
-              <span className="text-[14px] text-sub">{d.avg30dBps !== null ? "30-day average" : "a year now"}</span>
+              <CountRate bps={d.avg30dBps ?? d.vault.rateBps} className="text-[44px] leading-none" />
+              <span className="text-[14px] text-sub">{rates.isAverage ? "30-day average" : "a year today"}</span>
             </p>
-            {d.avg30dBps !== null ? <p className="mt-1 text-[14px] font-semibold text-green">{formatBps(d.vault.rateBps)} a year now · variable</p> : null}
+            {rates.isAverage ? <p className="mt-1 text-[14px] font-semibold text-green">{rates.small} · variable</p> : null}
             <Facts
               items={[
                 { label: "In the vault", value: `${compactUsd(BigInt(d.vault.totalAssetsBase) / 1_000_000n)}` },
@@ -90,6 +94,8 @@ function JupiterVault({ v }: { v: VaultInfo }) {
           </p>
         ) : null}
       </GlassCard>
+
+      <TrustLine />
 
       <EarnActions state={state} addLabel="Add funds" />
 
@@ -116,10 +122,14 @@ function InfoVault({ v }: { v: VaultInfo }) {
         ) : (
           <>
             <p className="mt-4 flex items-baseline gap-2">
-              <span className={y?.apy30dBps != null ? "amount text-[44px] leading-none" : "text-[20px] font-bold text-sub"}>{rateText(y?.apy30dBps)}</span>
+              {y?.apy30dBps != null ? (
+                <CountRate bps={y.apy30dBps} className="text-[44px] leading-none" />
+              ) : (
+                <span className="text-[20px] font-bold text-sub">{rateText(y?.apy30dBps)}</span>
+              )}
               <span className="text-[14px] text-sub">30-day average</span>
             </p>
-            <p className="mt-1 text-[14px] text-sub">{y?.apyBps != null ? `${rateText(y.apyBps)} latest · variable` : "Latest rate unavailable"}</p>
+            <p className="mt-1 text-[14px] text-sub">{y?.apyBps != null ? `Today ${rateText(y.apyBps)} · variable` : "Today's rate unavailable"}</p>
             <Facts
               items={[
                 { label: "In the vault", value: compactUsd(y?.tvlUsd) },
@@ -135,9 +145,12 @@ function InfoVault({ v }: { v: VaultInfo }) {
         <p className="flex-1 text-[14px]">You can&apos;t put money into this vault from Splash yet. It&apos;s here so you can compare.</p>
         <SoonChip />
       </GlassCard>
-      <PillButton size="lg" disabled data-rise>
-        Add funds · coming soon
-      </PillButton>
+      {/* data-rise on a wrapper: the rise sets opacity inline, which would hide the disabled look. */}
+      <div data-rise>
+        <PillButton size="lg" disabled>
+          Add funds · coming soon
+        </PillButton>
+      </div>
 
       <WhereFrom v={v} />
       <RiskCard />

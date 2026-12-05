@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
-import { SoonChip } from "@/components/grow/bits";
 import { DAY_MS, formatCandleTime } from "@/lib/candles";
+import { SC_DIGITAL_ASSETS_URL, rulingText } from "@/lib/coin-listings";
 import { linkHost } from "@/lib/coin-profile";
 import { formatCompact, formatPct, formatPrice, formatSupply, trendOf, zoneFor, type CoinDetailResponse, type CoinProfile, type Vs } from "@/lib/market";
 import { cn } from "@/lib/cn";
 
 // The coin's profile under the chart: key stats, CoinGecko's description as
-// plain text, categories and links, and the Shariah screening card. Every
+// plain text, categories and links, and the Shariah status card. Every
 // number is CoinGecko's, in the unit shown. Display only.
 
 /** Long enough to need "Read more" at about five lines on a phone. */
@@ -188,21 +188,43 @@ export function CoinLinks({ profile }: { profile: CoinProfile | null }) {
 }
 
 /**
- * Shariah screening. Splash rates no coins: this says so and shows "Coming
- * soon" until a recognised Shariah adviser's screening is connected. It
- * never labels a coin either way.
+ * Shariah status: only the SC Shariah Advisory Council's own ruling, with its
+ * meeting and date. Splash rates no coins itself. No ruling is shown as "No SC
+ * Shariah ruling yet", never as a verdict. With SHARIAH_SCREENING_ENABLED off,
+ * nothing is shown.
  */
 export function ShariahCard({ shariah }: { shariah: CoinDetailResponse["shariah"] }) {
+  if (!shariah?.enabled) return null;
+  const ruling = shariah.ruling ?? null;
   return (
     <GlassCard data-rise className="flex flex-col gap-2 p-5" aria-labelledby="shariah-heading">
       <div className="flex items-center justify-between gap-3">
         <h2 id="shariah-heading" className="text-[17px] font-bold tracking-tight">
-          Shariah screening
+          Shariah status
         </h2>
-        {shariah.status === "coming-soon" ? <SoonChip /> : null}
+        {ruling ? (
+          <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-green-bg)", color: "var(--green-text)" }}>
+            Shariah-compliant
+          </span>
+        ) : null}
       </div>
-      <p className="text-[14px] text-sub">
-        Splash doesn&apos;t rate coins for Shariah yet. We&apos;ll show a screening from a recognised Shariah adviser once we have one.
+      {ruling ? (
+        <>
+          <p className="text-[14px]">{rulingText(ruling)}</p>
+          {ruling.note ? <p className="text-[13px] text-sub">{ruling.note}</p> : null}
+        </>
+      ) : (
+        <>
+          <p className="text-[15px] font-semibold">No SC Shariah ruling yet</p>
+          <p className="text-[14px] text-sub">The SC Shariah Advisory Council hasn&apos;t ruled on this coin. That isn&apos;t a verdict either way.</p>
+        </>
+      )}
+      <p className="text-[12px] text-faint">
+        Source:{" "}
+        <a href={SC_DIGITAL_ASSETS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+          sc.com.my
+        </a>
+        <span className="sr-only"> (opens in a new tab)</span>
       </p>
     </GlassCard>
   );

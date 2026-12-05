@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COIN_LIST_IDS, type ShariahRuling } from "@/lib/coin-listings";
 import { tokensFor } from "@/lib/solana/tokens";
 
 // Market (spec P1, section 6). Pure helpers shared by the server and the
@@ -14,22 +15,30 @@ export type Segment = (typeof SEGMENTS)[number];
 
 export interface SegmentInfo {
   label: string;
-  /** CoinGecko category id for `/coins/markets?category=`, or null for all coins. */
+  /** CoinGecko category id for `/coins/markets?category=`, or null for the Coins list. */
   category: string | null;
 }
 
 /**
+ * "top" is the Coins list: every coin on Hata or Luno Malaysia (see
+ * coin-listings). Its key stays "top" so old `?segment=top` links still work.
  * Category ids checked against CoinGecko's `/coins/categories/list` on
  * 5 Dec 2026: `solana-ecosystem` ("Solana Ecosystem"), `xstocks-ecosystem`
  * ("BackedFi xStocks Ecosystem", tokenized US stocks on Solana) and
  * `stablecoins` ("Stablecoins").
  */
 export const SEGMENT_INFO: Record<Segment, SegmentInfo> = {
-  top: { label: "Top coins", category: null },
+  top: { label: "Coins", category: null },
   solana: { label: "Solana", category: "solana-ecosystem" },
   stocks: { label: "Stocks", category: "xstocks-ecosystem" },
   stable: { label: "Stablecoins", category: "stablecoins" },
 };
+
+/** The Coins list's filter: coins with an SC Shariah ruling (the default), or everything on Hata and Luno. */
+export const COIN_FILTERS = ["shariah", "all"] as const;
+export type CoinFilter = (typeof COIN_FILTERS)[number];
+
+export const COIN_FILTER_LABEL: Record<CoinFilter, string> = { shariah: "Shariah-compliant", all: "All on Hata & Luno" };
 
 export const VS = ["myr", "usd", "idr"] as const;
 export type Vs = (typeof VS)[number];
@@ -116,6 +125,11 @@ export function parseSegment(v: string | string[] | null | undefined): Segment {
   return r.success ? r.data : "top";
 }
 
+export function parseCoinFilter(v: string | string[] | null | undefined): CoinFilter {
+  const r = z.enum(COIN_FILTERS).safeParse(param(v));
+  return r.success ? r.data : "shariah";
+}
+
 export function parseVs(v: string | string[] | null | undefined): Vs {
   const r = vsSchema.safeParse(param(v));
   return r.success ? r.data : "myr";
@@ -129,13 +143,16 @@ export function parseRange(v: string | string[] | null | undefined): Range {
 /**
  * CoinGecko `/coins/markets` path for a segment. `precision=full`: without it
  * CoinGecko rounds RM prices (USDT came back as RM 4.18), which would blur the
- * US$ figures and peg checks worked out from them.
+ * US$ figures and peg checks worked out from them. The Coins list asks for
+ * every Hata and Luno coin by id in one call (fewer than 250 of them).
  */
 export function marketsPath(segment: Segment, vs: Vs, perPage = 20): string {
   const cat = SEGMENT_INFO[segment].category;
+  const pick = segment === "top" ? `&ids=${COIN_LIST_IDS.join(",")}` : cat ? `&category=${cat}` : "";
+  const size = segment === "top" ? 250 : perPage;
   return (
-    `/coins/markets?vs_currency=${vs}&order=market_cap_desc&per_page=${perPage}&page=1` +
-    `&sparkline=true&price_change_percentage=24h&precision=full${cat ? `&category=${cat}` : ""}`
+    `/coins/markets?vs_currency=${vs}&order=market_cap_desc&per_page=${size}&page=1` +
+    `&sparkline=true&price_change_percentage=24h&precision=full${pick}`
   );
 }
 
@@ -609,14 +626,20 @@ export interface CoinDetailResponse {
   /** Stats, description and links from CoinGecko's coin page, or null if that call failed. */
   profile: CoinProfile | null;
   /**
-   * Shariah screening. Splash rates no coins itself: until a recognised
-   * Shariah adviser's screening is wired in, this is always "coming-soon",
-   * whatever SHARIAH_SCREENING_ENABLED (`enabled`) says. Never a made-up status.
+   * Shariah status: only ever the SC Shariah Advisory Council's own ruling
+   * (coin-listings), never Splash's. `ruling` is null when the SC has none,
+   * which isn't a verdict. `enabled` is SHARIAH_SCREENING_ENABLED, the kill
+   * switch: when false, nothing about Shariah is shown and `ruling` is null.
    */
-  shariah: { enabled: boolean; status: "coming-soon" };
+  shariah: ShariahStatus;
   asOf: string;
   stale: boolean;
   source: "CoinGecko";
+}
+
+export interface ShariahStatus {
+  enabled: boolean;
+  ruling: ShariahRuling | null;
 }
 
 export interface CoinStats {

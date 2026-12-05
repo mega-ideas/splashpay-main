@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { COIN_LIST_IDS } from "@/lib/coin-listings";
 import {
+  COIN_FILTER_LABEL,
   EXCHANGES,
   HATA,
   KNOWN_MINTS,
@@ -30,6 +32,7 @@ import {
   jupiterBuyUrl,
   listQuerySchema,
   marketsPath,
+  parseCoinFilter,
   parseRange,
   parseSegment,
   parseVs,
@@ -43,22 +46,35 @@ import {
 } from "@/lib/market";
 
 describe("segments", () => {
-  it("map to the CoinGecko categories checked on 5 Dec 2026", () => {
-    expect(SEGMENT_INFO.top.category).toBeNull();
+  it("map to the CoinGecko categories checked on 5 Dec 2026; the Coins list is Hata and Luno's coins", () => {
+    expect(SEGMENT_INFO.top).toEqual({ label: "Coins", category: null });
     expect(SEGMENT_INFO.solana.category).toBe("solana-ecosystem");
     expect(SEGMENT_INFO.stocks.category).toBe("xstocks-ecosystem");
     expect(SEGMENT_INFO.stable.category).toBe("stablecoins");
   });
 
   it("build the /coins/markets path", () => {
+    // Coins: every Hata and Luno coin by id, in one call of up to 250, by market cap.
     expect(marketsPath("top", "myr")).toBe(
-      "/coins/markets?vs_currency=myr&order=market_cap_desc&per_page=20&page=1&sparkline=true&price_change_percentage=24h&precision=full",
+      "/coins/markets?vs_currency=myr&order=market_cap_desc&per_page=250&page=1&sparkline=true&price_change_percentage=24h&precision=full" +
+        `&ids=${COIN_LIST_IDS.join(",")}`,
     );
+    expect(COIN_LIST_IDS.length).toBeLessThanOrEqual(250);
+    expect(marketsPath("top", "idr")).toContain("vs_currency=idr");
+    expect(marketsPath("top", "myr")).not.toContain("category=");
     expect(marketsPath("solana", "usd")).toContain("vs_currency=usd");
     expect(marketsPath("solana", "usd")).toMatch(/&category=solana-ecosystem$/);
   });
 
-  it("fall back to Top coins and RM for anything unknown", () => {
+  it("Coins filter: Shariah-compliant by default, or everything on Hata and Luno", () => {
+    expect(parseCoinFilter(undefined)).toBe("shariah");
+    expect(parseCoinFilter("all")).toBe("all");
+    expect(parseCoinFilter(["all", "shariah"])).toBe("all");
+    expect(parseCoinFilter("halal")).toBe("shariah");
+    expect(COIN_FILTER_LABEL).toEqual({ shariah: "Shariah-compliant", all: "All on Hata & Luno" });
+  });
+
+  it("fall back to Coins and RM for anything unknown (?segment=top still works)", () => {
     expect(parseSegment("stocks")).toBe("stocks");
     expect(parseSegment(["stable", "top"])).toBe("stable");
     expect(parseSegment("nfts")).toBe("top");
@@ -508,7 +524,8 @@ describe("market server", () => {
     expect(d.profile?.stats).toMatchObject({ ath: 293.31, high24h: 66.2, maxInfinite: true, max: null });
     expect(d.profile?.description).toBe("Solana is a blockchain.");
     expect(d.profile?.links).toEqual({ homepage: "https://solana.com/", whitepaper: null, explorer: "https://explorer.solana.com/" });
-    expect(d.shariah).toEqual({ enabled: false, status: "coming-soon" });
+    // On by default: solana has an SC Shariah ruling (264th meeting, 12 Jan 2023).
+    expect(d.shariah).toEqual({ enabled: true, ruling: { meeting: 264, date: "2023-01-12", note: null } });
     expect(d.jupiter).toEqual({
       mint: "So11111111111111111111111111111111111111112",
       url: "https://jup.ag/swap?sell=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&buy=So11111111111111111111111111111111111111112",
@@ -607,15 +624,29 @@ describe("market server", () => {
     expect(d.profile?.stats).toMatchObject({ high24h: 1040066, low24h: 1011707, ath: 4600000, athDate: null });
   });
 
-  it("never gives a Shariah status: Coming soon, whatever the flag says", async () => {
-    const { getCoinDetail, shariahScreening } = await import("@/server/market");
-    expect(shariahScreening()).toEqual({ enabled: false, status: "coming-soon" });
+  it("Shariah status is only the SC's own ruling; no ruling is null, never a verdict; off hides it all", async () => {
+    const { getCoinDetail, shariahEnabled, shariahScreening } = await import("@/server/market");
+    // Default (unset or empty): on.
+    expect(shariahEnabled()).toBe(true);
+    env.SHARIAH_SCREENING_ENABLED = "";
+    expect(shariahEnabled()).toBe(true);
     env.SHARIAH_SCREENING_ENABLED = "true";
-    expect(shariahScreening()).toEqual({ enabled: true, status: "coming-soon" });
+    expect(shariahScreening("bitcoin")).toEqual({ enabled: true, ruling: { meeting: 234, date: "2020-07-20", note: null } });
+    expect(shariahScreening("polygon-ecosystem-token").ruling?.note).toMatch(/Polygon \(MATIC\)/);
+    expect(shariahScreening("dogecoin")).toEqual({ enabled: true, ruling: null });
+
+    cg.fetch.mockImplementation(async (path: string) => (path.includes("ids=") ? ok([coin("dogecoin", 0.7)]) : ok({ id: "dogecoin" })));
+    const doge = await getCoinDetail("dogecoin", "myr");
+    expect(doge.shariah).toEqual({ enabled: true, ruling: null });
+    expect(JSON.stringify(doge)).not.toMatch(/compliant|haram|halal/i);
+
+    // The kill switch: nothing about Shariah, even for a ruled coin.
+    env.SHARIAH_SCREENING_ENABLED = " FALSE ";
+    expect(shariahEnabled()).toBe(false);
+    expect(shariahScreening("bitcoin")).toEqual({ enabled: false, ruling: null });
     cg.fetch.mockImplementation(async (path: string) => (path.includes("ids=") ? ok([coin("bitcoin", 216978.1)]) : ok({ id: "bitcoin" })));
-    const d = await getCoinDetail("bitcoin", "myr");
-    expect(d.shariah.status).toBe("coming-soon");
-    expect(JSON.stringify(d)).not.toMatch(/compliant/i);
+    const btc = await getCoinDetail("bitcoin", "myr");
+    expect(btc.shariah).toEqual({ enabled: false, ruling: null });
   });
 
   it("builds candles with volume from /ohlc and /market_chart on the demo plan", async () => {

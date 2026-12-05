@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowsInLineHorizontal } from "@phosphor-icons/react";
+import { ArrowsInLineHorizontal, ArrowsOut } from "@phosphor-icons/react";
 import type { IChartApi, ISeriesApi, MouseEventParams, Time, UTCTimestamp } from "lightweight-charts";
 import { DAY_MS, candleChange, formatCandleTime, formatTick, toChartTime, volumeDivisor } from "@/lib/candles";
 import { formatChartNumber, formatCompact, formatPct, trendOf, zoneFor, type Candle, type Vs } from "@/lib/market";
@@ -17,24 +17,34 @@ import { cn } from "@/lib/cn";
 // library's logo is off (no third-party logos); the text attribution its
 // licence asks for sits under the chart (ChartAttribution).
 
-export type ChartMode = "candles" | "line";
+export type ChartMode = "candles" | "line" | "area";
+
+export const CHART_MODES: ReadonlyArray<{ mode: ChartMode; label: string }> = [
+  { mode: "candles", label: "Candles" },
+  { mode: "line", label: "Line" },
+  { mode: "area", label: "Area" },
+];
 
 const HEIGHT = 240;
 
-interface Palette {
+export interface Palette {
   up: string;
   down: string;
   upVol: string;
   downVol: string;
   text: string;
+  ink: string;
+  ground: string;
   grid: string;
   cross: string;
   label: string;
+  hover: string;
+  series: [string, string, string, string];
   font: string;
 }
 
 /** Theme tokens, read now (so a theme switch is picked up). */
-function readPalette(el: HTMLElement): Palette {
+export function readPalette(el: HTMLElement): Palette {
   const root = getComputedStyle(document.documentElement);
   const v = (name: string) => root.getPropertyValue(name).trim();
   return {
@@ -43,9 +53,13 @@ function readPalette(el: HTMLElement): Palette {
     upVol: v("--chip-green-bg"),
     downVol: v("--chip-red-bg"),
     text: v("--text-sub"),
+    ink: v("--text"),
+    ground: v("--bg-base"),
     grid: v("--line"),
     cross: v("--text-faint"),
     label: v("--btn-primary"),
+    hover: v("--chip-neutral-bg"),
+    series: [v("--series-1"), v("--series-2"), v("--series-3"), v("--series-4")],
     font: getComputedStyle(el).fontFamily,
   };
 }
@@ -53,6 +67,7 @@ function readPalette(el: HTMLElement): Palette {
 interface Series {
   candles: ISeriesApi<"Candlestick">;
   line: ISeriesApi<"Line">;
+  area: ISeriesApi<"Area">;
   volume: ISeriesApi<"Histogram">;
 }
 
@@ -63,6 +78,7 @@ export function CandleChart({
   label,
   mode,
   onMode,
+  onExpand,
 }: {
   candles: Candle[];
   intervalMs: number;
@@ -72,6 +88,8 @@ export function CandleChart({
   /** Candles or a close line. Held by the screen so it survives a range or unit switch. */
   mode: ChartMode;
   onMode: (m: ChartMode) => void;
+  /** Opens the full-screen chart. */
+  onExpand?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -84,11 +102,7 @@ export function CandleChart({
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
 
-  const zone = zoneFor(vs);
   const last = candles.length - 1;
-  const at = hover !== null && hover >= 0 && hover <= last ? hover : last;
-  const shown = at >= 0 ? candles[at]! : null;
-  const change = shown ? candleChange(shown, at > 0 ? candles[at - 1] : null) : null;
   const rangeTrend = trendOf(candles.length > 0 ? ((candles[last]!.c - candles[0]!.o) / candles[0]!.o) * 100 : null);
 
   // Create the chart once, in the browser only.
@@ -139,6 +153,8 @@ export function CandleChart({
             priceLineVisible: false,
           }),
           line: c.addSeries(lc.LineSeries, { color: p.up, lineWidth: 2, priceLineVisible: false, visible: false }),
+          // Flat tint under the line: no gradient (Calm solid).
+          area: c.addSeries(lc.AreaSeries, { lineColor: p.up, topColor: p.upVol, bottomColor: p.upVol, lineWidth: 2, priceLineVisible: false, visible: false }),
           volume: c.addSeries(lc.HistogramSeries, {
             priceScaleId: "volume",
             priceFormat: { type: "volume" },
@@ -192,13 +208,15 @@ export function CandleChart({
     const el = box.current;
     if (!ready || !c || !s || !el) return;
     const intraday = intervalMs < DAY_MS;
-    const off = zone.offsetSec;
+    const off = zoneFor(vs).offsetSec;
 
     const paint = () => {
       const p = readPalette(el);
       const lineColour = rangeTrend === "down" ? p.down : p.up;
       s.candles.applyOptions({ upColor: p.up, downColor: p.down, borderUpColor: p.up, borderDownColor: p.down, wickUpColor: p.up, wickDownColor: p.down });
       s.line.applyOptions({ color: lineColour });
+      const tint = rangeTrend === "down" ? p.downVol : p.upVol;
+      s.area.applyOptions({ lineColor: lineColour, topColor: tint, bottomColor: tint });
       // Bars are relative heights; big rupiah volumes are scaled into the chart's safe range.
       const div = volumeDivisor(candles.map((k) => k.v));
       s.volume.setData(
@@ -237,7 +255,9 @@ export function CandleChart({
     const note = drawError.current;
     try {
       s.candles.setData(ohlc);
-      s.line.setData(ohlc.map((k) => ({ time: k.time, value: k.close })));
+      const closes = ohlc.map((k) => ({ time: k.time, value: k.close }));
+      s.line.setData(closes);
+      s.area.setData(closes);
       paint();
       c.timeScale().fitContent();
       if (note) note.hidden = true;
@@ -249,48 +269,21 @@ export function CandleChart({
 
     el.addEventListener("splash:recolour", paint);
     return () => el.removeEventListener("splash:recolour", paint);
-  }, [ready, candles, intervalMs, vs, zone.offsetSec, rangeTrend]);
+  }, [ready, candles, intervalMs, vs, rangeTrend]);
 
   useEffect(() => {
     const s = series.current;
     if (!ready || !s) return;
     s.candles.applyOptions({ visible: mode === "candles" });
     s.line.applyOptions({ visible: mode === "line" });
+    s.area.applyOptions({ visible: mode === "area" });
   }, [ready, mode]);
 
   const fit = () => chart.current?.timeScale().fitContent();
-  const tone = (t: ReturnType<typeof trendOf>) => (t === "up" ? "text-green" : t === "down" ? "text-red" : "text-sub");
 
   return (
     <div className="flex flex-col gap-2">
-      <div className={cn("text-[12px]", vs === "idr" ? "min-h-[54px]" : "min-h-[36px]")} data-testid="chart-readout">
-        {shown ? (
-          <>
-            <dl className={cn("tabular grid gap-x-2 font-semibold", vs === "idr" ? "grid-cols-2" : "grid-cols-4")}>
-              {(
-                [
-                  ["O", shown.o],
-                  ["H", shown.h],
-                  ["L", shown.l],
-                  ["C", shown.c],
-                ] as const
-              ).map(([k, n]) => (
-                <div key={k} className="flex min-w-0 gap-1">
-                  <dt className="text-sub">{k}</dt>
-                  <dd className="truncate">{formatChartNumber(n, vs)}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="tabular truncate text-sub">
-              <span className={cn("font-semibold", tone(trendOf(change)))}>{formatPct(change, 2)}</span>
-              {" · "}
-              {formatCandleTime(shown.t, intervalMs, zone.offsetSec)}
-              {intervalMs < DAY_MS ? ` ${zone.abbr}` : ""}
-              {shown.v !== null ? ` · Vol 24h ${formatCompact(shown.v, vs)}` : ""}
-            </p>
-          </>
-        ) : null}
-      </div>
+      <CandleReadout candles={candles} hover={hover} intervalMs={intervalMs} vs={vs} />
 
       <div className="relative" style={{ height: HEIGHT }}>
         <div ref={box} role="img" aria-label={label} className="absolute inset-0" />
@@ -312,22 +305,19 @@ export function CandleChart({
       </div>
 
       <div className="flex items-center gap-2">
-        <div role="radiogroup" aria-label="Chart type" className="flex rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
-          {(["candles", "line"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              onClick={() => onMode(m)}
-              className={cn("relative min-h-11 min-w-11 rounded-full px-3.5 text-[13px] font-semibold", mode === m ? "text-[var(--btn-primary-text)]" : "text-sub")}
-            >
-              {mode === m ? <motion.span layoutId="market-mode-pill" className="btn-primary absolute inset-0 rounded-full" transition={SHEET_SPRING} /> : null}
-              <span className="relative">{m === "candles" ? "Candles" : "Line"}</span>
-            </button>
-          ))}
-        </div>
+        <ModeSwitch mode={mode} onMode={onMode} layoutId="market-mode-pill" />
         <span className="flex-1" />
+        {onExpand ? (
+          <button
+            type="button"
+            onClick={onExpand}
+            aria-label="Expand chart"
+            title="Full screen with indicators and drawing tools"
+            className="press btn-secondary inline-flex min-h-11 min-w-11 items-center justify-center rounded-full"
+          >
+            <ArrowsOut size={18} aria-hidden="true" />
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={fit}
@@ -338,6 +328,83 @@ export function CandleChart({
           Fit
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Candles / Line / Area. `layoutId` keeps each switch's sliding pill to itself. */
+export function ModeSwitch({ mode, onMode, layoutId }: { mode: ChartMode; onMode: (m: ChartMode) => void; layoutId: string }) {
+  return (
+    <div role="radiogroup" aria-label="Chart type" className="flex rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
+      {CHART_MODES.map(({ mode: m, label }) => (
+        <button
+          key={m}
+          type="button"
+          role="radio"
+          aria-checked={mode === m}
+          onClick={() => onMode(m)}
+          className={cn("relative min-h-11 min-w-11 rounded-full px-3 text-[13px] font-semibold", mode === m ? "text-[var(--btn-primary-text)]" : "text-sub")}
+        >
+          {mode === m ? <motion.span layoutId={layoutId} className="btn-primary absolute inset-0 rounded-full" transition={SHEET_SPRING} /> : null}
+          <span className="relative">{label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The O / H / L / C readout for the candle under the crosshair (the last
+ * candle when there's none), with its change, time and 24h volume.
+ */
+export function CandleReadout({
+  candles,
+  hover,
+  intervalMs,
+  vs,
+  wide = false,
+}: {
+  candles: Candle[];
+  hover: number | null;
+  intervalMs: number;
+  vs: Vs;
+  /** Four columns in landscape even for rupiah (the full-screen chart has the width). */
+  wide?: boolean;
+}) {
+  const zone = zoneFor(vs);
+  const last = candles.length - 1;
+  const at = hover !== null && hover >= 0 && hover <= last ? hover : last;
+  const shown = at >= 0 ? candles[at]! : null;
+  const change = shown ? candleChange(shown, at > 0 ? candles[at - 1] : null) : null;
+  const tone = (t: ReturnType<typeof trendOf>) => (t === "up" ? "text-green" : t === "down" ? "text-red" : "text-sub");
+  return (
+    <div className={cn("text-[12px]", vs === "idr" ? "min-h-[54px]" : "min-h-[36px]", wide && "landscape:min-h-[36px]")} data-testid="chart-readout">
+      {shown ? (
+        <>
+          <dl className={cn("tabular grid gap-x-2 font-semibold", vs === "idr" ? "grid-cols-2" : "grid-cols-4", wide && "landscape:grid-cols-4")}>
+            {(
+              [
+                ["O", shown.o],
+                ["H", shown.h],
+                ["L", shown.l],
+                ["C", shown.c],
+              ] as const
+            ).map(([k, n]) => (
+              <div key={k} className="flex min-w-0 gap-1">
+                <dt className="text-sub">{k}</dt>
+                <dd className="truncate">{formatChartNumber(n, vs)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="tabular truncate text-sub">
+            <span className={cn("font-semibold", tone(trendOf(change)))}>{formatPct(change, 2)}</span>
+            {" · "}
+            {formatCandleTime(shown.t, intervalMs, zone.offsetSec)}
+            {intervalMs < DAY_MS ? ` ${zone.abbr}` : ""}
+            {shown.v !== null ? ` · Vol 24h ${formatCompact(shown.v, vs)}` : ""}
+          </p>
+        </>
+      ) : null}
     </div>
   );
 }

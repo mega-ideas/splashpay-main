@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowClockwise, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, Check, WarningCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";
@@ -12,39 +12,76 @@ import { PriceSource } from "@/components/market/price-source";
 import { Sparkline } from "@/components/market/sparkline";
 import { UnitToggle } from "@/components/market/unit-toggle";
 import { useJson } from "@/lib/client/hooks";
-import { SEGMENTS, SEGMENT_INFO, coinHref, formatPct, formatPrice, trendOf, type MarketListResponse, type MarketRow, type Segment, type Vs } from "@/lib/market";
+import { LISTINGS_CHECKED, SC_DIGITAL_ASSETS_URL, hasShariahRuling } from "@/lib/coin-listings";
+import {
+  COIN_FILTERS,
+  COIN_FILTER_LABEL,
+  SEGMENTS,
+  SEGMENT_INFO,
+  coinHref,
+  formatPct,
+  formatPrice,
+  trendOf,
+  type CoinFilter,
+  type MarketListResponse,
+  type MarketRow,
+  type Segment,
+  type Vs,
+} from "@/lib/market";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
 const NOTES: Partial<Record<Segment, string>> = {
+  top: "Coins you can buy with ringgit on Hata or Luno Malaysia, both registered with the Securities Commission Malaysia.",
   stocks: "Tokenized US stocks on Solana. You can buy them on Jupiter, which decides where stocks are available. Not available in every country.",
   stable: "Peg checks run before every Splash payment. On peg means within 1% of US$1 (or RM 1 for MYRC).",
 };
 
-/** Keep the chosen list and unit in the address, so Back from a coin returns to them. */
-function remember(segment: Segment, vs: Vs) {
+/** Keep the chosen list, filter and unit in the address, so Back from a coin returns to them. */
+function remember(segment: Segment, vs: Vs, filter: CoinFilter) {
   const q = new URLSearchParams();
   if (segment !== "top") q.set("segment", segment);
+  else if (filter !== "shariah") q.set("filter", filter);
   if (vs !== "myr") q.set("vs", vs);
   const s = q.toString();
   window.history.replaceState(window.history.state, "", `/market${s ? `?${s}` : ""}`);
 }
 
-export function MarketScreen({ initialSegment, initialVs }: { initialSegment: Segment; initialVs: Vs }) {
+export function MarketScreen({
+  initialSegment,
+  initialVs,
+  initialFilter = "shariah",
+  shariahEnabled = true,
+}: {
+  initialSegment: Segment;
+  initialVs: Vs;
+  initialFilter?: CoinFilter;
+  /** SHARIAH_SCREENING_ENABLED: off hides the Shariah filter, chips and source line. */
+  shariahEnabled?: boolean;
+}) {
   const [segment, setSegment] = useState<Segment>(initialSegment);
   const [vs, setVs] = useState<Vs>(initialVs);
+  const [chosenFilter, setFilter] = useState<CoinFilter>(initialFilter);
+  // With Shariah status switched off there's no Shariah filter: everything shows.
+  const filter: CoinFilter = shariahEnabled ? chosenFilter : "all";
   const list = useJson<MarketListResponse>(`/api/market?segment=${segment}&vs=${vs}`, { refreshMs: 60_000 });
   // The hook keeps the last answer while a new one loads: only show it if it's for this list.
   const data = list.data && list.data.segment === segment && list.data.vs === vs ? list.data : null;
 
   const pick = (s: Segment) => {
     setSegment(s);
-    remember(s, vs);
+    remember(s, vs, filter);
   };
   const pickVs = (v: Vs) => {
     setVs(v);
-    remember(segment, v);
+    remember(segment, v, filter);
   };
+  const pickFilter = (f: CoinFilter) => {
+    setFilter(f);
+    remember(segment, vs, f);
+  };
+  const coins = segment === "top";
+  const rows = data ? (coins && filter === "shariah" ? data.rows.filter((r) => hasShariahRuling(r.id)) : data.rows) : null;
 
   return (
     <RiseIn className="flex flex-col gap-4">
@@ -82,10 +119,11 @@ export function MarketScreen({ initialSegment, initialVs }: { initialSegment: Se
       </div>
 
       <div id="market-panel" role="tabpanel" aria-labelledby={`market-tab-${segment}`} className="flex flex-col gap-3">
+        {coins && shariahEnabled ? <CoinFilterChips value={filter} onChange={pickFilter} /> : null}
         {NOTES[segment] ? <p className="px-1 text-[13px] text-sub">{NOTES[segment]}</p> : null}
 
-        {data ? (
-          <MarketList rows={data.rows} segment={segment} vs={vs} />
+        {rows ? (
+          <MarketList rows={rows} segment={segment} vs={vs} shariah={coins && shariahEnabled} />
         ) : list.error ? (
           <GlassCard rise={false} className="flex flex-col items-start gap-3 p-5">
             <div className="flex items-start gap-3">
@@ -103,9 +141,56 @@ export function MarketScreen({ initialSegment, initialVs }: { initialSegment: Se
           <ListSkeleton />
         )}
 
+        {coins ? <ListingsSource shariah={shariahEnabled} /> : null}
         <PriceSource asOf={data?.asOf ?? null} stale={Boolean(data?.stale)} />
       </div>
     </RiseIn>
+  );
+}
+
+/** "Shariah-compliant" (coins with an SC Shariah ruling) or everything on Hata and Luno. */
+function CoinFilterChips({ value, onChange }: { value: CoinFilter; onChange: (f: CoinFilter) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Which coins" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+      {COIN_FILTERS.map((f) => {
+        const on = value === f;
+        return (
+          <button
+            key={f}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(f)}
+            className={cn(
+              "press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold",
+              on ? "border-ink text-ink" : "border-line text-sub",
+            )}
+            style={{ background: on ? "var(--surface)" : "transparent" }}
+          >
+            {on ? <Check size={14} weight="bold" aria-hidden="true" /> : null}
+            {COIN_FILTER_LABEL[f]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Where the Coins list and its Shariah status come from. */
+function ListingsSource({ shariah }: { shariah: boolean }) {
+  return (
+    <p className="px-1 text-[12px] text-faint">
+      {shariah ? (
+        <>
+          Shariah status:{" "}
+          <a href={SC_DIGITAL_ASSETS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+            SC Shariah Advisory Council
+          </a>{" "}
+          ·{" "}
+        </>
+      ) : null}
+      Lists from Hata and Luno, checked {LISTINGS_CHECKED}
+    </p>
   );
 }
 
@@ -123,7 +208,7 @@ function ListSkeleton() {
   );
 }
 
-function MarketList({ rows, segment, vs }: { rows: MarketRow[]; segment: Segment; vs: Vs }) {
+function MarketList({ rows, segment, vs, shariah }: { rows: MarketRow[]; segment: Segment; vs: Vs; shariah: boolean }) {
   if (rows.length === 0) {
     return (
       <GlassCard rise={false} className="p-5">
@@ -142,7 +227,7 @@ function MarketList({ rows, segment, vs }: { rows: MarketRow[]; segment: Segment
       <ul className="flex flex-col">
         {rows.map((r) => (
           <li key={r.id}>
-            <Row row={r} segment={segment} vs={vs} showRank={showRank} />
+            <Row row={r} segment={segment} vs={vs} showRank={showRank} shariah={shariah && hasShariahRuling(r.id)} />
           </li>
         ))}
       </ul>
@@ -150,7 +235,7 @@ function MarketList({ rows, segment, vs }: { rows: MarketRow[]; segment: Segment
   );
 }
 
-function Row({ row, segment, vs, showRank }: { row: MarketRow; segment: Segment; vs: Vs; showRank: boolean }) {
+function Row({ row, segment, vs, showRank, shariah }: { row: MarketRow; segment: Segment; vs: Vs; showRank: boolean; shariah: boolean }) {
   const trend = trendOf(row.change24h);
   // MYRC is always shown in RM: its peg is RM 1.
   const priceVs: Vs = row.peg?.against === "MYR" ? "myr" : vs;
@@ -164,7 +249,15 @@ function Row({ row, segment, vs, showRank }: { row: MarketRow; segment: Segment;
       <CoinBadge symbol={row.symbol} image={row.image} size={36} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold leading-tight">{row.name}</span>
-        <span className="block truncate text-[12px] text-sub">{sub}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-sub">
+          {/* Tickers are short: keep the whole ticker and let the chip sit after it. */}
+          <span className={shariah ? "shrink-0" : "truncate"}>{sub}</span>
+          {shariah ? (
+            <span className="shrink-0 rounded-full px-1.5 text-[11px] font-semibold leading-[18px]" style={{ background: "var(--chip-green-bg)", color: "var(--green-text)" }}>
+              Shariah
+            </span>
+          ) : null}
+        </span>
       </span>
       {segment === "stable" ? null : <Sparkline values={row.spark} width={48} />}
       <span className="min-w-[84px] shrink-0 text-right">

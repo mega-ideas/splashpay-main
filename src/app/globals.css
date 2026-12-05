@@ -290,3 +290,21 @@ select:focus-visible {
 .pb-nav {
   padding-bottom: calc(104px + env(safe-area-inset-bottom));
 }
+
+/* ------------------------------------------------------------ chart series */
+/* Indicator lines on the full-screen coin chart: four distinct, flat hues
+   that read on the plain ground in each theme. */
+
+:root {
+  --series-1: #2160d8; /* blue: SMA 20, MACD line */
+  --series-2: #7a3fd1; /* violet: SMA 50, RSI */
+  --series-3: #c2560c; /* orange: EMA 21, MACD signal */
+  --series-4: #0f7f8a; /* teal: Bollinger Bands */
+}
+
+[data-theme="dark"] {
+  --series-1: #8fb3ff;
+  --series-2: #c8b2ff;
+  --series-3: #ffb27a;
+  --series-4: #6fd3dc;
+}

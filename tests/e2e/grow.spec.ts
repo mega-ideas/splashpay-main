@@ -1,5 +1,5 @@
 import { test, expect, signIn, fakeApi, defaults } from "./fixtures/api";
-import { sheet } from "./fixtures/ui";
+import { amount, sheet } from "./fixtures/ui";
 
 test("live rate and 30-day average, risk copy, deposits off on devnet", async ({ page }) => {
   await signIn(page);
@@ -12,18 +12,32 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   });
   await page.goto("/grow");
   await expect(page.getByRole("heading", { name: "Grow" })).toBeVisible();
-  await expect(page.getByText(/Mainnet only\..*The rates below are live from mainnet\./)).toBeVisible();
-  await expect(page.getByText("3.25%").first()).toBeVisible();
-  await expect(page.getByText("4.47%")).toBeVisible();
-  await expect(page.getByText("30-day avg")).toBeVisible();
+  // Mainnet only is a small chip; the reason sits under the buttons.
+  await expect(page.getByText("Mainnet only · live rates")).toBeVisible();
+  await expect(page.getByText("Earn works on mainnet only", { exact: true })).toBeVisible();
+  // One meaning for the rate: the 30-day average is big, today's rate small.
+  await expect(amount(page, "4.47%")).toBeVisible();
+  await expect(page.getByText("a year · 30-day avg")).toBeVisible();
+  await expect(page.getByText("Today 3.25% · variable, on Jupiter Lend")).toBeVisible();
+  const jl = page.getByRole("link", { name: /Jupiter Lend USDC/ });
+  await expect(jl.getByText("4.47%")).toBeVisible();
+  await expect(jl.getByText("Today 3.25%")).toBeVisible();
+  // Before a deposit: an integer estimate in RM, labelled as one.
+  await expect(page.getByText("About RM 32.50 a year on RM 1,000 at today's rate")).toBeVisible();
+  await expect(page.getByText("Estimate. Rates change; not guaranteed.")).toBeVisible();
+  await expect(page.getByText("In your own wallet · you sign every move · withdraw any time")).toBeVisible();
   await expect(page.getByText(/^Interest-based, not Shariah\..*Splash never holds your money\..*DeFiLlama\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add USDC" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Withdraw" })).toBeDisabled();
   expect(asked).toContain("owner=");
 
-  // Not-yet-real features say Coming soon.
+  // Not-yet-real features say Coming soon; the vault row says what's true.
   await expect(page.getByText("Pay from Earn")).toBeVisible();
-  await expect(page.getByText("Coming soon")).toHaveCount(2);
+  await expect(page.getByText("Your money earns until the second you pay")).toBeVisible();
+  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /5 more to compare/ })).toHaveAttribute("href", "/grow/explore");
+  await expect(page.getByText("Deposits coming soon")).toHaveCount(1);
+  await expect(page.getByText("More vaults")).toHaveCount(0);
 });
 
 test("About Earn explains the risk and closes with Escape", async ({ page }) => {
@@ -42,6 +56,15 @@ test("About Earn explains the risk and closes with Escape", async ({ page }) => 
 test("when the rate source is down, it says so instead of showing a number", async ({ page }) => {
   await fakeApi(page, { "/api/earn": (route) => route.fulfill({ status: 503, json: { error: "Jupiter Lend is unavailable right now." } }) });
   await page.goto("/grow");
+  await expect(page.getByText("Rate unavailable")).toBeVisible();
   await expect(page.getByText("3.25%")).toHaveCount(0);
+  await expect(page.getByText("–", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add USDC" })).toBeDisabled();
+  await expect(page.getByText("Earn is paused while the rate is unavailable")).toBeVisible();
+
+  // Retry asks again; once Jupiter answers, the rate shows.
+  await fakeApi(page, { "/api/earn": defaults["/api/earn"] });
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(amount(page, "4.47%")).toBeVisible();
+  await expect(page.getByText("Rate unavailable")).toHaveCount(0);
 });

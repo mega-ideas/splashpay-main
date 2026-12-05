@@ -48,7 +48,7 @@ test("home, signed out: honest copy, no fake balance", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Welcome", { exact: true })).toBeVisible();
   await expect(page.getByText("Splash never holds your money. It stays in your own wallet.")).toBeVisible();
-  await expect(page.getByText(/Sign-in isn't set up on this server/)).toBeVisible();
+  await expect(page.getByText("Sign-in is unavailable right now.")).toBeVisible();
   await expect(page.getByText("Judge mode · devnet")).toBeVisible();
   await expect(page.getByText("Price data by CoinGecko · Splash never holds your money")).toBeVisible();
   await expect(page.getByText("Wallet balance").first()).toBeVisible();

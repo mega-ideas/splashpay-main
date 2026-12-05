@@ -1,0 +1,239 @@
+import { test, expect, fakeApi, json, NOW } from "./fixtures/api";
+
+// The Coins tab: what Malaysians can buy with ringgit on Hata or Luno, with the
+// SC Shariah Advisory Council's rulings. Every CoinGecko answer is a fixture.
+
+const SC_URL = "https://www.sc.com.my/digital-assets";
+
+function row(id: string, symbol: string, name: string, price: number, rank: number) {
+  return { id, symbol, name, image: null, price, change24h: 1.2, rank, spark: [1, 1.1, 1.05], peg: null };
+}
+
+/** The Coins list as the server sends it: everything on Hata or Luno, by market cap. */
+const COINS = [
+  row("bitcoin", "BTC", "Bitcoin", 216978.1, 1),
+  row("binancecoin", "BNB", "BNB", 3600.5, 5),
+  row("solana", "SOL", "Solana", 275.41, 7),
+  row("dogecoin", "DOGE", "Dogecoin", 0.71, 13),
+  row("bittensor", "TAO", "Bittensor", 1500.2, 43),
+  row("polygon-ecosystem-token", "POL", "POL (ex-MATIC)", 0.9, 79),
+];
+
+function detail(id: string, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    symbol: "SOL",
+    name: "Solana",
+    image: null,
+    rank: 7,
+    vs: "myr",
+    price: 275.41,
+    change24h: -0.4,
+    marketCap: 163.95e9,
+    volume24h: 30e9,
+    fdv: 176.6e9,
+    watchOnly: false,
+    stock: false,
+    jupiter: null,
+    perps: false,
+    profile: null,
+    shariah: { enabled: true, ruling: null },
+    asOf: NOW(),
+    stale: false,
+    source: "CoinGecko",
+    ...extra,
+  };
+}
+
+const DETAILS: Record<string, Record<string, unknown>> = {
+  solana: detail("solana", { shariah: { enabled: true, ruling: { meeting: 264, date: "2023-01-12", note: null } } }),
+  "polygon-ecosystem-token": detail("polygon-ecosystem-token", {
+    symbol: "POL",
+    name: "POL (ex-MATIC)",
+    shariah: { enabled: true, ruling: { meeting: 271, date: "2023-08-10", note: "The ruling names Polygon (MATIC); Hata and Luno apply it to POL." } },
+  }),
+  dogecoin: detail("dogecoin", { symbol: "DOGE", name: "Dogecoin" }),
+  bittensor: detail("bittensor", { symbol: "TAO", name: "Bittensor" }),
+  "usd-coin": detail("usd-coin", { symbol: "USDC", name: "USDC" }),
+  // Same coin as Bitcoin, under its own id so the page accepts the data for this address.
+  "kill-switch": detail("kill-switch", { symbol: "BTC", name: "Bitcoin", shariah: { enabled: false, ruling: null } }),
+};
+
+async function fakeCoins(page: import("@playwright/test").Page, asked: string[] = []) {
+  await fakeApi(page, {
+    "/api/market": async (route) => {
+      const q = new URL(route.request().url()).searchParams;
+      asked.push(q.toString());
+      const segment = q.get("segment") ?? "top";
+      await json(route, { segment, vs: q.get("vs") ?? "myr", rows: segment === "top" ? COINS : [], asOf: NOW(), stale: false, source: "CoinGecko" });
+    },
+    "/api/market/*": async (route) => {
+      const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/")[3]!);
+      const d = DETAILS[id];
+      return d ? json(route, d) : json(route, { error: "CoinGecko doesn't list that coin." }, 404);
+    },
+  });
+  return asked;
+}
+
+test("Coins tab: Shariah-compliant by default, with a Shariah chip on each row and the SC source", async ({ page }) => {
+  const asked = await fakeCoins(page);
+  await page.goto("/market");
+  await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Top coins" })).toHaveCount(0);
+  expect(asked[0]).toBe("segment=top&vs=myr");
+
+  const filters = page.getByRole("radiogroup", { name: "Which coins" });
+  await expect(filters.getByRole("radio", { name: "Shariah-compliant" })).toHaveAttribute("aria-checked", "true");
+  await expect(filters.getByRole("radio", { name: "All on Hata & Luno" })).toHaveAttribute("aria-checked", "false");
+
+  // Only coins with an SC ruling, by market cap.
+  const rows = page.getByRole("tabpanel").getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("Bitcoin");
+  await expect(rows.nth(1)).toContainText("Solana");
+  await expect(rows.nth(2)).toContainText("POL (ex-MATIC)");
+  for (const name of [/Bitcoin/, /Solana/, /POL/]) {
+    await expect(page.getByRole("link", { name }).getByText("Shariah", { exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole("link", { name: /Dogecoin/ })).toHaveCount(0);
+
+  await expect(page.getByText("Coins you can buy with ringgit on Hata or Luno Malaysia, both registered with the Securities Commission Malaysia.")).toBeVisible();
+  const source = page.getByText(/^Shariah status: SC Shariah Advisory Council · Lists from Hata and Luno, checked 5 Dec 2026$/);
+  await expect(source).toBeVisible();
+  const sc = source.getByRole("link", { name: "SC Shariah Advisory Council" });
+  await expect(sc).toHaveAttribute("href", SC_URL);
+  await expect(sc).toHaveAttribute("target", "_blank");
+  await expect(sc).toHaveAttribute("rel", /noopener/);
+  await expect(page.getByText(/halal|haram|not compliant|non-compliant/i)).toHaveCount(0);
+});
+
+test("All on Hata & Luno: every coin, chips only on ruled ones, choice kept in the address", async ({ page }) => {
+  const asked = await fakeCoins(page);
+  await page.goto("/market");
+  await page.getByRole("radio", { name: "All on Hata & Luno" }).click();
+  await expect(page.getByRole("radio", { name: "All on Hata & Luno" })).toHaveAttribute("aria-checked", "true");
+  await expect(page).toHaveURL(/\/market\?filter=all$/);
+  // Filtering is local: no second CoinGecko list call.
+  expect(asked.filter((q) => q.startsWith("segment=top"))).toHaveLength(1);
+
+  const rows = page.getByRole("tabpanel").getByRole("listitem");
+  await expect(rows).toHaveCount(6);
+  await expect(page.getByRole("link", { name: /Dogecoin/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Dogecoin/ }).getByText("Shariah", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Bittensor/ }).getByText("Shariah", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Bitcoin/ }).getByText("Shariah", { exact: true })).toBeVisible();
+
+  // The filter survives a reload, and switching back clears it from the address.
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "All on Hata & Luno" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "Shariah-compliant" }).click();
+  await expect(page).toHaveURL(/\/market$/);
+  await expect(page.getByRole("link", { name: /Dogecoin/ })).toHaveCount(0);
+});
+
+test("old ?segment=top links still open Coins; other tabs have no Shariah filter", async ({ page }) => {
+  await fakeCoins(page);
+  await page.goto("/market?segment=top");
+  await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("link", { name: /Solana/ })).toBeVisible();
+  await page.getByRole("tab", { name: "Solana" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Which coins" })).toHaveCount(0);
+  await expect(page.getByText(/^Shariah status:/)).toHaveCount(0);
+});
+
+test("coin detail: the SC ruling with meeting and date, the SC link, Hata and Luno", async ({ page }) => {
+  await fakeCoins(page);
+  await page.goto("/market/solana");
+  const card = page.locator("[aria-labelledby=shariah-heading]");
+  await expect(card.getByRole("heading", { name: "Shariah status" })).toBeVisible();
+  await expect(card.getByText("Shariah-compliant", { exact: true })).toBeVisible();
+  await expect(card.getByText("SC Shariah Advisory Council, 264th meeting (12 Jan 2023)")).toBeVisible();
+  const sc = card.getByRole("link", { name: /sc\.com\.my/ });
+  await expect(sc).toHaveAttribute("href", SC_URL);
+  await expect(sc).toHaveAttribute("target", "_blank");
+  await expect(card.getByText("Coming soon")).toHaveCount(0);
+
+  const buy = page.locator("[aria-labelledby=buy-heading]");
+  await expect(buy.getByText("Available on: Hata · Luno")).toBeVisible();
+  const hata = buy.getByRole("link", { name: /^Buy with ringgit on Hata/ });
+  await expect(hata).toHaveAttribute("href", /^https:\/\//);
+  await expect(hata).toHaveAttribute("target", "_blank");
+  const luno = buy.getByRole("link", { name: /^Buy with ringgit on Luno/ });
+  await expect(luno).toHaveAttribute("href", "https://www.luno.com/en/my");
+  await expect(luno).toHaveAttribute("target", "_blank");
+  await expect(luno).toHaveAttribute("rel", /noopener/);
+  await expect(buy.getByText("Registered with the Securities Commission Malaysia. SOL listed as of 5 Dec 2026.")).toBeVisible();
+  await expect(buy.getByRole("button", { name: "More exchanges" })).toBeVisible();
+  await expect(buy.locator("img")).toHaveCount(0);
+});
+
+test("POL: the ruling names Polygon (MATIC), with the note", async ({ page }) => {
+  await fakeCoins(page);
+  await page.goto("/market/polygon-ecosystem-token");
+  const card = page.locator("[aria-labelledby=shariah-heading]");
+  await expect(card.getByText("SC Shariah Advisory Council, 271st meeting (10 Aug 2023)")).toBeVisible();
+  await expect(card.getByText("The ruling names Polygon (MATIC); Hata and Luno apply it to POL.")).toBeVisible();
+});
+
+test("no SC ruling: says so neutrally, never a verdict; Hata only, no Luno button", async ({ page }) => {
+  await fakeCoins(page);
+  await page.goto("/market/dogecoin");
+  const card = page.locator("[aria-labelledby=shariah-heading]");
+  await expect(card.getByText("No SC Shariah ruling yet")).toBeVisible();
+  await expect(card.getByText("The SC Shariah Advisory Council hasn't ruled on this coin. That isn't a verdict either way.")).toBeVisible();
+  await expect(card.getByRole("link", { name: /sc\.com\.my/ })).toHaveAttribute("href", SC_URL);
+  await expect(card.getByText("Shariah-compliant")).toHaveCount(0);
+  await expect(page.getByText(/halal|haram|not compliant|non-compliant/i)).toHaveCount(0);
+
+  const buy = page.locator("[aria-labelledby=buy-heading]");
+  await expect(buy.getByText("Available on: Hata", { exact: true })).toBeVisible();
+  await expect(buy.getByRole("link", { name: /^Buy with ringgit on Hata/ })).toBeVisible();
+  await expect(buy.getByRole("link", { name: /Luno/ })).toHaveCount(0);
+});
+
+test("Luno only: Buy on Luno, no Hata button", async ({ page }) => {
+  await fakeCoins(page);
+  await page.goto("/market/bittensor");
+  const buy = page.locator("[aria-labelledby=buy-heading]");
+  await expect(buy.getByText("Available on: Luno", { exact: true })).toBeVisible();
+  await expect(buy.getByRole("link", { name: /^Buy with ringgit on Luno/ })).toHaveAttribute("href", "https://www.luno.com/en/my");
+  await expect(buy.getByRole("link", { name: /Hata/ })).toHaveCount(0);
+});
+
+test("not on Hata or Luno: says so, and More exchanges stays", async ({ page }) => {
+  await fakeCoins(page);
+  await page.goto("/market/usd-coin");
+  const buy = page.locator("[aria-labelledby=buy-heading]");
+  await expect(buy.getByText("Not on Hata or Luno")).toBeVisible();
+  await expect(buy.getByRole("link", { name: /^Buy with ringgit/ })).toHaveCount(0);
+  await expect(buy.getByRole("button", { name: "More exchanges" })).toBeVisible();
+});
+
+test("kill switch: with Shariah status off, the coin page shows nothing about Shariah", async ({ page }) => {
+  await fakeCoins(page);
+  await page.goto("/market/kill-switch");
+  await expect(page.getByRole("heading", { name: "Bitcoin", exact: true })).toBeVisible();
+  await expect(page.locator("[aria-labelledby=shariah-heading]")).toHaveCount(0);
+  await expect(page.getByText(/shariah/i)).toHaveCount(0);
+});
+
+for (const path of ["/market", "/market?filter=all", "/market/solana", "/market/dogecoin"]) {
+  test(`Coins touch targets are at least 44 px: ${path}`, async ({ page }) => {
+    await fakeCoins(page);
+    await page.goto(path);
+    await expect(page.getByText(/Price data by CoinGecko/)).toBeVisible();
+    const small = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>("button, a[href], [role=radio], [role=tab]"))
+        .filter((el) => {
+          const w = el.offsetWidth,
+            h = el.offsetHeight;
+          if (w === 0 || h === 0) return false;
+          if (el.tagName === "A" && getComputedStyle(el).display === "inline") return false;
+          return h < 44 || w < 44;
+        })
+        .map((el) => el.textContent?.trim().slice(0, 30)),
+    );
+    expect(small).toEqual([]);
+  });
+}

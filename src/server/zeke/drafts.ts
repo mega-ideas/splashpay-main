@@ -1,15 +1,16 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/server/db";
-import { transfers, zekeDrafts } from "@/server/db/schema";
+import { transfers, users, zekeDrafts } from "@/server/db/schema";
 import { ApiError } from "@/server/errors";
 import { ensureUser } from "@/server/wallet-auth";
 import { lookupHandle } from "@/server/send";
 import { listContacts } from "@/server/contacts";
 import { publicConfig } from "@/lib/config";
 import { zekeCapSen } from "@/lib/zeke/parse";
-import { isExpired, planDraft, type DraftIntent, type DraftPlan, type DraftRequest, type ZekeDraft } from "@/lib/zeke/draft";
+import { isExpired, openDrafts, planDraft, type DraftIntent, type DraftPlan, type DraftRequest, type ZekeDraft } from "@/lib/zeke/draft";
+import type { Lang } from "@/lib/zeke/copy";
 
 // Zeke drafts live in zeke_drafts (spec section 4). A draft is a suggestion:
 // it holds who, how much and when it expires. Money only moves when the
@@ -27,7 +28,10 @@ function toDraft(row: typeof zekeDrafts.$inferSelect): ZekeDraft {
   };
 }
 
-export async function createDraft(wallet: string, req: DraftRequest): Promise<{ status: "draft"; draft: ZekeDraft } | Exclude<DraftPlan, { status: "draft" }>> {
+export async function createDraft(
+  wallet: string,
+  req: DraftRequest,
+): Promise<{ status: "draft"; draft: ZekeDraft; lang: Lang } | Exclude<DraftPlan, { status: "draft" }>> {
   const plan = await planDraft(req, {
     self: wallet,
     // Your contacts (saved, and people you've sent to, as /api/contacts lists
@@ -43,7 +47,29 @@ export async function createDraft(wallet: string, req: DraftRequest): Promise<{ 
   const id = `zd_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
   const [row] = await db.insert(zekeDrafts).values({ id, userId: user.id, intentJson: plan.intent, status: "draft" }).returning();
   if (!row) throw new Error("could not store draft");
-  return { status: "draft", draft: toDraft(row) };
+  return { status: "draft", draft: toDraft(row), lang: plan.lang };
+}
+
+/** At most this many open drafts come back after a reload. */
+export const OPEN_DRAFTS_LIMIT = 10;
+
+/**
+ * The open, unexpired drafts of the wallet that signed the request, oldest
+ * first, so the screen can show them again after a reload. Only that wallet's
+ * own drafts: the user is looked up by the proven wallet, never by an id the
+ * browser sends. A wallet Splash hasn't seen has none (and no row is made).
+ */
+export async function listOpenDrafts(wallet: string, now = Date.now()): Promise<ZekeDraft[]> {
+  const db = await getDb();
+  const [user] = await db.select({ id: users.id }).from(users).where(eq(users.walletAddress, wallet)).limit(1);
+  if (!user) return [];
+  const rows = await db
+    .select()
+    .from(zekeDrafts)
+    .where(and(eq(zekeDrafts.userId, user.id), eq(zekeDrafts.status, "draft")))
+    .orderBy(desc(zekeDrafts.createdAt))
+    .limit(OPEN_DRAFTS_LIMIT * 3);
+  return openDrafts(rows.map(toDraft), now).slice(-OPEN_DRAFTS_LIMIT);
 }
 
 /**

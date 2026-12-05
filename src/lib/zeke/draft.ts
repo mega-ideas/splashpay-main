@@ -13,6 +13,7 @@
 import { formatRinggit } from "@/lib/money";
 import { checkHandle } from "@/lib/handles";
 import { parseRequest, type RefusalCode, type SendIntent } from "@/lib/zeke/parse";
+import { zekeText, type Lang } from "@/lib/zeke/copy";
 
 export const DRAFT_TTL_MS = 10 * 60_000;
 
@@ -46,8 +47,6 @@ export type RecipientDecision =
   | { ok: true; to: Contact; saved: boolean }
   | { ok: false; code: DraftRefusalCode; reason: string };
 
-const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /**
  * Decide who a draft goes to. `resolveHandle` looks up a Splash @handle (the
  * same lookup as /api/handles/[handle]); it is only called for an explicit
@@ -60,30 +59,25 @@ export async function decideRecipient(
     self: string;
     contacts: Contact[];
     resolveHandle: (handle: string) => Promise<Contact | null>;
+    /** Language for the refusal reasons. */
+    lang?: Lang;
   },
 ): Promise<RecipientDecision> {
+  const say = zekeText(ctx.lang ?? "en");
   const saved = ctx.contacts.find((c) => c.handle === intent.to);
   if (saved) {
-    if (saved.address === ctx.self) return { ok: false, code: "self", reason: "That's you." };
+    if (saved.address === ctx.self) return { ok: false, code: "self", reason: say.self };
     return { ok: true, to: { handle: saved.handle, address: saved.address }, saved: true };
   }
   if (ctx.source === "upload") {
-    return {
-      ok: false,
-      code: "upload_not_saved",
-      reason: `Zeke only pays people you've sent to before from a photo or file. To pay @${intent.to}, type their @handle instead.`,
-    };
+    return { ok: false, code: "upload_not_saved", reason: say.uploadNotSaved(intent.to) };
   }
   if (!intent.toIsHandle) {
-    return {
-      ok: false,
-      code: "not_saved",
-      reason: `${titleCase(intent.to)} isn't someone you've sent to before. Type their @handle to pay someone new; you'll check their wallet before anything moves.`,
-    };
+    return { ok: false, code: "not_saved", reason: say.notSaved(intent.to) };
   }
   const found = await ctx.resolveHandle(intent.to);
-  if (!found) return { ok: false, code: "unknown_handle", reason: `No Splash user is @${intent.to}.` };
-  if (found.address === ctx.self) return { ok: false, code: "self", reason: "That's you." };
+  if (!found) return { ok: false, code: "unknown_handle", reason: say.unknownHandle(intent.to) };
+  if (found.address === ctx.self) return { ok: false, code: "self", reason: say.self };
   return { ok: true, to: found, saved: false };
 }
 
@@ -96,6 +90,21 @@ export function isExpired(draft: Pick<DraftIntent, "expiresAt">, now = Date.now(
   return !Number.isFinite(t) || now >= t;
 }
 
+/** Milliseconds until the draft expires, at least 0 (what the card's timer waits). */
+export function msUntilExpiry(draft: Pick<DraftIntent, "expiresAt">, now = Date.now()): number {
+  const t = Date.parse(draft.expiresAt);
+  if (!Number.isFinite(t)) return 0;
+  // setTimeout can't wait longer than about 24.8 days; drafts last minutes.
+  return Math.min(Math.max(0, t - now), 2 ** 31 - 1);
+}
+
+/** Drafts still waiting on the person: status "draft" and not past expiry, oldest first. */
+export function openDrafts(drafts: ZekeDraft[], now = Date.now()): ZekeDraft[] {
+  return drafts
+    .filter((d) => d.status === "draft" && !isExpired(d, now))
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+}
+
 /** Whole minutes left, at least 0. */
 export function minutesLeft(draft: Pick<DraftIntent, "expiresAt">, now = Date.now()): number {
   return Math.max(0, Math.ceil((Date.parse(draft.expiresAt) - now) / 60_000));
@@ -104,11 +113,13 @@ export function minutesLeft(draft: Pick<DraftIntent, "expiresAt">, now = Date.no
 /** What the person asked for: typed or transcribed text, or fields picked from an upload. */
 export type DraftRequest =
   | { source: "typed" | "voice"; text: string }
-  | { source: "upload"; to: string; amountSen: bigint };
+  /** `lang` is the language the person last wrote in (an upload has no words of its own). */
+  | { source: "upload"; to: string; amountSen: bigint; lang?: Lang };
 
+/** `lang`: the language Zeke answers in (the request's own, see copy.ts). */
 export type DraftPlan =
-  | { status: "draft"; intent: DraftIntent }
-  | { status: "refused"; code: RefusalCode | DraftRefusalCode; reason: string };
+  | { status: "draft"; intent: DraftIntent; lang: Lang }
+  | { status: "refused"; code: RefusalCode | DraftRefusalCode; reason: string; lang: Lang };
 
 /**
  * The whole pipeline short of storing: parse (or check the picked fields),
@@ -126,23 +137,27 @@ export async function planDraft(
   },
 ): Promise<DraftPlan> {
   let intent: SendIntent;
+  let lang: Lang;
   if (req.source === "upload") {
+    lang = req.lang ?? "en";
+    const say = zekeText(lang);
     const h = checkHandle(req.to);
-    if (!h.ok) return { status: "refused", code: "recipient", reason: "Pick someone from your saved people." };
-    if (req.amountSen <= 0n) return { status: "refused", code: "amount", reason: "Pick an amount." };
+    if (!h.ok) return { status: "refused", code: "recipient", reason: say.pickPerson, lang };
+    if (req.amountSen <= 0n) return { status: "refused", code: "amount", reason: say.pickAmount, lang };
     if (req.amountSen > ctx.capSen) {
-      return { status: "refused", code: "over_limit", reason: `Zeke can draft up to ${formatRinggit(ctx.capSen)} at a time. For more, use Send.` };
+      return { status: "refused", code: "over_limit", reason: say.overLimit(formatRinggit(ctx.capSen)), lang };
     }
     // Picked from a photo or file: must already be a saved contact.
     intent = { kind: "send", to: h.handle, toIsHandle: false, amountSen: req.amountSen, note: null };
   } else {
     const parsed = parseRequest(req.text, { capSen: ctx.capSen });
-    if (!parsed.ok) return { status: "refused", code: parsed.code, reason: parsed.reason };
+    lang = parsed.lang;
+    if (!parsed.ok) return { status: "refused", code: parsed.code, reason: parsed.reason, lang };
     intent = parsed.intent;
   }
 
-  const who = await decideRecipient(intent, { source: req.source, self: ctx.self, contacts: ctx.contacts, resolveHandle: ctx.resolveHandle });
-  if (!who.ok) return { status: "refused", code: who.code, reason: who.reason };
+  const who = await decideRecipient(intent, { source: req.source, self: ctx.self, contacts: ctx.contacts, resolveHandle: ctx.resolveHandle, lang });
+  if (!who.ok) return { status: "refused", code: who.code, reason: who.reason, lang };
 
   const now = ctx.now ?? new Date();
   return {
@@ -156,6 +171,7 @@ export async function planDraft(
       saved: who.saved,
       expiresAt: draftExpiresAt(now).toISOString(),
     },
+    lang,
   };
 }
 

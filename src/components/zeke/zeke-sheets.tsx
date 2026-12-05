@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Camera, FilePdf, Images, Microphone, Paperclip, ShieldCheck, Stop, X } from "@phosphor-icons/react";
+import { Camera, FilePdf, Images, Info, Microphone, Paperclip, ShieldCheck, Stop, Translate, Wallet, X } from "@phosphor-icons/react";
 import { Sheet } from "@/components/glass/sheet";
 import { Orb } from "@/components/glass/orb";
-import { PillButton } from "@/components/glass/pill-button";
+import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { pickRecorderType, type ClientCaps } from "@/components/zeke/zeke-client";
 import { cn } from "@/lib/cn";
 
@@ -99,17 +99,13 @@ export function useRecorder(onDone: (audio: Blob, seconds: number) => void) {
 
 const clock = (s: number) => `0:${String(Math.min(s, 59)).padStart(2, "0")}`;
 
-function NotSetUp({ what, state }: { what: string; state: "no-key" | "off" }) {
+function NotAvailable({ what }: { what: string }) {
   return (
     <div role="note" className="glass-strong flex flex-col gap-2 rounded-[20px] border border-line p-4">
       <span className="self-start rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-        {state === "no-key" ? "Not set up on this server" : `${what} is off on this server`}
+        Not available right now
       </span>
-      <p className="text-[14px] text-sub">
-        {state === "no-key"
-          ? `${what} needs a provider key on the server, and this one doesn't have it yet. Type your request instead, like “Pay Aisyah RM50”.`
-          : "Type your request instead, like “Pay Aisyah RM50”."}
-      </p>
+      <p className="text-[14px] text-sub">{what} isn&apos;t available right now. Type your request instead, like “Pay Aisyah RM50”.</p>
     </div>
   );
 }
@@ -176,7 +172,7 @@ export function VoiceSheet({
 
       {!ready ? (
         <div className="mt-4">
-          <NotSetUp what="Voice" state={caps.voice === "off" ? "off" : "no-key"} />
+          <NotAvailable what="Voice" />
         </div>
       ) : (
         <>
@@ -220,18 +216,22 @@ export function VoiceSheet({
                 <Microphone size={28} weight="fill" />
               </button>
             )}
-            <button
-              type="button"
-              aria-label="Upload instead"
-              onClick={() => {
-                rec.cancel();
-                onUploadInstead();
-              }}
-              disabled={sending}
-              className="press btn-secondary grid h-12 w-12 place-items-center rounded-full disabled:opacity-45"
-            >
-              <Paperclip size={20} weight="bold" />
-            </button>
+            {caps.upload === "ready" ? (
+              <button
+                type="button"
+                aria-label="Upload instead"
+                onClick={() => {
+                  rec.cancel();
+                  onUploadInstead();
+                }}
+                disabled={sending}
+                className="press btn-secondary grid h-12 w-12 place-items-center rounded-full disabled:opacity-45"
+              >
+                <Paperclip size={20} weight="bold" />
+              </button>
+            ) : (
+              <span className="h-12 w-12" aria-hidden="true" />
+            )}
           </div>
         </>
       )}
@@ -280,7 +280,7 @@ export function UploadSheet({
 
       {!ready ? (
         <div className="mt-4">
-          <NotSetUp what="Reading photos and files" state={caps.upload === "off" ? "off" : "no-key"} />
+          <NotAvailable what="Reading photos and files" />
         </div>
       ) : null}
 
@@ -316,5 +316,54 @@ export function UploadSheet({
         Cancel
       </PillButton>
     </Sheet>
+  );
+}
+
+const HOW_ROWS = [
+  { Icon: ShieldCheck, title: "Zeke only drafts", body: "You review and sign every payment yourself. Nothing moves until you approve it." },
+  { Icon: Images, title: "Photos can't give Zeke orders", body: "Zeke only reads names, amounts and dates from a photo, and it never pays an address read from one." },
+  { Icon: Wallet, title: "Splash never holds your money", body: "It stays in your own wallet, and every payment is signed by you." },
+  { Icon: Translate, title: "English or Bahasa Melayu", body: "Write to Zeke in either, and it answers in the same language. Amounts are in ringgit." },
+];
+
+/** The header's info button and its sheet: what Zeke can and can't do. */
+export function HowZekeWorks() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="How Zeke works"
+        className="glass press grid h-12 w-12 place-items-center rounded-full"
+        style={{ borderRadius: 999 }}
+      >
+        <Info size={22} />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="How Zeke works">
+        <div className="flex items-center justify-between">
+          <span className="text-[20px] font-bold tracking-tight">How Zeke works</span>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="press btn-secondary grid h-11 w-11 place-items-center rounded-full">
+            <X size={18} weight="bold" />
+          </button>
+        </div>
+        <ul className="mt-2 flex flex-col">
+          {HOW_ROWS.map(({ Icon, title, body }, i) => (
+            <li key={title} className={cn("flex items-start gap-3 py-3", i > 0 && "border-t border-line")}>
+              <Orb tone="violet" size="sm">
+                <Icon size={18} weight="fill" />
+              </Orb>
+              <span>
+                <span className="block text-[15px] font-semibold">{title}</span>
+                <span className="block text-[13px] text-sub">{body}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <PillLink href="/zeke/allowance" variant="secondary" className="mt-2 w-full">
+          Preview Zeke&apos;s allowance (design only)
+        </PillLink>
+      </Sheet>
+    </>
   );
 }

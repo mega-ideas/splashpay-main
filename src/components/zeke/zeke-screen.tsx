@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Microphone, Paperclip, ShieldWarning, Sparkle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -11,14 +12,27 @@ import { SuccessTick } from "@/components/pay/success-tick";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { postJson, useBalances, useJson } from "@/lib/client/hooks";
 import { base64ToBytes } from "@/lib/client/pay";
-import { pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
+import { cachedWalletProof, pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { formatUnits } from "@/lib/money";
 import { publicConfig, solscanTx } from "@/lib/config";
+import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 import { tokensFor, type TokenSymbol } from "@/lib/solana/tokens";
 import { isExpired, type ZekeDraft } from "@/lib/zeke/draft";
-import { prepareUpload, proofForm, type ClientCaps } from "@/components/zeke/zeke-client";
+import { asLang, detectLang, zekeText, type Lang } from "@/lib/zeke/copy";
+import { fetchOpenDrafts, prepareUpload, proofForm, type ClientCaps } from "@/components/zeke/zeke-client";
 import { UploadSheet, VoiceSheet, useRecorder } from "@/components/zeke/zeke-sheets";
-import { Avatar, DraftCard, MyBubble, ReadCard, RefusalCard, ZekeBubble, displayName, type ReadResult } from "@/components/zeke/zeke-parts";
+import {
+  Avatar,
+  DraftCard,
+  MessageIn,
+  MyBubble,
+  ReadCard,
+  RefusalCard,
+  StarterCards,
+  ZekeBubble,
+  displayName,
+  type ReadResult,
+} from "@/components/zeke/zeke-parts";
 
 interface Built {
   wire: string;
@@ -40,7 +54,7 @@ type Msg =
   | { id: string; kind: "refused"; reason: string; injection: boolean }
   | { id: string; kind: "read"; read: ReadResult };
 
-type DraftReply = { status: "draft"; draft: ZekeDraft } | { status: "refused"; code: string; reason: string };
+type DraftReply = ({ status: "draft"; draft: ZekeDraft } | { status: "refused"; code: string; reason: string }) & { lang?: Lang };
 type ExtractReply = ({ status: "ok" } & ReadResult) | { status: "refused" | "unreadable"; reason: string };
 
 const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()));
@@ -53,11 +67,7 @@ function SignInCard({ configured, login }: { configured: boolean; login: () => v
       </Orb>
       <h2 className="text-[20px] font-bold">Sign in to use Zeke</h2>
       <p className="text-[15px] text-sub">Zeke drafts payments from what you type, say or upload. You check and sign every one yourself.</p>
-      {configured ? (
-        <PillButton onClick={login}>Sign in</PillButton>
-      ) : (
-        <p className="text-[13px] text-sub">Sign-in isn&apos;t set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID).</p>
-      )}
+      {configured ? <PillButton onClick={login}>Sign in</PillButton> : <p className="text-[13px] text-sub">Sign-in is unavailable right now.</p>}
     </GlassCard>
   );
 }
@@ -83,6 +93,8 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
   const [sheet, setSheet] = useState<"none" | "voice" | "upload">("none");
   const [voiceSending, setVoiceSending] = useState(false);
   const [readBusy, setReadBusy] = useState(false);
+  /** The language the person last wrote in; Zeke's own replies follow it. */
+  const [lang, setLang] = useState<Lang>("en");
 
   const [active, setActive] = useState<ZekeDraft | null>(null);
   const [built, setBuilt] = useState<Built | null>(null);
@@ -97,8 +109,29 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    if (!msgs.length) return;
+    const reduce = window.matchMedia(REDUCED_MOTION_QUERY).matches;
+    end.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
   }, [msgs.length]);
+
+  // Drafts still open from before a reload come back as cards. Only with a
+  // proof already in this tab: opening Zeke never asks the wallet to sign.
+  useEffect(() => {
+    const proof = cachedWalletProof(address);
+    if (!proof) return;
+    let live = true;
+    void fetchOpenDrafts<ZekeDraft>(proof).then((items) => {
+      if (!live || !items.length) return;
+      setMsgs((prev) => {
+        const shown = new Set(prev.flatMap((m) => (m.kind === "draft" ? [m.draft.id] : [])));
+        const restored: Msg[] = items.filter((d) => !shown.has(d.id)).map((d) => ({ id: `restored-${d.id}`, kind: "draft", draft: d }));
+        return [...restored, ...prev];
+      });
+    });
+    return () => {
+      live = false;
+    };
+  }, [address]);
 
   const push = useCallback((...m: Msg[]) => setMsgs((prev) => [...prev, ...m]), []);
   const updateDraft = useCallback(
@@ -114,20 +147,28 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
   }, [balances.data, tokens]);
 
   function showDraftReply(r: DraftReply) {
+    if (r.lang) setLang(asLang(r.lang));
     if (r.status === "draft") push({ id: uid(), kind: "draft", draft: r.draft });
     else push({ id: uid(), kind: "refused", reason: r.reason, injection: r.code === "injection" });
   }
 
-  async function askDraft(body: Record<string, string>) {
+  async function askDraft(body: Record<string, string>, replyLang: Lang = lang) {
     setThinking(true);
     try {
       const proof = await getProof();
       showDraftReply(await proofJson<DraftReply>("/api/zeke/draft", proof, body));
     } catch (e) {
-      push({ id: uid(), kind: "zeke", tone: "error", text: e instanceof Error ? e.message : "Zeke couldn't draft that." });
+      push({ id: uid(), kind: "zeke", tone: "error", text: e instanceof Error ? e.message : zekeText(replyLang).couldntDraft });
     } finally {
       setThinking(false);
     }
+  }
+
+  async function sendTyped(t: string) {
+    const l = detectLang(t);
+    setLang(l);
+    push({ id: uid(), kind: "me", text: t, via: "typed" });
+    await askDraft({ source: "typed", text: t }, l);
   }
 
   async function submit(e?: React.FormEvent) {
@@ -135,9 +176,10 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
     const t = text.trim();
     if (!t || thinking) return;
     setText("");
-    push({ id: uid(), kind: "me", text: t, via: "typed" });
-    await askDraft({ source: "typed", text: t });
+    await sendTyped(t);
   }
+
+  const payText = (handle: string, sen: string) => `${zekeText(lang).payVerb} @${handle} RM${formatUnits(BigInt(sen), 2, 2)}`;
 
   const onAudio = useCallback(
     async (audio: Blob, seconds: number) => {
@@ -196,7 +238,17 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
   async function draftFromRead(handle: string, sen: string) {
     setReadBusy(true);
     try {
-      await askDraft({ source: "upload", to: handle, amountSen: sen });
+      await askDraft({ source: "upload", to: handle, amountSen: sen, lang });
+    } finally {
+      setReadBusy(false);
+    }
+  }
+
+  // Nobody on the bill is saved: the person typed the @handle, so it's a typed request.
+  async function draftFromTypedHandle(handle: string, sen: string) {
+    setReadBusy(true);
+    try {
+      await sendTyped(payText(handle, sen));
     } finally {
       setReadBusy(false);
     }
@@ -216,7 +268,7 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
     if (isExpired(d)) {
       updateDraft(d.id, "expired");
       void closeDraft(d, "rejected");
-      push({ id: uid(), kind: "zeke", text: "That draft expired. Ask again and I'll set up a fresh one." });
+      push({ id: uid(), kind: "zeke", text: zekeText(lang).expired });
       return;
     }
     setError(null);
@@ -226,14 +278,14 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
       const b = await postJson<Built>("/api/send/build", { from: address, to: d.to.handle, symbol, amountSen: d.amountSen });
       // The send is built from the @handle; it must still be the wallet Zeke drafted to.
       if (b.to.address !== d.to.address || b.amountSen !== d.amountSen) {
-        push({ id: uid(), kind: "refused", injection: false, reason: `@${d.to.handle} now points to a different wallet than when Zeke drafted this. Check with them, then use Send.` });
+        push({ id: uid(), kind: "refused", injection: false, reason: zekeText(lang).handleMoved(d.to.handle) });
         return;
       }
       setBuilt(b);
       setAcked(!b.firstTime);
       setApproveOpen(true);
     } catch (e) {
-      push({ id: uid(), kind: "zeke", tone: "error", text: e instanceof Error ? e.message : "Couldn't prepare that payment." });
+      push({ id: uid(), kind: "zeke", tone: "error", text: e instanceof Error ? e.message : zekeText(lang).couldntPrepare });
     } finally {
       setBusy(false);
     }
@@ -315,55 +367,58 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
   }
 
   const people = contacts.data?.items ?? [];
+  const noContacts = contacts.data !== undefined && people.length === 0;
+  const fill = (example: string) => {
+    setText(example);
+    input.current?.focus();
+  };
   const chips = [
-    { label: "Read a bill photo", run: () => setSheet("upload") },
+    ...(caps.upload === "ready" ? [{ label: "Read a bill photo", run: () => setSheet("upload") }] : []),
     ...people.slice(0, 2).map((c, i) => {
       const example = i === 0 ? `Pay @${c.handle} RM10` : `Bayar @${c.handle} RM5`;
-      return {
-        label: example,
-        run: () => {
-          setText(example);
-          input.current?.focus();
-        },
-      };
+      return { label: example, run: () => fill(example) };
     }),
   ];
+  const ways = caps.voice === "ready" ? (caps.upload === "ready" ? "Type, talk, or upload a bill or receipt." : "Type or talk.") : caps.upload === "ready" ? "Type, or upload a bill or receipt." : "Type who to pay and how much.";
 
   return (
     <>
       <div className="flex flex-col gap-3" aria-live="polite">
         <ZekeBubble>
-          Hi{me.data?.handle ? ` @${me.data.handle}` : ""}. Type, talk, or upload a bill or receipt. I&apos;ll set up the payment; you approve it.
+          Hi{me.data?.handle ? ` @${me.data.handle}` : ""}. {ways} I&apos;ll set up the payment; you approve it.
         </ZekeBubble>
+        {msgs.length === 0 ? (
+          <StarterCards caps={caps} name={people[0]?.handle} onType={fill} onSay={openVoice} onUpload={() => setSheet("upload")} />
+        ) : null}
         {msgs.map((m) => {
+          let body: React.ReactNode;
           switch (m.kind) {
             case "zeke":
-              return (
-                <ZekeBubble key={m.id} tone={m.tone}>
-                  {m.text}
-                </ZekeBubble>
-              );
+              body = <ZekeBubble tone={m.tone}>{m.text}</ZekeBubble>;
+              break;
             case "me":
-              return <MyBubble key={m.id} text={m.text} via={m.via} seconds={m.seconds} />;
+              body = <MyBubble text={m.text} via={m.via} seconds={m.seconds} />;
+              break;
             case "refused":
-              return <RefusalCard key={m.id} reason={m.reason} injection={m.injection} />;
+              body = <RefusalCard reason={m.reason} injection={m.injection} />;
+              break;
             case "read":
-              return <ReadCard key={m.id} read={m.read} busy={readBusy || thinking} onDraft={draftFromRead} />;
+              body = <ReadCard read={m.read} busy={readBusy || thinking} onDraft={draftFromRead} onTyped={draftFromTypedHandle} />;
+              break;
             case "draft":
-              return (
+              body = (
                 <DraftCard
-                  key={m.id}
                   draft={m.draft}
                   busy={busy && active?.id === m.draft.id}
                   onReview={() => void review(m.draft)}
-                  onEdit={() => {
-                    setText(`Pay @${m.draft.to.handle} RM${formatUnits(BigInt(m.draft.amountSen), 2, 2)}`);
-                    input.current?.focus();
-                  }}
+                  onEdit={() => fill(payText(m.draft.to.handle, m.draft.amountSen))}
                   onCancel={() => void closeDraft(m.draft, "rejected")}
+                  onExpire={() => updateDraft(m.draft.id, "expired")}
                 />
               );
+              break;
           }
+          return <MessageIn key={m.id}>{body}</MessageIn>;
         })}
         {thinking ? (
           <p className="flex items-center gap-2 px-1 text-[13px] text-sub">
@@ -382,15 +437,24 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
         className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[440px] px-4 pt-2 pb-[calc(92px+env(safe-area-inset-bottom))]"
         style={{ background: "var(--bg-base)" }}
       >
-        <ul className="no-scrollbar mb-2 flex gap-2 overflow-x-auto" aria-label="Suggestions">
-          {chips.map((c) => (
-            <li key={c.label} className="shrink-0">
-              <button type="button" onClick={c.run} className="press btn-secondary min-h-11 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold">
-                {c.label}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {chips.length || noContacts ? (
+          <ul className="no-scrollbar mb-2 flex gap-2 overflow-x-auto" aria-label="Suggestions">
+            {chips.map((c) => (
+              <li key={c.label} className="shrink-0">
+                <button type="button" onClick={c.run} className="press btn-secondary min-h-11 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold">
+                  {c.label}
+                </button>
+              </li>
+            ))}
+            {noContacts ? (
+              <li className="shrink-0">
+                <Link href="/recipients" className="press btn-secondary inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold">
+                  Save someone first
+                </Link>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
         <form onSubmit={submit} className="glass flex items-center gap-1 p-1.5" style={{ borderRadius: 999 }}>
           <button type="button" onClick={() => setSheet("upload")} aria-label="Upload a photo or file" className="press grid h-11 w-11 shrink-0 place-items-center rounded-full text-sub">
             <Paperclip size={22} />

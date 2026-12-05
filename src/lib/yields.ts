@@ -8,6 +8,7 @@
 // the unit tests.
 
 import { mean30dBps } from "@/lib/earn";
+import { formatRinggit } from "@/lib/money";
 
 export type VaultRisk = "lower" | "medium" | "higher";
 
@@ -245,3 +246,108 @@ export function dailyEarnBase(positionBase: bigint, rateBps: number): bigint {
   if (positionBase <= 0n || !Number.isFinite(rateBps) || rateBps <= 0) return 0n;
   return (positionBase * BigInt(Math.round(rateBps))) / 10_000n / 365n;
 }
+
+// ---------------------------------------------------------------------------
+// Grow copy and display helpers shared by every Earn screen.
+
+/** One rate, one meaning: the 30-day average is the big number, today's rate sits small under it. */
+export function rateDisplay(avg30dBps: number | null | undefined, todayBps: number | null | undefined): { big: string; small: string; isAverage: boolean } {
+  const avg = typeof avg30dBps === "number" && Number.isFinite(avg30dBps) ? avg30dBps : null;
+  const today = typeof todayBps === "number" && Number.isFinite(todayBps) ? todayBps : null;
+  if (avg !== null) return { big: rateText(avg), small: today !== null ? `Today ${rateText(today)}` : "30-day avg", isAverage: true };
+  if (today !== null) return { big: rateText(today), small: "Today · no 30-day avg yet", isAverage: false };
+  return { big: rateText(null), small: "", isAverage: false };
+}
+
+/** RM 1,000 in sen: the example amount for the "before you deposit" estimate. */
+export const EXAMPLE_PRINCIPAL_SEN = 100_000n;
+
+export const ESTIMATE_NOTE = "Estimate. Rates change; not guaranteed.";
+
+/**
+ * Interest on `principalSen` over a year at `rateBps`, in sen, rounded down.
+ * Integer maths only. Earn is in USDC, so this assumes the ringgit rate stays
+ * where it is today; the screens label it an estimate.
+ */
+export function yearlyEarnSen(principalSen: bigint, rateBps: number): bigint {
+  if (principalSen <= 0n || !Number.isFinite(rateBps) || rateBps <= 0) return 0n;
+  return (principalSen * BigInt(Math.round(rateBps))) / 10_000n;
+}
+
+/** "About RM 32.50 a year on RM 1,000 at today's rate" (whole ringgit for the example amount). */
+export function exampleEstimateText(rateBps: number): string {
+  const whole = (EXAMPLE_PRINCIPAL_SEN / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `About ${formatRinggit(yearlyEarnSen(EXAMPLE_PRINCIPAL_SEN, rateBps))} a year on RM ${whole} at today's rate`;
+}
+
+/** The same estimate for one day (year / 365), in sen, rounded down. */
+export function dailyEarnSen(principalSen: bigint, rateBps: number): bigint {
+  if (principalSen <= 0n || !Number.isFinite(rateBps) || rateBps <= 0) return 0n;
+  return (principalSen * BigInt(Math.round(rateBps))) / (10_000n * 365n);
+}
+
+/** The quiet line under every Earn main card. */
+export const EARN_TRUST = "In your own wallet · you sign every move · withdraw any time";
+
+/** "Pay from Earn" is not built: one title and one line wherever it shows. */
+export const PAY_FROM_EARN = { title: "Pay from Earn", body: "Your money earns until the second you pay" } as const;
+
+/** Vaults you can look at but not deposit into from Splash yet. */
+export const COMPARE_ONLY_COUNT = VAULTS.filter((v) => !v.actionable).length;
+
+export type EarnBlock = { kind: "loading" } | { kind: "error" } | { kind: "mainnet" } | { kind: "signin" } | { kind: "no-signin" } | { kind: "no-position" } | null;
+
+/**
+ * Why the Add / Withdraw buttons are off, most important first. Null when both
+ * are on. "no-position" only switches Withdraw off.
+ */
+export function earnBlock(s: { loading: boolean; error: boolean; live: boolean; signedIn: boolean; signInConfigured: boolean; positionBase: bigint }): EarnBlock {
+  if (s.loading) return { kind: "loading" };
+  if (s.error) return { kind: "error" };
+  if (!s.live) return { kind: "mainnet" };
+  if (!s.signedIn) return s.signInConfigured ? { kind: "signin" } : { kind: "no-signin" };
+  if (s.positionBase <= 0n) return { kind: "no-position" };
+  return null;
+}
+
+export const EARN_BLOCK_TEXT: Record<Exclude<NonNullable<EarnBlock>["kind"], "loading">, string> = {
+  error: "Earn is paused while the rate is unavailable",
+  mainnet: "Earn works on mainnet only",
+  signin: "Sign in to add USDC",
+  // Shown when the sign-in provider isn't configured on this deployment.
+  "no-signin": "Sign-in is unavailable right now",
+  "no-position": "Nothing in Earn to withdraw yet",
+};
+
+/** Newest DeFiLlama point across the vaults, else when the server fetched. */
+export function yieldsAsOf(res: Pick<YieldsResponse, "vaults" | "asOf"> | null | undefined): string | null {
+  if (!res) return null;
+  const times = res.vaults.map((v) => (v.asOf ? Date.parse(v.asOf) : NaN)).filter((t) => Number.isFinite(t));
+  if (times.length > 0) return new Date(Math.max(...times)).toISOString();
+  return Number.isFinite(Date.parse(res.asOf)) ? res.asOf : null;
+}
+
+/** "updated 2h ago" from an ISO time. Null when there's no usable time. */
+export function updatedAgo(iso: string | null | undefined, now: number): string | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return null;
+  const mins = Math.floor((now - t) / 60_000);
+  if (mins < 1) return "updated just now";
+  if (mins < 60) return `updated ${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 48) return `updated ${hours}h ago`;
+  return `updated ${Math.floor(hours / 24)}d ago`;
+}
+
+/** How the risk tiers are set, in plain words (Explore → How we rate risk). */
+export const RISK_BASIS =
+  "Splash sets each tier by hand from three things: where the yield comes from, how easily you can take your money out, and how many protocols or parties your money depends on. It's our judgement, not an official rating, and not financial advice.";
+
+export const RISK_MEANING: Record<VaultRisk, string> = {
+  lower: "Lending a major stablecoin on a large lending protocol. Borrowers pay the interest, and you can usually withdraw any time.",
+  medium: "One more layer between you and the yield: tokenised US Treasuries, or loans backed by another yield token. Getting out can depend on the market having cash.",
+  higher: "Private credit: loans to real-world borrowers. Higher yield, harder to value, and harder to exit quickly.",
+};
+
+export const RISK_ALL_CAN_LOSE = "Every tier can lose money, lower risk included.";

@@ -83,7 +83,7 @@ function detail(id: string, vs: string, extra: Record<string, unknown> = {}) {
     jupiter: jup(SOL_MINT),
     perps: true,
     profile: profile(vs),
-    shariah: { enabled: false, status: "coming-soon" },
+    shariah: { enabled: true, ruling: { meeting: 264, date: "2023-01-12", note: null } },
     asOf: NOW(),
     stale: false,
     source: "CoinGecko",
@@ -152,7 +152,7 @@ test("market lists: top coins in RM, attribution, segments from CoinGecko catego
   const asked = await fakeMarket(page);
   await page.goto("/market");
   await expect(page.getByRole("heading", { name: "Market" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Top coins" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
   const sol = page.getByRole("link", { name: /Solana/ });
   await expect(sol).toContainText("RM 275.41");
   await expect(sol).toContainText("−0.4%");
@@ -297,6 +297,54 @@ test("chart attribution: text and a link to TradingView, no chart logo", async (
   await expect(chart.locator("a")).toHaveCount(0);
 });
 
+test("full-screen chart: Expand opens it, RSI adds a pane, Close and Back both close it", async ({ page }) => {
+  await fakeMarket(page);
+  await page.goto("/market/solana");
+  await page.mouse.move(0, 0);
+  await expect(page.getByRole("img", { name: "Solana price, past 7 days" }).locator("canvas").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Expand chart" }).click();
+  const full = page.getByRole("dialog", { name: "Solana" });
+  await expect(full).toBeVisible();
+  await expect(full.getByText("RM 275.41", { exact: true })).toBeVisible();
+  await expect(full.getByRole("radiogroup", { name: "Show prices in" })).toBeVisible();
+  const chart = full.getByRole("img", { name: "Solana price, past 7 days, full screen" });
+  await expect(chart.locator("canvas").first()).toBeVisible();
+  await expect(full.getByTestId("chart-readout")).toContainText("C273.90");
+  await expect(full.getByRole("radiogroup", { name: "Time range" }).getByRole("radio")).toHaveText(["1D", "7D", "1M", "3M", "1Y", "Max"]);
+  await expect(full.getByRole("radiogroup", { name: "Chart type" }).getByRole("radio")).toHaveText(["Candles", "Line", "Area"]);
+  // The licence's text attribution stays on screen; still no logo inside the chart.
+  await expect(full.getByText(/^Chart: TradingView Lightweight Charts™/)).toBeVisible();
+  await expect(chart.locator("a")).toHaveCount(0);
+  // Price and volume panes by default.
+  await expect(chart).toHaveAttribute("data-panes", "2");
+
+  await full.getByRole("button", { name: "Indicators" }).click();
+  const rsi = page.getByRole("switch", { name: /RSI 14/ });
+  await expect(rsi).toHaveAttribute("aria-checked", "false");
+  await rsi.click();
+  await expect(rsi).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(rsi).toBeHidden();
+  // Escape closed only the sheet; RSI is a third pane.
+  await expect(full).toBeVisible();
+  await expect(chart).toHaveAttribute("data-panes", "3");
+
+  await full.getByRole("button", { name: "Close full-screen chart" }).click();
+  await expect(full).toBeHidden();
+  await expect(page).toHaveURL(/\/market\/solana$/);
+  await expect(page.getByRole("heading", { name: "Solana", exact: true })).toBeVisible();
+
+  // Back closes it too, and stays on the coin page. RSI is remembered.
+  await page.getByRole("button", { name: "Expand chart" }).click();
+  await expect(full).toBeVisible();
+  await expect(chart).toHaveAttribute("data-panes", "3");
+  await page.goBack();
+  await expect(full).toBeHidden();
+  await expect(page).toHaveURL(/\/market\/solana$/);
+  await expect(page.getByRole("button", { name: "Expand chart" })).toBeVisible();
+});
+
 test("rupiah: the RM / US$ / Rp switch on the list and the coin page, Indonesian number style, WIB times", async ({ page }) => {
   const asked = await fakeMarket(page);
   await page.goto("/market");
@@ -319,7 +367,7 @@ test("rupiah: the RM / US$ / Rp switch on the list and the coin page, Indonesian
   await expect(page).toHaveURL(/\/market\?vs=idr$/);
 });
 
-test("profile: About from CoinGecko with Read more, categories, links out; Shariah screening is Coming soon", async ({ page }) => {
+test("profile: About from CoinGecko with Read more, categories, links out; the SC Shariah ruling with its source", async ({ page }) => {
   await fakeMarket(page);
   await page.goto("/market/solana");
   const about = page.locator("[aria-labelledby=about-heading]");
@@ -349,10 +397,10 @@ test("profile: About from CoinGecko with Read more, categories, links out; Shari
   await expect(links.locator("img")).toHaveCount(0);
 
   const shariah = page.locator("[aria-labelledby=shariah-heading]");
-  await expect(shariah.getByRole("heading", { name: "Shariah screening" })).toBeVisible();
-  await expect(shariah.getByText("Coming soon")).toBeVisible();
-  await expect(shariah.getByText("Splash doesn't rate coins for Shariah yet. We'll show a screening from a recognised Shariah adviser once we have one.")).toBeVisible();
-  await expect(page.getByText(/compliant/i)).toHaveCount(0);
+  await expect(shariah.getByRole("heading", { name: "Shariah status" })).toBeVisible();
+  await expect(shariah.getByText("Shariah-compliant", { exact: true })).toBeVisible();
+  await expect(shariah.getByText("SC Shariah Advisory Council, 264th meeting (12 Jan 2023)")).toBeVisible();
+  await expect(shariah.getByRole("link", { name: /sc\.com\.my/ })).toHaveAttribute("href", "https://www.sc.com.my/digital-assets");
 });
 
 test("no description from CoinGecko says so plainly, and no links card", async ({ page }) => {
@@ -383,7 +431,7 @@ test("Buy on Jupiter and Hata: links out in new tabs, honest copy, no logos", as
   const hata = buy.getByRole("link", { name: /^Buy with ringgit on Hata/ });
   await expect(hata).toHaveAttribute("href", /^https:\/\//);
   await expect(hata).toHaveAttribute("target", "_blank");
-  await expect(buy.getByText("Registered with the Securities Commission Malaysia. Check that Hata lists SOL.")).toBeVisible();
+  await expect(buy.getByText("Registered with the Securities Commission Malaysia. SOL listed as of 5 Dec 2026.")).toBeVisible();
   await expect(buy.getByText(/^You'll leave Splash\. Splash doesn't sell crypto and takes no fee; Jupiter and the exchanges set their own fees\.$/)).toBeVisible();
   await expect(buy.locator("img")).toHaveCount(0);
 });

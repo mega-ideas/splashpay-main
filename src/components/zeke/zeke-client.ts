@@ -21,6 +21,22 @@ export async function proofForm<T>(url: string, proof: string, form: FormData): 
   return data;
 }
 
+/**
+ * The signed-in wallet's open drafts, to show again after a reload. Quiet on
+ * any failure (an empty list): restoring is a convenience, and a stale proof
+ * is left for the next real request to replace.
+ */
+export async function fetchOpenDrafts<T>(proof: string): Promise<T[]> {
+  try {
+    const r = await fetch("/api/zeke/drafts", { headers: { [WALLET_PROOF_HEADER]: proof }, cache: "no-store" });
+    if (!r.ok) return [];
+    const data = (await r.json()) as { items?: T[] };
+    return Array.isArray(data.items) ? data.items : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Re-encode big photos as JPEG at most 1800 px on the long edge. PDFs pass through. */
 export async function prepareUpload(file: File): Promise<Blob> {
   if (file.type === "application/pdf") {

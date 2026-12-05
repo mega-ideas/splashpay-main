@@ -21,8 +21,9 @@ const schema = z.object({
   ZEKE_ENABLED: z.string().optional(),
   VOICE_ENABLED: z.string().optional(),
   ZEKE_ALLOWANCE_ENABLED: z.string().optional(),
-  // Market's Shariah screening card. Off ("Coming soon") until a recognised
-  // Shariah adviser's screening is connected; Splash never rates coins itself.
+  // Market's Shariah status: the SC Shariah Advisory Council's published
+  // rulings (src/lib/coin-listings.ts). On unless "false"; Splash never rates
+  // coins itself. "false" is a kill switch that hides every Shariah label.
   SHARIAH_SCREENING_ENABLED: z.string().optional(),
   // Admin area. Public Solana addresses (comma-separated) allowed to approve
   // shops; empty means nobody. Addresses aren't secrets, but keep real ones

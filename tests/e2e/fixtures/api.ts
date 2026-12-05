@@ -53,7 +53,8 @@ export const defaults = {
     jupiter: null,
     perps: true,
     profile: null,
-    shariah: { enabled: false, status: "coming-soon" },
+    // SOL's SC Shariah Advisory Council ruling (264th meeting), as the server sends it.
+    shariah: { enabled: true, ruling: { meeting: 264, date: "2023-01-12", note: null } },
     asOf: NOW(),
     stale: false,
     source: "CoinGecko",

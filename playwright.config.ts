@@ -47,6 +47,8 @@ const serverEnv: Record<string, string> = {
   // browser and must never spend the real API plan.
   COINGECKO_API_KEY: "",
   COINGECKO_API_PLAN: "demo",
+  // SC Shariah rulings on, whatever .env.local holds.
+  SHARIAH_SCREENING_ENABLED: "true",
   // Empty so the webhook answers "not set up" whatever .env.local holds.
   HELIUS_WEBHOOK_SECRET: "",
   // A throwaway admin made for this run (fixtures/admin.ts): public address

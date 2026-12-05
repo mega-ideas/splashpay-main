@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowClockwise, ChartLineUp, WarningCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -10,6 +10,7 @@ import { SubPage } from "@/components/shell/sub-page";
 import { BuyOptions } from "@/components/market/buy-options";
 import { BuySheet } from "@/components/market/buy-sheet";
 import { CandleChart, ChartAttribution, type ChartMode } from "@/components/market/candle-chart";
+import { ChartFullScreen } from "@/components/market/chart-fullscreen";
 import { CoinBadge } from "@/components/market/coin-badge";
 import { About, CoinLinks, KeyStats, ShariahCard } from "@/components/market/coin-profile";
 import { PerpsSheet } from "@/components/market/perps-sheet";
@@ -33,6 +34,14 @@ import {
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
+/** Marks the history entry pushed for the full-screen chart, so Back closes it. */
+const FULL_CHART = "splashFullChart";
+
+function onFullChartEntry(): boolean {
+  const st: unknown = window.history.state;
+  return !!st && typeof st === "object" && (st as Record<string, unknown>)[FULL_CHART] === true;
+}
+
 /** The older of two ISO times: a screen is only as fresh as its oldest price. */
 function olderIso(a: string, b: string | null): string {
   return b && Date.parse(b) < Date.parse(a) ? b : a;
@@ -43,6 +52,7 @@ export function CoinDetailScreen({ id, initialVs, initialRange = "7D" }: { id: s
   const [range, setRange] = useState<Range>(initialRange);
   const [mode, setMode] = useState<ChartMode>("candles");
   const [sheet, setSheet] = useState<"none" | "buy" | "perps">("none");
+  const [full, setFull] = useState(false);
   const q = useJson<CoinDetailResponse>(`/api/market/${encodeURIComponent(id)}?vs=${vs}`, { refreshMs: 60_000 });
   const k = useJson<CandlesResponse>(`/api/market/${encodeURIComponent(id)}/candles?vs=${vs}&range=${range}`, {
     refreshMs: range === "1D" ? 60_000 : 5 * 60_000,
@@ -60,6 +70,37 @@ export function CoinDetailScreen({ id, initialVs, initialRange = "7D" }: { id: s
     setRange(r);
     remember(vs, r);
   };
+
+  // Full-screen chart. Opening pushes a history entry (same address) so the
+  // phone's Back closes it; Close and Escape go back through that entry.
+  const openFull = () => {
+    window.history.pushState({ ...(window.history.state ?? {}), [FULL_CHART]: true }, "");
+    setFull(true);
+  };
+  const closeFull = useCallback(() => {
+    if (onFullChartEntry()) window.history.back();
+    else setFull(false);
+  }, []);
+
+  // A reload while the chart was open leaves the marked entry on top: unmark it.
+  useEffect(() => {
+    if (onFullChartEntry()) {
+      const { [FULL_CHART]: _drop, ...rest } = window.history.state as Record<string, unknown>;
+      window.history.replaceState(rest, "");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!full) return;
+    const onPop = () => {
+      if (onFullChartEntry()) return;
+      setFull(false);
+      // The entry we came back to has the address from before; bring it up to date.
+      window.history.replaceState(window.history.state, "", coinHref(id, vs, range));
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [full, id, vs, range]);
 
   const change = chart ? (chart.change ?? (range === "1D" ? (d?.change24h ?? null) : null)) : null;
   const trend = trendOf(change);
@@ -93,6 +134,7 @@ export function CoinDetailScreen({ id, initialVs, initialRange = "7D" }: { id: s
                 label={`${d.name} price, ${words}`}
                 mode={mode}
                 onMode={setMode}
+                onExpand={openFull}
               />
             ) : chart || k.error ? (
               <div className="grid h-[240px] place-items-center rounded-2xl px-4 text-center text-[14px] text-sub" style={{ background: "var(--surface-2)" }}>
@@ -131,6 +173,7 @@ export function CoinDetailScreen({ id, initialVs, initialRange = "7D" }: { id: s
           <CoinLinks profile={d.profile} />
 
           <BuyOptions
+            id={d.id}
             symbol={d.symbol}
             stock={d.stock ?? isWatchOnly(d.id)}
             jupiterUrl={d.jupiter?.url ?? null}
@@ -144,6 +187,26 @@ export function CoinDetailScreen({ id, initialVs, initialRange = "7D" }: { id: s
                 Trade perps
               </PillButton>
             </div>
+          ) : null}
+
+          {full ? (
+            <ChartFullScreen
+              coin={id}
+              name={d.name}
+              price={d.price}
+              vs={vs}
+              onVs={pickVs}
+              range={range}
+              onRange={pickRange}
+              candles={chart ? chart.candles : null}
+              intervalMs={chart?.intervalMs ?? k.data?.intervalMs ?? 3_600_000}
+              error={chart ? null : k.error}
+              stale={Boolean(chart?.stale) || d.stale}
+              asOf={olderIso(d.asOf, chart?.asOf ?? null)}
+              mode={mode}
+              onMode={setMode}
+              onClose={closeFull}
+            />
           ) : null}
 
           <BuySheet open={sheet === "buy"} onClose={() => setSheet("none")} symbol={d.symbol} />

@@ -1,9 +1,9 @@
-import Link from "next/link";
-import { GearSix, Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
 import { ComingSoon } from "@/components/shell/coming-soon";
 import { ZekeScreen } from "@/components/zeke/zeke-screen";
+import { HowZekeWorks } from "@/components/zeke/zeke-sheets";
 import { zekeCaps } from "@/server/zeke/config";
 
 export const metadata = { title: "Zeke" };
@@ -22,9 +22,7 @@ export default function Page() {
           <h1 className="text-[22px] font-bold leading-tight tracking-tight">Zeke</h1>
           <span className="block text-[13px] text-sub">Prepares payments. You approve.</span>
         </span>
-        <Link href="/zeke/allowance" aria-label="Zeke's allowance" className="glass press grid h-12 w-12 place-items-center rounded-full" style={{ borderRadius: 999 }}>
-          <GearSix size={22} />
-        </Link>
+        <HowZekeWorks />
       </header>
       {caps.enabled ? (
         <div data-rise>

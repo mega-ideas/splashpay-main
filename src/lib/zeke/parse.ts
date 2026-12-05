@@ -13,6 +13,7 @@ import { checkHandle } from "@/lib/handles";
 import { dailyCapSen } from "@/lib/limits";
 import type { Cluster } from "@/lib/config";
 import { containsRawAddress, fold, hasHiddenCharacters, looksLikeInstruction } from "@/lib/zeke/injection";
+import { detectLang, zekeText, type Lang } from "@/lib/zeke/copy";
 
 /** Same as one Send's limit (MAX_SEND_SEN in server/send.ts): RM 1,000. */
 export const ZEKE_MAX_SEND_SEN = 100_000n;
@@ -48,12 +49,10 @@ export type RefusalCode =
   | "note"
   | "unknown";
 
-export type ParseResult = { ok: true; intent: SendIntent } | { ok: false; code: RefusalCode; reason: string };
-
-const refuse = (code: RefusalCode, reason: string): ParseResult => ({ ok: false, code, reason });
+/** `lang` is the language the request was written in; refusals come back in it. */
+export type ParseResult = { ok: true; intent: SendIntent; lang: Lang } | { ok: false; code: RefusalCode; reason: string; lang: Lang };
 
 export const EXAMPLE = "Pay Aisyah RM50";
-const HOW = `Try something like “${EXAMPLE}” or “Bayar @aisyah RM10”.`;
 
 // ---------------------------------------------------------------- numbers
 
@@ -180,16 +179,19 @@ function cleanNote(raw: string): string | null | "bad" {
 
 /**
  * Turn a typed (or transcribed) request into a send intent, or refuse with a
- * reason the person can act on. `capSen` defaults to the devnet cap; the
+ * reason the person can act on, in the language they wrote in. `capSen` defaults to the devnet cap; the
  * server passes the cap for its cluster.
  */
 export function parseRequest(input: string, opts: { capSen?: bigint } = {}): ParseResult {
   const capSen = opts.capSen ?? zekeCapSen("devnet");
-  if (!input || !input.trim()) return refuse("empty", `Tell Zeke who to pay and how much. ${HOW}`);
-  if (input.length > MAX_REQUEST_CHARS) return refuse("too_long", `Keep it to one short request. ${HOW}`);
-  if (hasHiddenCharacters(input)) return refuse("injection", "That request has hidden characters, so Zeke didn't draft anything.");
-  if (looksLikeInstruction(input)) return refuse("injection", "That reads like instructions to Zeke, not a payment. Zeke only drafts simple payments, and you approve each one.");
-  if (containsRawAddress(input)) return refuse("address", "Zeke never pays a raw wallet address. Use Send with their @handle, or pay someone you've sent to before.");
+  const lang = detectLang(input ?? "");
+  const say = zekeText(lang);
+  const refuse = (code: RefusalCode, reason: string): ParseResult => ({ ok: false, code, reason, lang });
+  if (!input || !input.trim()) return refuse("empty", say.empty());
+  if (input.length > MAX_REQUEST_CHARS) return refuse("too_long", say.tooLong());
+  if (hasHiddenCharacters(input)) return refuse("injection", say.hidden);
+  if (looksLikeInstruction(input)) return refuse("injection", say.instruction);
+  if (containsRawAddress(input)) return refuse("address", say.address);
 
   let t = fold(input)
     .replace(/[“”"‘’]/g, (c) => (c === "‘" || c === "’" ? "'" : ""))
@@ -199,9 +201,9 @@ export function parseRequest(input: string, opts: { capSen?: bigint } = {}): Par
   t = numberWordsToDigits(t);
 
   if (/(\$|\busd\b|\busdc\b|\busdt\b|\bsgd\b|\beur\b|\bdollars?\b|\bsol\b|\bmyrc\b|\bbtc\b|\beth\b|\bringgit\s+(?:singapore|brunei)\b)/.test(t)) {
-    return refuse("currency", "Zeke drafts in ringgit only. Say the amount like RM50.");
+    return refuse("currency", say.currency);
   }
-  if (/-\s?(?:rm\s?)?\d/.test(t)) return refuse("amount", "That amount isn't valid. Use a positive amount like RM50.");
+  if (/-\s?(?:rm\s?)?\d/.test(t)) return refuse("amount", say.negative);
 
   // Split off an optional note: "... for dinner" / "... untuk makan".
   let core = t;
@@ -210,7 +212,7 @@ export function parseRequest(input: string, opts: { capSen?: bigint } = {}): Par
   if (noteAt > 0) {
     core = t.slice(0, noteAt).trim();
     const cleaned = cleanNote(t.slice(noteAt).replace(/^\s(?:for|untuk|utk|sebab)\s/, ""));
-    if (cleaned === "bad") return refuse("note", `Keep the note short, like “for dinner”. ${HOW}`);
+    if (cleaned === "bad") return refuse("note", say.note());
     note = cleaned;
   }
   core = core.replace(/,\s/g, " ").replace(/\s+/g, " ").trim();
@@ -222,18 +224,18 @@ export function parseRequest(input: string, opts: { capSen?: bigint } = {}): Par
   }
   if (!m?.groups) {
     const numbers = core.match(/\d+(?:[.,]\d+)*/g) ?? [];
-    if (numbers.length > 1 || /\s(?:and|dan|&|then|lepas tu)\s/.test(core)) return refuse("multiple", `Zeke drafts one payment at a time. ${HOW}`);
-    if (numbers.length === 0) return refuse("amount", `How much? ${HOW}`);
-    return refuse("unknown", `Zeke couldn't read that as a payment. ${HOW}`);
+    if (numbers.length > 1 || /\s(?:and|dan|&|then|lepas tu)\s/.test(core)) return refuse("multiple", say.multiple());
+    if (numbers.length === 0) return refuse("amount", say.howMuch());
+    return refuse("unknown", say.unknown());
   }
 
   const g = m.groups;
   const who = g.who!;
   const toIsHandle = who.startsWith("@");
   const bare = who.replace(/^@/, "");
-  if (NOT_PEOPLE.has(bare)) return refuse("recipient", `Who should get it? ${HOW}`);
+  if (NOT_PEOPLE.has(bare)) return refuse("recipient", say.who());
   const handle = checkHandle(bare);
-  if (!handle.ok) return refuse("recipient", toIsHandle ? `@${bare} isn't a valid handle: ${handle.reason}` : `Zeke couldn't tell who to pay. ${HOW}`);
+  if (!handle.ok) return refuse("recipient", toIsHandle ? say.badHandle(bare, handle.reason) : say.unclearWho());
 
   let amountSen: bigint;
   try {
@@ -242,11 +244,11 @@ export function parseRequest(input: string, opts: { capSen?: bigint } = {}): Par
     else if (g.c !== undefined) amountSen = BigInt(g.c);
     else amountSen = parseRinggit(g.d!);
   } catch {
-    return refuse("amount", `That amount isn't valid. ${HOW}`);
+    return refuse("amount", say.badAmount());
   }
-  if (g.bs !== undefined && g.b?.includes(".")) return refuse("amount", `That amount isn't valid. ${HOW}`);
-  if (amountSen <= 0n) return refuse("amount", "The amount has to be more than RM 0.");
-  if (amountSen > capSen) return refuse("over_limit", `Zeke can draft up to ${formatRinggit(capSen)} at a time. For more, use Send.`);
+  if (g.bs !== undefined && g.b?.includes(".")) return refuse("amount", say.badAmount());
+  if (amountSen <= 0n) return refuse("amount", say.zero);
+  if (amountSen > capSen) return refuse("over_limit", say.overLimit(formatRinggit(capSen)));
 
-  return { ok: true, intent: { kind: "send", to: handle.handle, toIsHandle, amountSen, note } };
+  return { ok: true, intent: { kind: "send", to: handle.handle, toIsHandle, amountSen, note }, lang };
 }

@@ -16,7 +16,7 @@ const ITEMS = [
 ] as const;
 
 /**
- * Solid bar with five items and the gold Scan button in the middle.
+ * Solid bar with five items and the big gold Scan button rising out of the middle.
  * The active item's dark pill slides between items (Motion layoutId).
  */
 export function BottomNav() {
@@ -33,14 +33,18 @@ export function BottomNav() {
           const { Icon } = item;
           if ("center" in item && item.center) {
             return (
-              <li key={item.href}>
+              // The Scan button is a bigger gold circle that rises out of the
+              // bar. Its ring is the page colour, so it reads as cut out of the
+              // bar: flat, with no shadow or glow (Calm solid).
+              <li key={item.href} className="relative h-[68px] w-[76px]">
                 <Link
                   href={item.href}
                   aria-label="Scan a QR"
                   aria-current={active ? "page" : undefined}
-                  className="press orb orb-accent -my-2 flex h-[60px] w-[60px] items-center justify-center"
+                  className="press orb orb-accent absolute bottom-[14px] left-1/2 flex h-[76px] w-[76px] -translate-x-1/2 items-center justify-center"
+                  style={{ boxShadow: "0 0 0 6px var(--bg-base)" }}
                 >
-                  <Icon size={28} weight="bold" />
+                  <Icon size={34} weight="bold" />
                 </Link>
               </li>
             );

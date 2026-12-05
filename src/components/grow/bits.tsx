@@ -1,6 +1,7 @@
-import { Warning, WarningCircle } from "@phosphor-icons/react/dist/ssr";
+import { Lightning, ShieldCheck, Warning } from "@phosphor-icons/react/dist/ssr";
 import { GlassCard } from "@/components/glass/glass-card";
-import { EARN_RISK_POINTS } from "@/lib/yields";
+import { Orb } from "@/components/glass/orb";
+import { EARN_RISK_POINTS, EARN_TRUST, PAY_FROM_EARN } from "@/lib/yields";
 import { cn } from "@/lib/cn";
 
 /** Small gold "Coming soon" (or "Soon") label. */
@@ -40,14 +41,41 @@ export function RiskCard({ title = "Risks" }: { title?: string }) {
   );
 }
 
-/** Earn on devnet: rates are real, deposits are mainnet only. */
-export function MainnetOnly({ reason }: { reason: string | null }) {
+/**
+ * Earn on devnet: rates are real, deposits are mainnet only. A small chip in
+ * the style of Home's network chip; the reason sits under the buttons.
+ */
+export function MainnetChip() {
   return (
-    <GlassCard className="flex items-start gap-3 p-4" style={{ background: "var(--chip-gold-bg)" }}>
-      <WarningCircle size={22} weight="fill" className="mt-0.5 shrink-0 text-gold" />
-      <p className="text-[14px]">
-        <strong>Mainnet only.</strong> {reason ?? "Earn runs on mainnet only."} The rates shown are live from mainnet.
-      </p>
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: "currentColor" }} aria-hidden="true" />
+      Mainnet only · live rates
+    </span>
+  );
+}
+
+/** "In your own wallet · you sign every move · withdraw any time". */
+export function TrustLine({ className }: { className?: string }) {
+  return (
+    <p data-rise className={cn("-mt-1 flex items-center gap-1.5 px-1 text-[12px] text-sub", className)}>
+      <ShieldCheck size={16} weight="fill" className="shrink-0 text-gold" aria-hidden="true" />
+      {EARN_TRUST}
+    </p>
+  );
+}
+
+/** "Pay from Earn" isn't built: the same card and copy on every screen. */
+export function PayFromEarnCard() {
+  return (
+    <GlassCard data-rise className="flex items-center gap-3 p-4" aria-disabled="true">
+      <Orb tone="gold" size="md">
+        <Lightning size={20} weight="fill" />
+      </Orb>
+      <div className="flex-1">
+        <p className="text-[16px] font-bold">{PAY_FROM_EARN.title}</p>
+        <p className="text-[13px] text-sub">{PAY_FROM_EARN.body}</p>
+      </div>
+      <SoonChip />
     </GlassCard>
   );
 }

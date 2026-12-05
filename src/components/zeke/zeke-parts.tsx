@@ -1,12 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle, FileText, Microphone, ShieldWarning, Sparkle, XCircle } from "@phosphor-icons/react";
+import { useEffect, useId, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { CheckCircle, FileText, Microphone, Paperclip, PencilSimpleLine, ShieldWarning, Sparkle, XCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { formatRinggit } from "@/lib/money";
-import type { ZekeDraft } from "@/lib/zeke/draft";
+import { HANDLE_RE } from "@/lib/handles";
+import { EASE } from "@/lib/motion";
+import { msUntilExpiry, type ZekeDraft } from "@/lib/zeke/draft";
+import { starterExamples, type Lang } from "@/lib/zeke/copy";
+import type { ClientCaps } from "@/components/zeke/zeke-client";
 import { cn } from "@/lib/cn";
 
 const TONES: OrbTone[] = ["pink", "blue", "green", "gold", "violet", "teal"];
@@ -27,6 +32,77 @@ export function Avatar({ handle, size = "md" }: { handle: string; size?: "sm" | 
 export const displayName = (handle: string) => handle.charAt(0).toUpperCase() + handle.slice(1);
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" });
+
+/** New messages fade and rise in over 180 ms; nothing moves under reduced motion. */
+export function MessageIn({ children }: { children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div data-message="" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: EASE.enter }}>
+      {children}
+    </motion.div>
+  );
+}
+
+const LANG_TAG: Record<Lang, string> = { en: "EN", ms: "BM" };
+
+/**
+ * First run: the ways to ask Zeke, each with an English and a Malay example.
+ * Say and Upload only show when this server has them set up.
+ */
+export function StarterCards({
+  caps,
+  name,
+  onType,
+  onSay,
+  onUpload,
+}: {
+  caps: ClientCaps;
+  /** A saved contact's handle for the examples, when there is one. */
+  name?: string;
+  onType: (example: string) => void;
+  onSay: () => void;
+  onUpload: () => void;
+}) {
+  const ex = starterExamples(name);
+  const cards = [
+    { key: "type", Icon: PencilSimpleLine, title: "Type", sub: "Who and how much", examples: ex.type, quote: false, run: onType },
+    ...(caps.voice === "ready" ? [{ key: "say", Icon: Microphone, title: "Say", sub: "Tap the mic and talk", examples: ex.say, quote: true, run: () => onSay() }] : []),
+    ...(caps.upload === "ready" ? [{ key: "upload", Icon: Paperclip, title: "Upload", sub: "Zeke reads names and amounts", examples: ex.upload, quote: false, run: () => onUpload() }] : []),
+  ];
+  return (
+    <ul className="flex flex-col gap-2" aria-label="Ways to ask Zeke">
+      {cards.map(({ key, Icon, title, sub, examples, quote, run }) => (
+        <li key={key} className="glass p-3.5">
+          <div className="flex items-center gap-3">
+            <Orb tone="violet" size="sm">
+              <Icon size={16} weight="fill" />
+            </Orb>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold">{title}</span>
+              <span className="block text-[13px] text-sub">{sub}</span>
+            </span>
+          </div>
+          <div className="mt-2.5 flex flex-col gap-2">
+            {(["en", "ms"] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                lang={l}
+                onClick={() => run(examples[l])}
+                className="press btn-secondary flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2 text-left text-[14px] font-semibold"
+              >
+                <span>{quote ? `“${examples[l]}”` : examples[l]}</span>
+                <span className="shrink-0 text-[11px] font-bold tracking-wide text-sub" aria-hidden="true">
+                  {LANG_TAG[l]}
+                </span>
+              </button>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Zeke's own words: left-aligned, plain. */
 export function ZekeBubble({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "error" }) {
@@ -76,25 +152,59 @@ export function RefusalCard({ reason, injection }: { reason: string; injection: 
   );
 }
 
+const STATUS_LABEL: Record<ZekeDraft["status"], string> = {
+  draft: "Ready for you to approve",
+  approved: "Approved and sent",
+  expired: "Expired",
+  rejected: "Cancelled",
+};
+
+/** Calls `onExpire` once when an open draft's 10-minute window ends. */
+function useExpiryTimer(status: ZekeDraft["status"], expiresAt: string, onExpire: () => void) {
+  const expire = useRef(onExpire);
+  useEffect(() => {
+    expire.current = onExpire;
+  }, [onExpire]);
+  useEffect(() => {
+    if (status !== "draft") return;
+    const t = window.setTimeout(() => expire.current(), msUntilExpiry({ expiresAt }));
+    return () => window.clearTimeout(t);
+  }, [status, expiresAt]);
+}
+
 export function DraftCard({
   draft,
   busy,
   onReview,
   onEdit,
   onCancel,
+  onExpire,
 }: {
   draft: ZekeDraft;
   busy: boolean;
   onReview: () => void;
   onEdit: () => void;
   onCancel: () => void;
+  /** The card's window ended while it was open: mark it expired. */
+  onExpire: () => void;
 }) {
+  const reduce = useReducedMotion();
   const open = draft.status === "draft";
+  useExpiryTimer(draft.status, draft.expiresAt, onExpire);
+  const link = "press inline-flex min-h-11 items-center px-4 text-[15px] font-semibold underline-offset-4 hover:underline disabled:opacity-45";
   return (
     <GlassCard rise={false} className="p-4" aria-label={`Draft: ${formatRinggit(BigInt(draft.amountSen))} to @${draft.to.handle}`}>
-      <p className="text-[13px] font-bold" style={{ color: "var(--violet-text)" }}>
-        {open ? "Ready for you to approve" : draft.status === "approved" ? "Approved and sent" : draft.status === "expired" ? "Expired" : "Cancelled"}
-      </p>
+      <motion.p
+        key={draft.status}
+        role={draft.status === "expired" ? "status" : undefined}
+        className="text-[13px] font-bold"
+        style={{ color: draft.status === "expired" ? "var(--gold-text)" : "var(--violet-text)" }}
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.18, ease: EASE.signature }}
+      >
+        {STATUS_LABEL[draft.status]}
+      </motion.p>
       <div className="mt-2 flex items-center gap-3">
         <Avatar handle={draft.to.handle} />
         <span className="min-w-0 flex-1">
@@ -107,7 +217,9 @@ export function DraftCard({
       </div>
       {draft.note ? <p className="mt-2 text-[14px] text-sub">“for {draft.note}”</p> : null}
       <p className="mt-2 text-[13px] text-sub">
-        Free between Splash users · nothing moves until you approve{open ? ` · expires ${timeOf(draft.expiresAt)}` : ""}
+        {draft.status === "expired"
+          ? "Nothing moved. Ask Zeke again for a fresh draft."
+          : `Free between Splash users · nothing moves until you approve${open ? ` · expires ${timeOf(draft.expiresAt)}` : ""}`}
       </p>
       {!draft.saved && open ? (
         <p className="mt-2 rounded-2xl px-3 py-2 text-[13px] font-semibold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
@@ -115,16 +227,21 @@ export function DraftCard({
         </p>
       ) : null}
       {open ? (
-        <div className="mt-3 grid grid-cols-[auto_1fr] gap-2">
-          <PillButton variant="secondary" onClick={onEdit} disabled={busy}>
-            Edit
-          </PillButton>
-          <PillButton onClick={onReview} disabled={busy}>
+        <div className="mt-3 flex flex-col">
+          <PillButton className="w-full" onClick={onReview} disabled={busy}>
             {busy ? "Preparing…" : "Review and approve"}
           </PillButton>
-          <PillButton variant="ghost" className="col-span-2" onClick={onCancel} disabled={busy}>
-            Cancel draft
-          </PillButton>
+          <div className="mt-1 flex items-center justify-center gap-2">
+            <button type="button" onClick={onEdit} disabled={busy} className={cn(link, "text-teal")}>
+              Edit
+            </button>
+            <span aria-hidden="true" className="text-sub">
+              ·
+            </span>
+            <button type="button" onClick={onCancel} disabled={busy} className={cn(link, "text-sub")}>
+              Cancel draft
+            </button>
+          </div>
         </div>
       ) : null}
     </GlassCard>
@@ -138,11 +255,30 @@ export interface ReadResult {
   addresses: string[];
 }
 
-/** What Zeke read from a bill. The person picks a saved person and an amount. */
-export function ReadCard({ read, busy, onDraft }: { read: ReadResult; busy: boolean; onDraft: (handle: string, sen: string) => void }) {
+/**
+ * What Zeke read from a bill. The person picks a saved person and an amount.
+ * When nobody on the bill is saved, they type the @handle themselves: that
+ * goes through the typed rules (a new @handle is first-time, checked before
+ * anything moves), so text on the bill still can't pick a recipient.
+ */
+export function ReadCard({
+  read,
+  busy,
+  onDraft,
+  onTyped,
+}: {
+  read: ReadResult;
+  busy: boolean;
+  onDraft: (handle: string, sen: string) => void;
+  onTyped: (handle: string, sen: string) => void;
+}) {
   const [person, setPerson] = useState<string | null>(null);
   const [sen, setSen] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const handleId = useId();
   const pickable = read.people.filter((p) => p.handle);
+  const typing = pickable.length === 0;
+  const who = typing ? (HANDLE_RE.test(typed) ? typed : null) : person;
   const chip = (active: boolean) => cn("min-h-11 rounded-full px-3.5 text-[14px] font-semibold", active ? "btn-primary" : "btn-secondary");
 
   return (
@@ -170,8 +306,31 @@ export function ReadCard({ read, busy, onDraft }: { read: ReadResult; busy: bool
       ) : (
         <p className="mt-1 text-[14px] text-sub">No names found.</p>
       )}
-      {read.people.length && !pickable.length ? (
-        <p className="mt-2 text-[13px] text-sub">From a photo, Zeke only pays people you&apos;ve sent to before. Type their @handle to pay someone new.</p>
+      {typing ? (
+        <>
+          <p className="mt-2 text-[13px] text-sub">
+            From a photo, Zeke only pays people you&apos;ve sent to before. Type their @handle to pay someone new; you&apos;ll check their wallet first.
+          </p>
+          <label htmlFor={handleId} className="mt-3 block text-[13px] font-semibold text-sub">
+            Type their @handle
+          </label>
+          <div className="glass mt-1.5 flex items-center gap-1 px-3.5" style={{ borderRadius: 999 }}>
+            <span className="text-[16px] text-sub" aria-hidden="true">
+              @
+            </span>
+            <input
+              id={handleId}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value.trim().replace(/^@/, "").toLowerCase().slice(0, 20))}
+              placeholder="handle"
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="off"
+              spellCheck={false}
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none"
+            />
+          </div>
+        </>
       ) : null}
 
       <p className="mt-3 text-[13px] font-semibold text-sub">How much</p>
@@ -207,7 +366,7 @@ export function ReadCard({ read, busy, onDraft }: { read: ReadResult; busy: bool
         </dl>
       ) : null}
 
-      <PillButton className="mt-3 w-full" disabled={!person || !sen || busy} onClick={() => person && sen && onDraft(person, sen)}>
+      <PillButton className="mt-3 w-full" disabled={!who || !sen || busy} onClick={() => who && sen && (typing ? onTyped(who, sen) : onDraft(who, sen))}>
         {busy ? "Drafting…" : "Draft payment"}
       </PillButton>
     </GlassCard>
