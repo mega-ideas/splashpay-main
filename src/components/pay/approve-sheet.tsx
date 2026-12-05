@@ -29,6 +29,7 @@ export function ApproveSheet({
   rows,
   details,
   checks,
+  notice,
   simulation,
   confirmLabel = "Confirm payment",
   onConfirm,
@@ -45,6 +46,8 @@ export function ApproveSheet({
   rows: SheetRow[];
   details?: SheetRow[];
   checks?: { ok: boolean; text: string };
+  /** Extra content above the checks (e.g. a first-time recipient check). */
+  notice?: React.ReactNode;
   simulation: { ran: boolean; ok: boolean; error: string | null } | null;
   confirmLabel?: string;
   onConfirm: () => void;
@@ -104,6 +107,8 @@ export function ApproveSheet({
           </AnimatePresence>
         </div>
       ) : null}
+
+      {notice ? <div className="mt-3">{notice}</div> : null}
 
       {checks ? (
         <p

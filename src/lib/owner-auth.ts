@@ -1,5 +1,4 @@
-import { ed25519 } from "@noble/curves/ed25519.js";
-import { getAddressEncoder, type Address } from "@solana/kit";
+import { verifySignedMessage } from "@/lib/wallet-proof";
 
 // Owner view (spec 5.2: owner only) without a server session secret: the café
 // signs a dated message with the wallet that receives its takings, and every
@@ -32,11 +31,5 @@ export function decodeProof(s: string): OwnerProof | null {
 export function verifyOwnerProof(proof: OwnerProof, slug: string, wallet: string, now = Date.now()): boolean {
   const t = Date.parse(proof.issuedAt);
   if (!Number.isFinite(t) || t > now + 60_000 || now - t > OWNER_PROOF_TTL_MS) return false;
-  try {
-    const sig = Uint8Array.from(atob(proof.signature), (c) => c.charCodeAt(0));
-    const pub = getAddressEncoder().encode(wallet as Address) as Uint8Array;
-    return ed25519.verify(sig, new TextEncoder().encode(ownerMessage(slug, wallet, proof.issuedAt)), pub);
-  } catch {
-    return false;
-  }
+  return verifySignedMessage(wallet, ownerMessage(slug, wallet, proof.issuedAt), proof.signature);
 }

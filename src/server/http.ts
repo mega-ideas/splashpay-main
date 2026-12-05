@@ -4,6 +4,7 @@ import { CheckoutError } from "@/server/orders";
 import { MissingEnvError } from "@/server/env";
 import { PriceUnavailableError } from "@/server/coingecko";
 import { SwapUnavailableError } from "@/server/jupiter";
+import { ApiError } from "@/server/errors";
 
 /** JSON with bigint support (money is bigint on the server). */
 export function json(data: unknown, init?: ResponseInit): Response {
@@ -15,6 +16,7 @@ export function json(data: unknown, init?: ResponseInit): Response {
 
 /** Map known failures to honest messages; never leak internals or secrets. */
 export function handle(e: unknown): Response {
+  if (e instanceof ApiError) return json({ error: e.message }, { status: e.status });
   if (e instanceof CheckoutError) return json({ error: e.message }, { status: e.status });
   if (e instanceof ZodError) return json({ error: "Bad request." }, { status: 400 });
   if (e instanceof MissingEnvError) return json({ error: `Not set up yet: ${e.variable}.` }, { status: 503 });

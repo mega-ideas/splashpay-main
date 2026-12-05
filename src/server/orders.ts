@@ -218,7 +218,7 @@ export async function getOrder(orderId: string): Promise<{ order: Order; shop: S
   return r ? { order: r.orders, shop: r.shops } : null;
 }
 
-async function fetchObserved(signature: string): Promise<ObservedTransaction | null> {
+export async function fetchObserved(signature: string): Promise<ObservedTransaction | null> {
   const tx = await withRpc((rpc) =>
     rpc
       .getTransaction(signature as Parameters<typeof rpc.getTransaction>[0], {

@@ -1,56 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
-import { Check, Export, HourglassMedium, X } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { Export, HourglassMedium, X } from "@phosphor-icons/react";
+import { SuccessTick } from "@/components/pay/success-tick";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Amount } from "@/components/glass/amount";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { formatUnits } from "@/lib/money";
-import { POP_SPRING } from "@/lib/motion";
 import { solscanTx, publicConfig } from "@/lib/config";
 import { tokenByMint } from "@/lib/solana/tokens";
 import { cn } from "@/lib/cn";
 import type { OrderView } from "@/server/orders";
-
-function PaidTick() {
-  const glow = useRef<HTMLDivElement>(null);
-  // Success glow: one soft pulse behind the tick (spec 7a), GSAP, off under reduced motion.
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.fromTo(
-          glow.current,
-          { scale: 0.6, opacity: 0.75 },
-          { scale: 1.8, opacity: 0, duration: 1.4, ease: "power2.out", delay: 0.15 },
-        );
-      });
-      return () => mm.revert();
-    },
-    { scope: glow },
-  );
-  return (
-    <div className="relative grid place-items-center">
-      <div ref={glow} className="absolute h-28 w-28 rounded-full" style={{ background: "var(--orb-green)", filter: "blur(18px)", opacity: 0 }} aria-hidden="true" />
-      <motion.span
-        className="orb orb-green relative h-24 w-24"
-        initial={{ scale: 0.4, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1, transition: POP_SPRING }}
-      >
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/90 text-[var(--green-text)]" style={{ color: "#15925f" }}>
-          <motion.span initial={{ scale: 0 }} animate={{ scale: 1, transition: { ...POP_SPRING, delay: 0.12 } }}>
-            <Check size={28} weight="bold" />
-          </motion.span>
-        </span>
-      </motion.span>
-    </div>
-  );
-}
 
 export function ReceiptScreen({ initial }: { initial: OrderView }) {
   const [order, setOrder] = useState(initial);
@@ -92,7 +54,7 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
         ) : null}
         <div data-rise className="my-2">
           {paid ? (
-            <PaidTick />
+            <SuccessTick />
           ) : (
             <span className={cn("orb h-24 w-24", order.status === "expired" ? "orb-red" : "orb-gold")}>
               {order.status === "expired" ? <X size={36} weight="bold" /> : <HourglassMedium size={36} weight="fill" />}

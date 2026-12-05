@@ -31,3 +31,26 @@ export async function waitForPaid(orderId: string, signature: string, onTick?: (
   }
   return last ?? { status: "pending", order: { id: orderId } };
 }
+
+/** Wait until a signature is confirmed (or failed), via the server's RPC proxy. */
+export async function waitForSignature(signature: string, timeoutMs = 60_000): Promise<"confirmed" | "failed" | "timeout"> {
+  const until = Date.now() + timeoutMs;
+  let n = 0;
+  while (Date.now() < until) {
+    try {
+      const r = await fetch("/api/rpc", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getSignatureStatuses", params: [[signature], { searchTransactionHistory: false }] }),
+      });
+      const body = (await r.json()) as { result?: { value?: Array<{ err: unknown; confirmationStatus?: string } | null> } };
+      const s = body.result?.value?.[0];
+      if (s?.err) return "failed";
+      if (s && (s.confirmationStatus === "confirmed" || s.confirmationStatus === "finalized")) return "confirmed";
+    } catch {
+      /* keep trying */
+    }
+    await new Promise((res) => setTimeout(res, n++ < 5 ? 1000 : 2000));
+  }
+  return "timeout";
+}
