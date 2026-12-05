@@ -1,0 +1,122 @@
+import { test, expect, signIn } from "./fixtures/api";
+import { E2E_WALLET } from "./fixtures/addresses";
+
+const SCREENS = [
+  "/",
+  "/grow",
+  "/market",
+  "/zeke",
+  "/send",
+  "/receive",
+  "/cash-out",
+  "/add",
+  "/card",
+  "/me/security",
+  "/me/appearance",
+  "/m/kopi-corner/t/7",
+  "/shop/kopi-corner",
+  "/scan",
+];
+
+test("home, signed out: honest copy, no fake balance", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Welcome to Splash")).toBeVisible();
+  await expect(page.getByText("Splash never holds your money. It stays in your own wallet.")).toBeVisible();
+  await expect(page.getByText(/Sign-in isn't set up on this server/)).toBeVisible();
+  await expect(page.getByText("Judge mode · devnet")).toBeVisible();
+  await expect(page.getByText("Price data by CoinGecko · Splash never holds your money")).toBeVisible();
+  await expect(page.getByText("Your money").first()).toBeVisible();
+});
+
+test("home, signed in: balance from the wallet and both units", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/");
+  await expect(page.getByText(`${E2E_WALLET.slice(0, 4)}…${E2E_WALLET.slice(-4)}`)).toBeVisible();
+  // 25 USDC at RM 4.19 (faked CoinGecko rate).
+  await expect(page.locator('[aria-label="RM 104.75"]')).toBeVisible();
+  await page.getByRole("radio", { name: "USD" }).click();
+  await expect(page.getByRole("radio", { name: "USD" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('[aria-label="US$ 25.00"]')).toBeVisible();
+  await expect(page.getByText("No payments yet. Scan a café's table QR to order.")).toBeVisible();
+});
+
+test("bottom nav moves between the tabs", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+
+  await nav.getByRole("link", { name: "Grow" }).click();
+  await expect(page).toHaveURL(/\/grow$/);
+  await expect(page.getByRole("heading", { name: "Grow" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Grow" })).toHaveAttribute("aria-current", "page");
+
+  await nav.getByRole("link", { name: "Market" }).click();
+  await expect(page.getByText("Market is coming soon")).toBeVisible();
+
+  await nav.getByRole("link", { name: "Zeke" }).click();
+  await expect(page).toHaveURL(/\/zeke$/);
+
+  await nav.getByRole("link", { name: "Scan a QR" }).click();
+  await expect(page).toHaveURL(/\/scan$/);
+});
+
+test("money actions open their screens", async ({ page }) => {
+  await page.goto("/");
+  const actions = page.getByRole("navigation", { name: "Money actions" });
+  for (const [label, path] of [
+    ["Add", "/add"],
+    ["Receive", "/receive"],
+    ["Send", "/send"],
+    ["Cash out", "/cash-out"],
+  ] as const) {
+    await actions.getByRole("link", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await page.goBack();
+  }
+});
+
+test("the theme follows the phone setting", async ({ page }, info) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", info.project.name);
+});
+
+test("coming-soon screens say so", async ({ page }) => {
+  await page.goto("/add");
+  await expect(page.getByText("Add money is coming soon")).toBeVisible();
+  await page.goto("/card");
+  await expect(page.getByText("Splash Card is coming soon")).toBeVisible();
+  await expect(page.getByText(/Issued by a licensed partner/)).toBeVisible();
+});
+
+for (const path of SCREENS) {
+  test(`fits 390 px with no sideways scroll: ${path}`, async ({ page }) => {
+    await signIn(page);
+    await page.goto(path);
+    await page.waitForLoadState("networkidle").catch(() => {});
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+test("touch targets are at least 44 px", async ({ page }) => {
+  await signIn(page);
+  const small: string[] = [];
+  for (const path of ["/", "/send", "/cash-out", "/grow", "/me/appearance", "/m/kopi-corner/t/7"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle").catch(() => {});
+    const found = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>("button, a[href], [role=radio], [role=switch], input"))
+        .filter((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return false;
+          // Text links inside a sentence are exempt (WCAG 2.5.8 inline exception).
+          if (el.tagName === "A" && getComputedStyle(el).display === "inline") return false;
+          if (el instanceof HTMLInputElement && el.type === "checkbox") return false;
+          return r.height < 44 || r.width < 44;
+        })
+        .map((el) => `${location.pathname}: ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30)} (${Math.round(el.getBoundingClientRect().width)}×${Math.round(el.getBoundingClientRect().height)})`),
+    );
+    small.push(...found);
+  }
+  expect(small).toEqual([]);
+});

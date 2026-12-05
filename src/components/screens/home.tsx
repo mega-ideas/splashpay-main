@@ -61,7 +61,7 @@ function BalanceCard({ address }: { address: string }) {
               aria-checked={unit === u}
               onClick={() => setUnit(u)}
               className={cn(
-                "relative min-h-9 rounded-full px-3.5 text-[13px] font-bold",
+                "relative min-h-11 rounded-full px-3.5 text-[13px] font-bold",
                 unit === u ? "text-[var(--btn-primary-text)]" : "text-ink",
               )}
             >

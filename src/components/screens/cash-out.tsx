@@ -316,7 +316,7 @@ export function CashOutScreen() {
                 role="radio"
                 aria-checked={s === symbol}
                 onClick={() => setPicked(s)}
-                className={cn("min-h-9 rounded-full px-3 text-[13px] font-semibold", s === symbol ? "btn-primary" : "btn-secondary")}
+                className={cn("min-h-11 rounded-full px-4 text-[13px] font-semibold", s === symbol ? "btn-primary" : "btn-secondary")}
               >
                 {s}
               </button>

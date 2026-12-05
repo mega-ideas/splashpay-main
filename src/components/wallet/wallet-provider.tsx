@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
 import { useExportWallet, useSignAndSendTransaction, useSignMessage, useWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions, getBase58Decoder } from "@solana/kit";
@@ -48,6 +48,52 @@ const notConfigured: SplashWallet = {
 };
 
 const WalletContext = createContext<SplashWallet>(notConfigured);
+
+/**
+ * Watch-only test wallet for end-to-end tests (tests/e2e). Playwright sets
+ * `window.__SPLASH_WATCH_WALLET__` to a public address before the page loads.
+ * It is honoured only on devnet when Privy isn't configured, and it can't
+ * sign anything: it shows the signed-in screens for an address, like a block
+ * explorer would, and every signature request fails with "no money moved".
+ */
+export const WATCH_WALLET_GLOBAL = "__SPLASH_WATCH_WALLET__";
+const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const noSubscribe = () => () => {};
+
+function readWatchWallet(): string | null {
+  if (publicConfig.privyAppId || publicConfig.cluster !== "devnet") return null;
+  const v = (window as unknown as Record<string, unknown>)[WATCH_WALLET_GLOBAL];
+  return typeof v === "string" && BASE58_ADDRESS.test(v) ? v : null;
+}
+
+const WATCH_ONLY_ERROR = "This is a watch-only test wallet. It can't sign, so no money moved.";
+
+function watchOnlyWallet(address: string): SplashWallet {
+  return {
+    configured: true,
+    ready: true,
+    authenticated: true,
+    address,
+    userId: `watch:${address}`,
+    signInMethods: [],
+    login: () => {},
+    logout: async () => {},
+    signAndSend: async () => {
+      throw new Error(WATCH_ONLY_ERROR);
+    },
+    signMessage: async () => {
+      throw new Error(WATCH_ONLY_ERROR);
+    },
+    exportKey: async () => {},
+  };
+}
+
+function NoPrivy({ children }: { children: React.ReactNode }) {
+  // Server render and hydration see no wallet; the client then reads the global.
+  const watch = useSyncExternalStore(noSubscribe, readWatchWallet, () => null);
+  const value = useMemo(() => (watch ? watchOnlyWallet(watch) : notConfigured), [watch]);
+  return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
+}
 
 export function useSplashWallet(): SplashWallet {
   return useContext(WalletContext);
@@ -129,9 +175,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  if (!publicConfig.privyAppId) {
-    return <WalletContext.Provider value={notConfigured}>{children}</WalletContext.Provider>;
-  }
+  if (!publicConfig.privyAppId) return <NoPrivy>{children}</NoPrivy>;
 
   return (
     <PrivyProvider

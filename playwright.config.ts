@@ -1,28 +1,69 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+import { E2E_SHOP_WALLET } from "./tests/e2e/fixtures/addresses";
+
+// End-to-end tests at 390×844 (spec: mobile first), once in each theme.
+//
+// The server is built and started with a fixed, hermetic environment: devnet,
+// no Privy (so the watch-only test wallet can stand in), a throwaway embedded
+// database, and a public address as the demo shop's settlement wallet. No
+// keys are involved anywhere. Prices, balances and quotes that would come
+// from CoinGecko or Solana are faked in the browser per test (fixtures/api.ts).
+//
+// Locally the tests drive your installed Chrome (E2E_CHANNEL=msedge for Edge);
+// CI installs Playwright's own Chromium.
 
 const port = Number(process.env.E2E_PORT ?? 3100);
+const channel = process.env.CI ? undefined : (process.env.E2E_CHANNEL ?? "chrome");
+
+const phone = {
+  browserName: "chromium" as const,
+  channel,
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
+  locale: "en-MY",
+  timezoneId: "Asia/Kuala_Lumpur",
+};
+
+const serverEnv: Record<string, string> = {
+  NEXT_PUBLIC_SOLANA_CLUSTER: "devnet",
+  NEXT_PUBLIC_JUDGE_MODE: "true",
+  NEXT_PUBLIC_APP_URL: `http://localhost:${port}`,
+  // Empty on purpose: process env wins over .env.local, so a developer's
+  // Privy app id can't leak into the test build.
+  NEXT_PUBLIC_PRIVY_APP_ID: "",
+  NEXT_PUBLIC_PRIVY_CLIENT_ID: "",
+  NEXT_PUBLIC_HATA_SIGNUP_URL: "",
+  DATABASE_URL: "",
+  PGLITE_DIR: ".data/pglite-e2e",
+  DEMO_SHOP_WALLET: E2E_SHOP_WALLET,
+};
 
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 60_000,
+  testMatch: "**/*.spec.ts",
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? "github" : "list",
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${port}`,
-    viewport: { width: 390, height: 844 },
-    deviceScaleFactor: 2,
-    hasTouch: true,
-    isMobile: true,
     trace: "retain-on-failure",
+    screenshot: "only-on-failure",
   },
   projects: [
-    { name: "light", use: { ...devices["iPhone 14"], viewport: { width: 390, height: 844 }, colorScheme: "light" } },
-    { name: "dark", use: { ...devices["iPhone 14"], viewport: { width: 390, height: 844 }, colorScheme: "dark" } },
+    { name: "light", use: { ...phone, colorScheme: "light" } },
+    { name: "dark", use: { ...phone, colorScheme: "dark" } },
   ],
   webServer: {
-    command: `pnpm next start -p ${port}`,
+    // A production build, like the deploy. Set E2E_SKIP_BUILD=1 to reuse the last one.
+    // The test database is wiped first, so every run starts from the seeded demo shop.
+    command: `node scripts/e2e-reset-db.mjs && ${process.env.E2E_SKIP_BUILD ? "" : "pnpm next build && "}pnpm next start -p ${port}`,
     port,
+    env: serverEnv,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 300_000,
   },
 });

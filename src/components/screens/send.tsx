@@ -360,7 +360,7 @@ export function SendScreen() {
                 role="radio"
                 aria-checked={t.symbol === symbol}
                 onClick={() => setPicked(t.symbol)}
-                className={cn("min-h-9 rounded-full px-3 text-[13px] font-semibold", t.symbol === symbol ? "btn-primary" : "btn-secondary")}
+                className={cn("min-h-11 rounded-full px-4 text-[13px] font-semibold", t.symbol === symbol ? "btn-primary" : "btn-secondary")}
               >
                 {t.symbol}
               </button>

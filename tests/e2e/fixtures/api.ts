@@ -1,0 +1,80 @@
+import { test as base, expect, type Page, type Route } from "@playwright/test";
+import { AISYAH_WALLET, DEVNET_USDC, E2E_WALLET } from "./addresses";
+
+// Browser-side fakes for the API routes whose answers come from outside
+// (CoinGecko, Solana RPC, Jupiter). Each test starts from these defaults and
+// overrides what it needs. Routes that only read the local test database
+// (menus, the café feed, handle rules) are left real unless a test says so.
+
+/** 4.19 MYR per USD, fixed point 1e8. */
+export const MYR_PER_USDC = "419000000";
+export const NOW = () => new Date().toISOString();
+
+export type Json = Record<string, unknown> | unknown[];
+type Handler = Json | ((route: Route) => Promise<void> | void);
+
+export const defaults = {
+  "/api/prices": { myrPerUsdc: MYR_PER_USDC, myrPerUsdt: "418500000", asOf: NOW(), stale: false, images: {} },
+  "/api/balances": {
+    owner: E2E_WALLET,
+    // 25 devnet USDC = RM 104.75 at 4.19.
+    tokens: [{ symbol: "USDC", mint: DEVNET_USDC, decimals: 6, name: "US dollar stablecoin (devnet)", base: "25000000", sen: "10475" }],
+    totalSen: "10475",
+    myrPerUsdc: MYR_PER_USDC,
+    priceAsOf: NOW(),
+    priceStale: false,
+  },
+  "/api/activity": { items: [] },
+  "/api/me": { handle: "sky" },
+  "/api/contacts": { items: [{ handle: "aisyah", address: AISYAH_WALLET }] },
+  "/api/earn": {
+    available: false,
+    reason: "Earn uses Jupiter Lend on mainnet, so it's off in judge mode.",
+    vault: { jlMint: "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D", rateBps: 325, supplyBps: 300, rewardsBps: 25, totalAssetsBase: "1", withdrawableBase: null },
+    avg30dBps: 447,
+    position: null,
+    earnedBase: null,
+  },
+} satisfies Record<string, Json>;
+
+export type FakeRoutes = Partial<Record<keyof typeof defaults | (string & {}), Handler>>;
+
+export const json = (route: Route, body: unknown, status = 200) =>
+  route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+
+/**
+ * Fake API routes by path. A path ending in "/*" matches anything under it.
+ * Routes registered later win, so a test's own fakes beat the defaults.
+ */
+export async function fakeApi(page: Page, routes: FakeRoutes) {
+  for (const [path, handler] of Object.entries(routes)) {
+    if (handler === undefined) continue;
+    const prefix = path.endsWith("/*") ? path.slice(0, -1) : null;
+    await page.route(
+      (url) => (prefix ? url.pathname.startsWith(prefix) : url.pathname === path),
+      async (route) => (typeof handler === "function" ? handler(route) : json(route, handler)),
+    );
+  }
+}
+
+/** "Sign in" as the watch-only test wallet: an address that can't sign. */
+export async function signIn(page: Page, address = E2E_WALLET) {
+  await page.addInitScript((a) => {
+    (window as unknown as Record<string, unknown>).__SPLASH_WATCH_WALLET__ = a;
+  }, address);
+}
+
+export const test = base.extend<{ api: void }>({
+  api: [
+    async ({ page }, use) => {
+      // Never reach real price or chain data from the browser, and never load
+      // remote coin images: every network answer in a test is a fixture.
+      await page.route(/coingecko\.com|solana\.com|helius|jup\.ag/, (r) => r.abort());
+      await fakeApi(page, defaults);
+      await use();
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };

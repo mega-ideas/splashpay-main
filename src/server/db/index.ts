@@ -26,7 +26,8 @@ async function connect(): Promise<DB> {
   const { migrate } = await import("drizzle-orm/pglite/migrator");
   // Vercel's filesystem is read-only except /tmp (data there is per-instance:
   // set DATABASE_URL for anything beyond a quick judge-mode look).
-  const dir = process.env.VERCEL ? "/tmp/splash-pglite" : path.join(process.cwd(), ".data", "pglite");
+  // PGLITE_DIR lets end-to-end tests use their own throwaway database.
+  const dir = process.env.PGLITE_DIR || (process.env.VERCEL ? "/tmp/splash-pglite" : path.join(process.cwd(), ".data", "pglite"));
   mkdirSync(dir, { recursive: true });
   const client = new PGlite(dir);
   const db = drizzle(client, { schema });

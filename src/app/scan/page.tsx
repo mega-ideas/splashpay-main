@@ -10,12 +10,14 @@ import { useSyncExternalStore } from "react";
 // Scan is dark in both themes (spec 3). Uses the browser's BarcodeDetector
 // where it exists; otherwise the camera still shows and a paste box works.
 
+const AIM = "Point at a Splash table QR";
+
 type Detector = { detect: (src: CanvasImageSource) => Promise<Array<{ rawValue: string }>> };
 
 export default function ScanPage() {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
-  const [message, setMessage] = useState("Point at a Splash table QR");
+  const [message, setMessage] = useState(AIM);
   const supported = useSyncExternalStore(
     () => () => {},
     () => "BarcodeDetector" in window,
@@ -61,7 +63,8 @@ export default function ScanPage() {
         };
         void loop();
       } catch {
-        setMessage("Camera is off. Allow camera access, or paste the link below.");
+        // Don't overwrite the answer to a link pasted while the camera was starting.
+        setMessage((m) => (m === AIM ? "Camera is off. Allow camera access, or paste the link below." : m));
       }
     })();
 

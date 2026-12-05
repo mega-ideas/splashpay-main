@@ -71,20 +71,26 @@ export default function AppearancePage() {
           <p className="text-[16px] font-semibold">Lighter glass</p>
           <p className="text-[13px] text-sub">Less blur, for smoother scrolling on older phones.</p>
         </div>
+        {/* 44 px tall hit area around the 32 px track. */}
         <button
           role="switch"
           aria-checked={lowBlur}
           aria-label="Lighter glass"
           onClick={() => setLowBlur(!lowBlur)}
-          className={cn("relative h-8 w-14 rounded-full transition-colors", lowBlur ? "btn-primary" : "")}
-          style={lowBlur ? undefined : { background: "var(--chip-neutral-bg)", border: "1px solid var(--line)" }}
+          className="grid h-11 w-16 shrink-0 place-items-center rounded-full"
         >
-          <motion.span
-            className="absolute top-1 h-6 w-6 rounded-full"
-            style={{ background: "var(--solid)", boxShadow: "0 2px 6px rgba(0,0,0,.2)" }}
-            animate={{ left: lowBlur ? 28 : 4 }}
-            transition={SHEET_SPRING}
-          />
+          <span
+            className={cn("relative block h-8 w-14 rounded-full transition-colors", lowBlur ? "btn-primary" : "")}
+            style={lowBlur ? undefined : { background: "var(--chip-neutral-bg)", border: "1px solid var(--line)" }}
+            aria-hidden="true"
+          >
+            <motion.span
+              className="absolute top-1 h-6 w-6 rounded-full"
+              style={{ background: "var(--solid)", boxShadow: "0 2px 6px rgba(0,0,0,.2)" }}
+              animate={{ left: lowBlur ? 28 : 4 }}
+              transition={SHEET_SPRING}
+            />
+          </span>
         </button>
       </GlassCard>
     </SubPage>
