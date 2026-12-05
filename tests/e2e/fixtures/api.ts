@@ -43,15 +43,33 @@ export const defaults = {
     image: null,
     rank: 7,
     vs: "myr",
-    range: "7D",
     price: 275.41,
     change24h: -0.4,
     marketCap: 163950000000,
     volume24h: 30000000000,
     fdv: 176600000000,
     watchOnly: false,
+    stock: false,
+    jupiter: null,
     perps: true,
-    chart: { points: [[1, 294.6], [2, 307.5], [3, 273.9]], change: -10.4 },
+    profile: null,
+    shariah: { enabled: false, status: "coming-soon" },
+    asOf: NOW(),
+    stale: false,
+    source: "CoinGecko",
+  },
+  // Registered after "/api/market/*", so it wins for the candles path.
+  "/api/market/*/candles": {
+    id: "solana",
+    vs: "myr",
+    range: "7D",
+    intervalMs: 3600000,
+    candles: [
+      { t: Date.UTC(2026, 11, 4, 0), o: 294.6, h: 300.1, l: 290.2, c: 298.4, v: 30000000000 },
+      { t: Date.UTC(2026, 11, 4, 1), o: 298.4, h: 307.5, l: 296.0, c: 305.2, v: 31000000000 },
+      { t: Date.UTC(2026, 11, 4, 2), o: 305.2, h: 306.0, l: 270.1, c: 273.9, v: 32000000000 },
+    ],
+    change: -10.4,
     asOf: NOW(),
     stale: false,
     source: "CoinGecko",
@@ -92,15 +110,29 @@ export const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
 /**
- * Fake API routes by path. A path ending in "/*" matches anything under it.
- * Routes registered later win, so a test's own fakes beat the defaults.
+ * Whether a URL path matches a fake's path. A path ending in "/*" matches
+ * anything under it; a "*" segment elsewhere matches exactly one segment,
+ * so "/api/market/" + "*" + "/candles" matches "/api/market/solana/candles".
+ */
+export function matchesPath(pattern: string, pathname: string): boolean {
+  if (pattern.endsWith("/*")) {
+    const head = pattern.slice(0, -1);
+    if (!head.includes("*")) return pathname.startsWith(head);
+  }
+  if (!pattern.includes("*")) return pathname === pattern;
+  const parts = pattern.split("/").map((seg) => (seg === "*" ? "[^/]+" : seg.replace(/[.+?^${}()|[\]\\]/g, "\\$&")));
+  return new RegExp(`^${parts.join("/")}$`).test(pathname);
+}
+
+/**
+ * Fake API routes by path (see matchesPath). Routes registered later win, so
+ * a test's own fakes beat the defaults.
  */
 export async function fakeApi(page: Page, routes: FakeRoutes) {
   for (const [path, handler] of Object.entries(routes)) {
     if (handler === undefined) continue;
-    const prefix = path.endsWith("/*") ? path.slice(0, -1) : null;
     await page.route(
-      (url) => (prefix ? url.pathname.startsWith(prefix) : url.pathname === path),
+      (url) => matchesPath(path, url.pathname),
       async (route) => (typeof handler === "function" ? handler(route) : json(route, handler)),
     );
   }

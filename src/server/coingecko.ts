@@ -5,9 +5,17 @@ import { RATE_SCALE, deviationBps, priceToFixed } from "@/lib/money";
 // CoinGecko is the price source for every RM figure in the app (spec 6).
 // Server-side cache of 45 s and a last-good fallback with its timestamp, so a
 // rate-limit or outage never blanks a screen and never invents a price.
+//
+// Without COINGECKO_API_KEY this calls the keyless public API, which rate-limits
+// hard (HTTP 429). After a 429 every path backs off for a while instead of
+// asking again: callers get the last good value (marked stale) or a clear
+// "unavailable", and CoinGecko gets room to breathe. No retries.
 
 const CACHE_MS = 45_000;
 const TIMEOUT_MS = 6_000;
+/** Back-off after a 429 when CoinGecko sends no usable Retry-After. */
+const COOL_DEFAULT_MS = 30_000;
+const COOL_MAX_MS = 60_000;
 
 function base() {
   const env = serverEnv();
@@ -22,6 +30,8 @@ interface Entry<T> {
 }
 const cache = new Map<string, Entry<unknown>>();
 const inflight = new Map<string, Promise<unknown>>();
+/** No calls to CoinGecko before this time (ms), after a 429. */
+let coolUntil = 0;
 
 export interface Fetched<T> {
   value: T;
@@ -33,15 +43,34 @@ export interface Fetched<T> {
 
 export class PriceUnavailableError extends Error {}
 
+/** How long to back off after a 429, from Retry-After (seconds) if it's sane. */
+export function coolDownMs(retryAfter: string | null): number {
+  const s = retryAfter !== null && /^\d{1,4}$/.test(retryAfter.trim()) ? Number(retryAfter.trim()) * 1000 : NaN;
+  if (!Number.isFinite(s) || s <= 0) return COOL_DEFAULT_MS;
+  return Math.min(Math.max(s, 5_000), COOL_MAX_MS);
+}
+
+export interface CgFetchOptions {
+  /** How long a good answer counts as fresh. Default 45 s. */
+  ttlMs?: number;
+}
+
 /**
  * GET a CoinGecko API path (from "/", e.g. "/coins/markets?..."), with the
- * shared 45 s cache, in-flight de-duplication and last-good fallback. Other
- * server modules (Market, peg checks) build on this instead of calling
- * CoinGecko themselves, so the key header and limits live in one place.
+ * shared cache (45 s unless `ttlMs` says otherwise), in-flight de-duplication,
+ * a back-off after 429s and the last-good fallback. Other server modules
+ * (Market, peg checks) build on this instead of calling CoinGecko themselves,
+ * so the key header and limits live in one place.
  */
-export async function cgFetch<T>(path: string): Promise<Fetched<T>> {
+export async function cgFetch<T>(path: string, opts: CgFetchOptions = {}): Promise<Fetched<T>> {
+  const ttl = opts.ttlMs ?? CACHE_MS;
   const hit = cache.get(path) as Entry<T> | undefined;
-  if (hit && Date.now() - hit.at < CACHE_MS) return { value: hit.value, asOf: new Date(hit.at), stale: false };
+  if (hit && Date.now() - hit.at < ttl) return { value: hit.value, asOf: new Date(hit.at), stale: false };
+
+  if (Date.now() < coolUntil) {
+    if (hit) return { value: hit.value, asOf: new Date(hit.at), stale: true };
+    throw new PriceUnavailableError("CoinGecko rate limit");
+  }
 
   let p = inflight.get(path) as Promise<T> | undefined;
   if (!p) {
@@ -53,6 +82,7 @@ export async function cgFetch<T>(path: string): Promise<Fetched<T>> {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         cache: "no-store",
       });
+      if (res.status === 429) coolUntil = Date.now() + coolDownMs(res.headers.get("retry-after"));
       if (!res.ok) throw new Error(`CoinGecko ${res.status}`);
       return (await res.json()) as T;
     })();
@@ -68,6 +98,17 @@ export async function cgFetch<T>(path: string): Promise<Fetched<T>> {
   } finally {
     inflight.delete(path);
   }
+}
+
+/**
+ * The last good answer for a path, without calling CoinGecko. `fresh` says
+ * whether it's younger than `ttlMs`. Market uses this to reuse a list row for
+ * a coin page instead of asking again.
+ */
+export function cgPeek<T>(path: string, ttlMs = CACHE_MS): { value: T; asOf: Date; fresh: boolean } | null {
+  const hit = cache.get(path) as Entry<T> | undefined;
+  if (!hit) return null;
+  return { value: hit.value, asOf: new Date(hit.at), fresh: Date.now() - hit.at < ttlMs };
 }
 
 export const COINGECKO_IDS = { USDC: "usd-coin", USDT: "tether" } as const;
@@ -86,10 +127,15 @@ export interface FxSnapshot {
 
 type SimplePrice = Record<string, { usd?: number; myr?: number; last_updated_at?: number }>;
 
+/**
+ * USDC and USDT in US$ and RM, with 24h changes. One cached call shared by
+ * getFx (checkout, balances) and Market, which reads CoinGecko's US$/RM rate
+ * from it to show US$ without asking for every list twice.
+ */
+export const FX_PATH = `/simple/price?ids=${COINGECKO_IDS.USDC},${COINGECKO_IDS.USDT}&vs_currencies=usd,myr&include_last_updated_at=true&include_24hr_change=true&precision=full`;
+
 export async function getFx(): Promise<FxSnapshot> {
-  const r = await cgFetch<SimplePrice>(
-    `/simple/price?ids=${COINGECKO_IDS.USDC},${COINGECKO_IDS.USDT}&vs_currencies=usd,myr&include_last_updated_at=true`,
-  );
+  const r = await cgFetch<SimplePrice>(FX_PATH);
   const usdc = r.value[COINGECKO_IDS.USDC];
   const usdt = r.value[COINGECKO_IDS.USDT];
   if (!usdc?.myr || !usdc.usd || !usdt?.myr || !usdt.usd) throw new PriceUnavailableError("CoinGecko returned no MYR price");
@@ -197,4 +243,5 @@ export async function getMarkets(ids: string[], vs = "myr"): Promise<Fetched<Mar
 export function __resetCoinGeckoCache() {
   cache.clear();
   inflight.clear();
+  coolUntil = 0;
 }

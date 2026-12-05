@@ -21,6 +21,14 @@ const schema = z.object({
   ZEKE_ENABLED: z.string().optional(),
   VOICE_ENABLED: z.string().optional(),
   ZEKE_ALLOWANCE_ENABLED: z.string().optional(),
+  // Market's Shariah screening card. Off ("Coming soon") until a recognised
+  // Shariah adviser's screening is connected; Splash never rates coins itself.
+  SHARIAH_SCREENING_ENABLED: z.string().optional(),
+  // Admin area. Public Solana addresses (comma-separated) allowed to approve
+  // shops; empty means nobody. Addresses aren't secrets, but keep real ones
+  // out of git. ADMIN_HOST serves /admin (default admin.splashz.xyz).
+  ADMIN_WALLETS: z.string().optional(),
+  ADMIN_HOST: z.string().optional(),
 });
 
 let cached: z.infer<typeof schema> | null = null;

@@ -7,12 +7,14 @@ import { Chip } from "@/components/shops/shop-bits";
 
 export const metadata: Metadata = { title: "Verify your business" };
 
-// Design only: no documents or ID are uploaded or collected here.
+// Splash collects no ID: no documents, MyKad, passport or selfie are taken
+// here. The only check that runs today is a Splash admin's review (the
+// optional SSM number is on the details step). The rest is coming soon.
 
-const CHECKS: Array<{ tone: OrbTone; Icon: typeof FileText; title: string; body: string }> = [
-  { tone: "blue", Icon: FileText, title: "Business documents", body: "Your SSM certificate" },
-  { tone: "violet", Icon: IdentificationCard, title: "Owner identity", body: "Checked by a licensed verification partner" },
-  { tone: "green", Icon: SealCheck, title: "Splash review", body: "Usually within 1 working day" },
+const CHECKS: Array<{ tone: OrbTone; Icon: typeof FileText; title: string; body: string; ready: boolean }> = [
+  { tone: "green", Icon: SealCheck, title: "Splash review", body: "A Splash admin checks your shop, usually within 1 working day", ready: true },
+  { tone: "blue", Icon: FileText, title: "Business documents", body: "Your SSM certificate", ready: false },
+  { tone: "violet", Icon: IdentificationCard, title: "Owner identity", body: "Checked by a licensed verification partner", ready: false },
 ];
 
 export default function ShopVerifyPage() {
@@ -24,7 +26,7 @@ export default function ShopVerifyPage() {
       </GlassCard>
 
       <ul data-rise aria-label="Checks" className="glass flex flex-col divide-y divide-line">
-        {CHECKS.map(({ tone, Icon, title, body }) => (
+        {CHECKS.map(({ tone, Icon, title, body, ready }) => (
           <li key={title} className="flex items-center gap-3 px-4 py-3">
             <Orb tone={tone} size="md">
               <Icon size={20} weight="fill" />
@@ -33,13 +35,13 @@ export default function ShopVerifyPage() {
               <span className="block text-[15px] font-semibold">{title}</span>
               <span className="block text-[13px] text-sub">{body}</span>
             </span>
-            <Chip tone="gold">Coming soon</Chip>
+            {ready ? <Chip tone="teal">In place</Chip> : <Chip tone="gold">Coming soon</Chip>}
           </li>
         ))}
       </ul>
 
       <p data-rise className="px-1 text-[14px] text-sub">
-        Nothing is uploaded on this screen. Once it opens, you can build your menu while we review.
+        Nothing is uploaded on this screen, and Splash doesn&apos;t ask for any personal ID.
       </p>
     </SetupFrame>
   );

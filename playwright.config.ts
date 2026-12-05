@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { E2E_SHOP_WALLET } from "./tests/e2e/fixtures/addresses";
+import { e2eAdmin } from "./tests/e2e/fixtures/admin";
 
 // End-to-end tests at 390×844 (spec: mobile first), once in each theme.
 //
@@ -42,8 +43,16 @@ const serverEnv: Record<string, string> = {
   // .env.local holds, and no test can reach OpenAI or Anthropic.
   OPENAI_API_KEY: "",
   ANTHROPIC_API_KEY: "",
+  // Keyless CoinGecko whatever .env.local holds: tests fake prices in the
+  // browser and must never spend the real API plan.
+  COINGECKO_API_KEY: "",
+  COINGECKO_API_PLAN: "demo",
   // Empty so the webhook answers "not set up" whatever .env.local holds.
   HELIUS_WEBHOOK_SECRET: "",
+  // A throwaway admin made for this run (fixtures/admin.ts): public address
+  // here, secret only in memory. ADMIN_HOST empty = the default host.
+  ADMIN_WALLETS: e2eAdmin().address,
+  ADMIN_HOST: "",
 };
 
 export default defineConfig({

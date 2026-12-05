@@ -37,7 +37,7 @@ export default function ShopStartPage() {
       </ul>
 
       <GlassCard className="p-5">
-        <h2 className="text-[16px] font-bold">About 10 minutes, once it opens</h2>
+        <h2 className="text-[16px] font-bold">About 10 minutes</h2>
         <ol className="mt-2 flex flex-col gap-1.5 text-[15px]">
           {SETUP_STEPS.filter((s) => s.step).map((s) => (
             <li key={s.slug} className="flex items-center gap-2">

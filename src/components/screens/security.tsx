@@ -63,7 +63,7 @@ function PrivySignIns() {
               </Orb>
               <span className="flex-1">
                 <span className="block text-[16px] font-semibold">Add a backup sign-in</span>
-                <span className="block text-[13px] text-sub">Apple, email or another passkey</span>
+                <span className="block text-[13px] text-sub">{publicConfig.privyApple ? "Apple, email or another passkey" : "Google, email or another passkey"}</span>
               </span>
               <CaretRight size={16} className="text-sub" aria-hidden="true" />
             </button>

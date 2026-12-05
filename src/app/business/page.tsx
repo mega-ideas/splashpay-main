@@ -5,12 +5,13 @@ import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { SetupBanner } from "@/components/business/setup-frame";
+import { MyShopChip } from "@/components/business/application-status";
 import { Chip } from "@/components/shops/shop-bits";
 
 export const metadata: Metadata = { title: "Splash for business" };
 
-// Static link-outs only (spec: Splash for business is P2). Nothing on this
-// screen collects or sends data; "Email link" opens the person's own mail app.
+// Shop set-up is real (owners apply, a Splash admin approves). B2B and
+// Treasury are link-outs only; "Email link" opens the person's own mail app.
 
 const B2B_URL = "https://splashz.xyz";
 const mailto = (subject: string, url: string) =>
@@ -30,7 +31,7 @@ export default function BusinessPage() {
   return (
     <SubPage title="Splash for business">
       <p data-rise className="px-1 text-[15px] text-sub">
-        Run a shop? See how setting up works. B2B and Treasury open on desktop. Verified businesses only.
+        Run a shop? Set it up here and a Splash admin approves it. B2B and Treasury open on desktop. Verified businesses only.
       </p>
 
       <GlassCard className="flex flex-col gap-3 p-5">
@@ -45,7 +46,13 @@ export default function BusinessPage() {
         </div>
         <Bullets items={["Your menu on a table QR", "Get paid in MYRC or USDC, in seconds", "Money goes straight to your own wallet"]} />
         <SetupBanner />
-        <PillLink href="/business/shop/start">See how set-up works</PillLink>
+        <MyShopChip />
+        <div className="flex flex-wrap gap-2">
+          <PillLink href="/business/shop/start">Set up your shop</PillLink>
+          <PillLink href="/business/shop/ready" variant="secondary">
+            Check my application
+          </PillLink>
+        </div>
       </GlassCard>
 
       <GlassCard className="flex flex-col gap-3 p-5">
@@ -58,7 +65,7 @@ export default function BusinessPage() {
             <p className="text-[13px] text-sub">splashz.xyz · on desktop</p>
           </div>
         </div>
-        <Bullets items={["Cross-border business payments in stablecoins", "Malaysia to the Philippines first", "Invoices, approvals and payouts for teams"]} />
+        <Bullets items={["Cross-border business payments in stablecoins", "Global, with Southeast Asia first", "Invoices, approvals and payouts for teams"]} />
         <div className="flex flex-wrap gap-2">
           <PillLink href={mailto("Splash B2B", B2B_URL)} variant="secondary">
             <Envelope size={18} />

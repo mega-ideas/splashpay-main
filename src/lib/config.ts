@@ -14,6 +14,8 @@ export const publicConfig = {
   appUrl: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   privyAppId: process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "",
   privyClientId: process.env.NEXT_PUBLIC_PRIVY_CLIENT_ID ?? "",
+  /** Apple sign-in needs your own Apple OAuth credentials in Privy; off until they are added. */
+  privyApple: process.env.NEXT_PUBLIC_PRIVY_APPLE_ENABLED === "true",
   programId: process.env.NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID ?? "",
 } as const;
 

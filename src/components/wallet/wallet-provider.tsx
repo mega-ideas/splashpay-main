@@ -182,7 +182,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       appId={publicConfig.privyAppId}
       clientId={publicConfig.privyClientId || undefined}
       config={{
-        loginMethods: ["google", "apple", "email", "passkey"],
+        loginMethods: publicConfig.privyApple ? ["google", "apple", "email", "passkey"] : ["google", "email", "passkey"],
         appearance: { walletChainType: "solana-only", theme: "light", accentColor: "#0d6370" },
         embeddedWallets: { solana: { createOnLogin: "users-without-wallets" } },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

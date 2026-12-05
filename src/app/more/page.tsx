@@ -24,7 +24,7 @@ import {
   ArrowCircleUp,
 } from "@phosphor-icons/react/dist/ssr";
 import { SubPage } from "@/components/shell/sub-page";
-import { GlassCard } from "@/components/glass/glass-card";
+import { StaggerTiles } from "@/components/motion/stagger-tiles";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 
 export const metadata = { title: "More" };
@@ -106,11 +106,11 @@ function Tile({ item }: { item: Item }) {
   );
   const cls = "flex min-h-[92px] flex-col items-center gap-1.5 rounded-2xl px-1 pt-1.5 text-center";
   return item.href ? (
-    <Link href={item.href} className={`press ${cls}`} aria-label={item.soon ? `${item.label}, coming soon` : item.label}>
+    <Link data-tile href={item.href} className={`press ${cls}`} aria-label={item.soon ? `${item.label}, coming soon` : item.label}>
       {body}
     </Link>
   ) : (
-    <div className={`${cls} opacity-70`} aria-label={`${item.label}, coming soon`} role="group">
+    <div data-tile className={`${cls} opacity-70`} aria-label={`${item.label}, coming soon`} role="group">
       {body}
     </div>
   );
@@ -119,16 +119,17 @@ function Tile({ item }: { item: Item }) {
 export default function Page() {
   return (
     <SubPage title="More" back="/">
-      {SECTIONS.map((s) => (
+      {/* Sections rise in turn (SubPage); each section's tiles then settle in, 30 ms apart. */}
+      {SECTIONS.map((s, index) => (
         <section key={s.title} data-rise aria-labelledby={`more-${s.title}`}>
           <h2 id={`more-${s.title}`} className="mb-2 px-1 text-[17px] font-bold tracking-tight">
             {s.title}
           </h2>
-          <GlassCard rise={false} className="grid grid-cols-4 gap-y-2 px-2 py-3">
+          <StaggerTiles section={index} className="grid grid-cols-4 gap-y-2 px-2 py-3">
             {s.items.map((item) => (
               <Tile key={item.label} item={item} />
             ))}
-          </GlassCard>
+          </StaggerTiles>
         </section>
       ))}
       <p data-rise className="px-1 text-center text-[13px] text-sub">

@@ -109,7 +109,8 @@ export function tableLink(appUrl: string, slug: string, table: string | number):
 }
 
 // ------------------------------------------------------------ owner set-up
-// Design only (spec 5.7c): the screens show the flow, collect nothing.
+// Owners apply on these screens; a Splash admin approves at /admin. Nothing
+// about the owner's identity is collected (KYC is design only).
 
 export const SETUP_STEPS = [
   { slug: "start", title: "Set up your shop", step: null },
@@ -117,7 +118,7 @@ export const SETUP_STEPS = [
   { slug: "verify", title: "Verify your business", step: 2 },
   { slug: "menu-photo", title: "Menu from a photo", step: 3 },
   { slug: "tables", title: "Table QR codes", step: 4 },
-  { slug: "ready", title: "Your shop is ready", step: null },
+  { slug: "ready", title: "Your shop", step: null },
 ] as const;
 
 export type SetupSlug = (typeof SETUP_STEPS)[number]["slug"];

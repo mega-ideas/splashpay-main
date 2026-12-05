@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { tokensFor } from "@/lib/solana/tokens";
 
 // Market (spec P1, section 6). Pure helpers shared by the server and the
 // screens: segments, input schemas, display formatting and chart maths.
@@ -30,25 +31,59 @@ export const SEGMENT_INFO: Record<Segment, SegmentInfo> = {
   stable: { label: "Stablecoins", category: "stablecoins" },
 };
 
-export const VS = ["myr", "usd"] as const;
+export const VS = ["myr", "usd", "idr"] as const;
 export type Vs = (typeof VS)[number];
 
-export const RANGES = ["24H", "7D", "1M", "1Y"] as const;
+/** Toggle labels: ringgit, US dollar, rupiah. */
+export const VS_LABEL: Record<Vs, string> = { myr: "RM", usd: "US$", idr: "Rp" };
+
+/** The `?vs=` to carry a non-default unit into a link ("" for RM, the default). */
+export function vsQuery(vs: Vs): string {
+  return vs === "myr" ? "" : `?vs=${vs}`;
+}
+
+export interface Zone {
+  tz: "Asia/Kuala_Lumpur" | "Asia/Jakarta";
+  abbr: "MYT" | "WIB";
+  /** Offset from UTC in seconds. Neither zone has daylight saving (checked in tests against Intl). */
+  offsetSec: number;
+}
+
+/** Times on charts: Malaysian time, or Western Indonesian time when rupiah is picked. */
+export function zoneFor(vs: Vs): Zone {
+  return vs === "idr" ? { tz: "Asia/Jakarta", abbr: "WIB", offsetSec: 7 * 3600 } : { tz: "Asia/Kuala_Lumpur", abbr: "MYT", offsetSec: 8 * 3600 };
+}
+
+export const RANGES = ["1D", "7D", "1M", "3M", "1Y", "MAX"] as const;
 export type Range = (typeof RANGES)[number];
 
-/** Days for `/coins/{id}/market_chart`, and the words for each range. */
-export const RANGE_INFO: Record<Range, { days: number; words: string }> = {
-  "24H": { days: 1, words: "past 24 hours" },
-  "7D": { days: 7, words: "past 7 days" },
-  "1M": { days: 30, words: "past month" },
-  "1Y": { days: 365, words: "past year" },
+/** Button label, days of history, and the words for each range. */
+export const RANGE_INFO: Record<Range, { label: string; days: number | "max"; words: string }> = {
+  "1D": { label: "1D", days: 1, words: "past 24 hours" },
+  "7D": { label: "7D", days: 7, words: "past 7 days" },
+  "1M": { label: "1M", days: 30, words: "past month" },
+  "3M": { label: "3M", days: 90, words: "past 3 months" },
+  "1Y": { label: "1Y", days: 365, words: "past year" },
+  MAX: { label: "Max", days: "max", words: "all time" },
 };
+
+/** A coin page link that keeps a non-default unit and range: "/market/solana?vs=idr&range=1M". */
+export function coinHref(id: string, vs: Vs, range: Range = "7D"): string {
+  const q = new URLSearchParams();
+  if (vs !== "myr") q.set("vs", vs);
+  if (range !== "7D") q.set("range", range);
+  const s = q.toString();
+  return `/market/${encodeURIComponent(id)}${s ? `?${s}` : ""}`;
+}
+
+/** Old range names still accepted in links and API calls. */
+const LEGACY_RANGES: Readonly<Record<string, Range>> = { "24H": "1D", max: "MAX", Max: "MAX" };
 
 /* ----------------------------------------------------------------- schemas */
 
 export const segmentSchema = z.enum(SEGMENTS);
 export const vsSchema = z.enum(VS);
-export const rangeSchema = z.enum(RANGES);
+export const rangeSchema = z.preprocess((v) => (typeof v === "string" && Object.hasOwn(LEGACY_RANGES, v) ? LEGACY_RANGES[v] : v), z.enum(RANGES));
 /**
  * CoinGecko coin ids: lowercase letters, digits, "-" and "_" (every id in
  * /coins/list matched this on 5 Dec 2026). No "/", "?", "&" or ".", so an id
@@ -67,6 +102,9 @@ export const coinQuerySchema = z.object({
   range: rangeSchema.default("7D"),
 });
 
+/** Candles for a coin: same inputs as the coin page. */
+export const candleQuerySchema = coinQuerySchema;
+
 /** Read a query value that may be missing or repeated. */
 export function param(v: string | string[] | null | undefined): string | undefined {
   if (Array.isArray(v)) return v[0];
@@ -83,18 +121,31 @@ export function parseVs(v: string | string[] | null | undefined): Vs {
   return r.success ? r.data : "myr";
 }
 
-/** CoinGecko `/coins/markets` path for a segment. */
+export function parseRange(v: string | string[] | null | undefined): Range {
+  const r = rangeSchema.safeParse(param(v));
+  return r.success ? r.data : "7D";
+}
+
+/**
+ * CoinGecko `/coins/markets` path for a segment. `precision=full`: without it
+ * CoinGecko rounds RM prices (USDT came back as RM 4.18), which would blur the
+ * US$ figures and peg checks worked out from them.
+ */
 export function marketsPath(segment: Segment, vs: Vs, perPage = 20): string {
   const cat = SEGMENT_INFO[segment].category;
   return (
     `/coins/markets?vs_currency=${vs}&order=market_cap_desc&per_page=${perPage}&page=1` +
-    `&sparkline=true&price_change_percentage=24h${cat ? `&category=${cat}` : ""}`
+    `&sparkline=true&price_change_percentage=24h&precision=full${cat ? `&category=${cat}` : ""}`
   );
 }
 
 /* ------------------------------------------------------------ watch / perps */
 
-/** Tokenized stocks are watch-only: they aren't offered to users in Malaysia. */
+/**
+ * Tokenized stocks (xStocks). The SC-registered exchanges don't list them, so
+ * the only buy option is Jupiter, which decides where they're available. With
+ * no verified Solana mint they stay watch-only.
+ */
 export function isWatchOnly(id: string): boolean {
   return id.endsWith("-xstock");
 }
@@ -164,17 +215,156 @@ export const EXCHANGES: readonly Exchange[] = [
 export const EXCHANGES_CHECKED = "5 Dec 2026";
 export const SC_LIST_URL = "https://www.sc.com.my/regulation/guidelines/recognizedmarkets/list-of-registered-digital-asset-exchanges";
 
+/** Hata, the SC-registered exchange people top up from in RM. */
+export const HATA: Exchange = EXCHANGES[0]!;
+
+/** Use the env sign-up link only if it's a plain https URL; else Hata's home page. */
+export function hataUrl(envUrl: string | null | undefined): string {
+  if (envUrl && /^https:\/\/[^\s"'<>]+$/.test(envUrl)) {
+    try {
+      return new URL(envUrl).protocol === "https:" ? envUrl : HATA.url;
+    } catch {
+      return HATA.url;
+    }
+  }
+  return HATA.url;
+}
+
+/* ----------------------------------------------------------------- Jupiter */
+
+/** Cache for a coin's Solana mint from CoinGecko: mints don't change. */
+export const MINT_TTL_MS = 6 * 60 * 60 * 1000;
+/** Market lists and coin rows: a little longer than the app default, for the keyless limit. */
+export const LIST_TTL_MS = 60_000;
+
+/**
+ * jup.ag's swap page reads `?sell=<mint>&buy=<mint>` and loads both tokens by
+ * mint (checked on jup.ag/swap on 5 Dec 2026: the page's server state keys the
+ * route by {"sell","buy"} and resolves the tokens from the mints).
+ */
+export const JUPITER_SWAP_URL = "https://jup.ag/swap";
+/** Wrapped SOL: what you'd sell to buy USDC itself. */
+export const SOL_MINT = "So11111111111111111111111111111111111111112";
+
+const MAINNET_TOKENS = tokensFor("mainnet-beta");
+const USDC_MINT = MAINNET_TOKENS.find((t) => t.symbol === "USDC")!.mint;
+
+/** CoinGecko ids of the tokens Splash itself uses, and their known mainnet mints. */
+export const KNOWN_MINTS: Readonly<Record<string, string>> = {
+  "usd-coin": USDC_MINT,
+  tether: MAINNET_TOKENS.find((t) => t.symbol === "USDT")!.mint,
+  [MYRC_ID]: MAINNET_TOKENS.find((t) => t.symbol === "MYRC")!.mint,
+};
+
+/** A Solana address: base58, 32–44 characters. */
+export function isSolanaAddress(s: unknown): s is string {
+  return typeof s === "string" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
+}
+
+export interface CgCoinPlatforms {
+  id?: string;
+  platforms?: Record<string, string | null> | null;
+  detail_platforms?: Record<string, { contract_address?: string | null } | null> | null;
+}
+
+/**
+ * The Solana mint CoinGecko lists for a coin, or null. Refuses anything it
+ * can't vouch for: a malformed address, `platforms` and `detail_platforms`
+ * disagreeing, a known Splash token (USDC, USDT, MYRC) whose mint isn't the
+ * one Splash uses, or another coin claiming one of those mints.
+ */
+export function solanaMintFrom(id: string, coin: CgCoinPlatforms | null | undefined): string | null {
+  if (!coin || (coin.id !== undefined && coin.id !== id)) return null;
+  const a = coin.platforms?.solana ?? null;
+  const b = coin.detail_platforms?.solana?.contract_address ?? null;
+  const mint = a || b;
+  if (!isSolanaAddress(mint)) return null;
+  if (a && b && a !== b) return null;
+  const known = KNOWN_MINTS[id];
+  if (known !== undefined) return mint === known ? mint : null;
+  if (Object.values(KNOWN_MINTS).includes(mint)) return null;
+  return mint;
+}
+
+/** Buy a token on jup.ag with USDC (or with SOL, when the token is USDC). Null for a bad mint. */
+export function jupiterBuyUrl(mint: string): string | null {
+  if (!isSolanaAddress(mint)) return null;
+  const sell = mint === USDC_MINT ? SOL_MINT : USDC_MINT;
+  return `${JUPITER_SWAP_URL}?sell=${sell}&buy=${mint}`;
+}
+
+/* -------------------------------------------------------------------- FX */
+
+/**
+ * CoinGecko's own US$/RM rate, read from a dollar stablecoin's price in both
+ * (CoinGecko prices every currency from US$ at its exchange rate, so RM ÷ US$
+ * for the same coin is that rate). It's the fiat rate, not "1 USDC = 1 US$":
+ * a de-pegged USDC still converts to its real US$ price.
+ */
+export interface UsdFx {
+  /** RM per US$1. Display only. */
+  myrPerUsd: number;
+  /** How much the RM-per-US$ rate moved over 24h, as a fraction, or null. */
+  change24h: number | null;
+}
+
+type SimplePriceRow = { usd?: number; myr?: number; usd_24h_change?: number | null; myr_24h_change?: number | null };
+
+const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+
+export function usdFxFrom(prices: Record<string, SimplePriceRow | undefined> | null | undefined): UsdFx | null {
+  for (const id of ["usd-coin", "tether"]) {
+    const r = prices?.[id];
+    if (!r || !finite(r.usd) || !finite(r.myr) || r.usd <= 0 || r.myr <= 0) continue;
+    const rate = r.myr / r.usd;
+    // Ringgit has never been outside this band; anything else is a bad answer.
+    if (rate < 1 || rate > 20) continue;
+    const change =
+      finite(r.myr_24h_change) && finite(r.usd_24h_change) && r.usd_24h_change > -100
+        ? (1 + r.myr_24h_change / 100) / (1 + r.usd_24h_change / 100) - 1
+        : null;
+    return { myrPerUsd: rate, change24h: change };
+  }
+  return null;
+}
+
+/** An RM figure in US$. Display only. */
+export function myrToUsd(n: number | null, fx: UsdFx): number | null {
+  return n === null || !Number.isFinite(n) ? null : n / fx.myrPerUsd;
+}
+
+/**
+ * A 24h % change measured in RM, re-measured in US$: take out the ringgit's
+ * own move. Null if the rate's move is unknown, rather than a wrong number.
+ */
+export function changeInUsd(pctMyr: number | null, fx: UsdFx): number | null {
+  if (pctMyr === null || !Number.isFinite(pctMyr) || fx.change24h === null) return null;
+  return ((1 + pctMyr / 100) / (1 + fx.change24h) - 1) * 100;
+}
+
 /* -------------------------------------------------------------- formatting */
 
-function group(digits: string): string {
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+/** Thousands and decimal separators: "1,234.56" (en-MY style) or "1.234,56" (id-ID, rupiah). */
+interface Seps {
+  group: string;
+  decimal: string;
+}
+const EN: Seps = { group: ",", decimal: "." };
+const ID: Seps = { group: ".", decimal: "," };
+
+function sepsFor(vs: Vs): Seps {
+  return vs === "idr" ? ID : EN;
+}
+
+function group(digits: string, sep = ","): string {
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 }
 
 /** Fixed decimals with thousands separators, no locale surprises. */
-function fixed(n: number, decimals: number): string {
+function fixed(n: number, decimals: number, seps: Seps = EN): string {
   const s = Math.abs(n).toFixed(decimals);
   const [whole = "0", frac] = s.split(".");
-  return `${group(whole)}${frac ? `.${frac}` : ""}`;
+  return `${group(whole, seps.group)}${frac ? `${seps.decimal}${frac}` : ""}`;
 }
 
 /** How many decimals a price needs: 2 above 1, 4 above 0.01, else 4 significant digits. */
@@ -185,19 +375,61 @@ export function priceDecimals(n: number): number {
   return Math.min(12, -Math.floor(Math.log10(a)) + 3);
 }
 
-export function currencyPrefix(vs: Vs): string {
-  return vs === "myr" ? "RM " : "US$";
+/**
+ * Rupiah decimals: none from Rp 100 up (Rp 804.053.092), 2 from Rp 1, and
+ * enough for 4 significant digits below that (Rp 0,0001234).
+ */
+export function idrDecimals(n: number): number {
+  const a = Math.abs(n);
+  if (a >= 100 || a === 0) return 0;
+  return priceDecimals(n);
 }
 
-/** "RM 278.13", "US$0.8239", "US$0.000002016". Display only. */
+export function currencyPrefix(vs: Vs): string {
+  return vs === "myr" ? "RM " : vs === "idr" ? "Rp " : "US$";
+}
+
+/** A price as a bare number in the unit's style, no prefix: "278.13", "804.053.092". Display only. */
+export function formatNumber(n: number | null | undefined, vs: Vs): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "–";
+  const d = vs === "idr" ? idrDecimals(n) : priceDecimals(n);
+  return `${n < 0 ? "-" : ""}${fixed(n, d, sepsFor(vs))}`;
+}
+
+/**
+ * A number for the chart's axis and crosshair readout: whole units from
+ * 1,000 up ("176,933", "790.091.059"), else the usual price decimals. Display only.
+ */
+export function formatChartNumber(n: number | null | undefined, vs: Vs): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "–";
+  if (Math.abs(n) >= 1000) return `${n < 0 ? "-" : ""}${fixed(n, 0, sepsFor(vs))}`;
+  return formatNumber(n, vs);
+}
+
+/** "RM 278.13", "US$0.8239", "US$0.000002016", "Rp 804.053.092". Display only. */
 export function formatPrice(n: number | null | undefined, vs: Vs): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "–";
-  return `${n < 0 ? "-" : ""}${currencyPrefix(vs)}${fixed(n, priceDecimals(n))}`;
+  return `${n < 0 ? "-" : ""}${currencyPrefix(vs)}${formatNumber(Math.abs(n), vs)}`;
 }
 
-/** "RM 39.13B", "US$7.16B", "RM 812.40M". Display only. */
+/**
+ * "RM 39.13B", "US$7.16B", "RM 812.40M". Rupiah uses Indonesian short scales
+ * as Indonesian apps do: "Rp 1.234,56 T" (triliun), "Rp 812,40 M" (miliar),
+ * "Rp 12,30 jt" (juta), "Rp 950 rb" (ribu). Display only.
+ */
 export function formatCompact(n: number | null | undefined, vs: Vs): string {
   if (n === null || n === undefined || !Number.isFinite(n) || n < 0) return "–";
+  if (vs === "idr") {
+    const units: Array<[number, string]> = [
+      [1e12, " T"],
+      [1e9, " M"],
+      [1e6, " jt"],
+    ];
+    for (const [size, suffix] of units) {
+      if (n >= size) return `Rp ${fixed(n / size, 2, ID)}${suffix}`;
+    }
+    return `Rp ${fixed(n, 0, ID)}`;
+  }
   const units: Array<[number, string]> = [
     [1e12, "T"],
     [1e9, "B"],
@@ -210,12 +442,32 @@ export function formatCompact(n: number | null | undefined, vs: Vs): string {
   return `${currencyPrefix(vs)}${fixed(n, 2)}`;
 }
 
+/** A coin count, compact: "19.97M", "21M", "1.23B"; "∞" when there's no cap. */
+export function formatSupply(n: number | null | undefined, infinite = false): string {
+  if (infinite) return "∞";
+  if (n === null || n === undefined || !Number.isFinite(n) || n < 0) return "–";
+  const units: Array<[number, string]> = [
+    [1e12, "T"],
+    [1e9, "B"],
+    [1e6, "M"],
+    [1e3, "K"],
+  ];
+  for (const [size, suffix] of units) {
+    if (n >= size) return `${trimZeros(fixed(n / size, 2))}${suffix}`;
+  }
+  return trimZeros(fixed(n, 2));
+}
+
+function trimZeros(s: string): string {
+  return s.includes(".") ? s.replace(/\.?0+$/, "") : s;
+}
+
 /** "+2.6%", "−1.1%" (a real minus sign), "0.0%"; null shows a dash. */
 export function formatPct(pct: number | null | undefined, decimals = 1): string {
   if (pct === null || pct === undefined || !Number.isFinite(pct)) return "–";
   const r = Number(pct.toFixed(decimals));
   if (r === 0) return `${(0).toFixed(decimals)}%`;
-  return `${r > 0 ? "+" : "−"}${Math.abs(r).toFixed(decimals)}%`;
+  return `${r > 0 ? "+" : "−"}${fixed(Math.abs(r), decimals)}%`;
 }
 
 export type Trend = "up" | "down" | "flat";
@@ -342,16 +594,83 @@ export interface CoinDetailResponse {
   image: string | null;
   rank: number | null;
   vs: Vs;
-  range: Range;
   price: number;
   change24h: number | null;
   marketCap: number | null;
   volume24h: number | null;
   fdv: number | null;
+  /** True when there's no way to buy shown: a tokenized stock with no verified Solana mint. */
   watchOnly: boolean;
+  /** A tokenized stock (xStocks). */
+  stock?: boolean;
+  /** Buy on jup.ag, when CoinGecko lists a Solana mint we can vouch for. */
+  jupiter?: { mint: string; url: string } | null;
   perps: boolean;
-  /** Prices over the range as [ms, price], or null if the chart call failed. */
-  chart: { points: Array<[number, number]>; change: number | null } | null;
+  /** Stats, description and links from CoinGecko's coin page, or null if that call failed. */
+  profile: CoinProfile | null;
+  /**
+   * Shariah screening. Splash rates no coins itself: until a recognised
+   * Shariah adviser's screening is wired in, this is always "coming-soon",
+   * whatever SHARIAH_SCREENING_ENABLED (`enabled`) says. Never a made-up status.
+   */
+  shariah: { enabled: boolean; status: "coming-soon" };
+  asOf: string;
+  stale: boolean;
+  source: "CoinGecko";
+}
+
+export interface CoinStats {
+  high24h: number | null;
+  low24h: number | null;
+  circulating: number | null;
+  total: number | null;
+  max: number | null;
+  /** CoinGecko's `max_supply_infinite`: no cap at all (shown as ∞). */
+  maxInfinite: boolean;
+  ath: number | null;
+  /** ISO time of the all-time high. */
+  athDate: string | null;
+  /** % from the all-time high to now (negative below it). */
+  athChangePct: number | null;
+  atl: number | null;
+  atlDate: string | null;
+  atlChangePct: number | null;
+}
+
+export interface CoinProfile {
+  /** CoinGecko's English description as plain text: tags and links stripped. Null if none. */
+  description: string | null;
+  /** The first few CoinGecko categories. */
+  categories: string[];
+  /** "2009-01-03", when CoinGecko has one. */
+  genesisDate: string | null;
+  hashingAlgorithm: string | null;
+  /** http(s) only; anything else is dropped. */
+  links: { homepage: string | null; whitepaper: string | null; explorer: string | null };
+  /** In the unit asked for, straight from CoinGecko's market data for that currency. */
+  stats: CoinStats;
+}
+
+export interface Candle {
+  /** Open time of the candle, ms since epoch (CoinGecko stamps the close; we shift by one interval). */
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  /** CoinGecko's 24h trading volume as of this candle's close, or null if none fell in it. */
+  v: number | null;
+}
+
+export interface CandlesResponse {
+  id: string;
+  vs: Vs;
+  range: Range;
+  /** Candle length in ms (30 min, 1 h, 4 h, 1 day or 4 days). */
+  intervalMs: number;
+  candles: Candle[];
+  /** % from the first open to the last close, or null. */
+  change: number | null;
   asOf: string;
   stale: boolean;
   source: "CoinGecko";

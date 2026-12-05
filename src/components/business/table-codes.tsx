@@ -12,21 +12,45 @@ const MAX = 20;
 const STEP = "press btn-secondary grid h-11 w-11 shrink-0 place-items-center rounded-full disabled:pointer-events-none disabled:opacity-45";
 
 /**
- * The table-QR step. The count is purely local (nothing is saved). With the
- * demo shop present, the codes are real: each is that shop's menu link at a
- * table, the same link /scan understands.
+ * Table QR codes. Each is a shop's menu link at a table, the same link /scan
+ * understands: the owner's own shop once it's live, otherwise the labelled
+ * demo shop as an example. The count stays on this phone (`onTables`).
  */
-export function TableCodes({ appUrl, demo }: { appUrl: string; demo: { slug: string } | null }) {
-  const [tables, setTables] = useState(8);
+export function TableCodes({
+  appUrl,
+  demo = null,
+  shop = null,
+  initial = 8,
+  tables: controlled,
+  onTables,
+}: {
+  appUrl: string;
+  demo?: { slug: string } | null;
+  shop?: { slug: string; label: string } | null;
+  initial?: number;
+  /** Controlled count (e.g. from the set-up draft); otherwise local, starting at `initial`. */
+  tables?: number;
+  onTables?: (n: number) => void;
+}) {
+  const clamp = (n: number) => Math.min(MAX, Math.max(MIN, Math.round(n) || MIN));
+  const [local, setTablesState] = useState(clamp(initial));
+  const tables = controlled === undefined ? local : clamp(controlled);
   const [codes, setCodes] = useState<Record<number, string>>({});
+  const target = shop ?? (demo ? { slug: demo.slug, label: "Demo shop by Move Labs" } : null);
+  const slug = target?.slug ?? null;
+  const setTables = (f: (t: number) => number) => {
+    const n = clamp(f(tables));
+    setTablesState(n);
+    onTables?.(n);
+  };
 
   useEffect(() => {
-    if (!demo) return;
+    if (!slug) return;
     let live = true;
     const want = Array.from({ length: tables }, (_, i) => i + 1);
     Promise.all(
       want.map((n) =>
-        QRCode.toString(tableLink(appUrl, demo.slug, n), { type: "svg", margin: 1, errorCorrectionLevel: "M" }).then((svg) => [n, svg] as const),
+        QRCode.toString(tableLink(appUrl, slug, n), { type: "svg", margin: 1, errorCorrectionLevel: "M" }).then((svg) => [n, svg] as const),
       ),
     )
       .then((pairs) => {
@@ -38,7 +62,7 @@ export function TableCodes({ appUrl, demo }: { appUrl: string; demo: { slug: str
     return () => {
       live = false;
     };
-  }, [appUrl, demo, tables]);
+  }, [appUrl, slug, tables]);
 
   return (
     <>
@@ -60,10 +84,12 @@ export function TableCodes({ appUrl, demo }: { appUrl: string; demo: { slug: str
         </div>
       </GlassCard>
 
-      {demo ? (
+      {target ? (
         <section data-rise aria-labelledby="codes-heading" className="flex flex-col gap-2">
           <h2 id="codes-heading" className="px-1 text-[14px] text-sub">
-            Real codes for Demo shop by Move Labs. Each code opens the menu at that table inside Splash Pay.
+            {shop
+              ? `Your codes for ${shop.label}. Each code opens your menu at that table inside Splash Pay.`
+              : "Example: real codes for Demo shop by Move Labs. Each code opens the menu at that table inside Splash Pay. Yours appear here once your shop is live."}
           </h2>
           <ul aria-label="Table QR codes" className="grid grid-cols-2 gap-3">
             {Array.from({ length: tables }, (_, i) => i + 1).map((n) => (
@@ -73,7 +99,7 @@ export function TableCodes({ appUrl, demo }: { appUrl: string; demo: { slug: str
                   className="aspect-square w-full overflow-hidden rounded-xl bg-white p-1.5"
                   role="img"
                   aria-label={`QR code for table ${n}`}
-                  data-href={tableLink(appUrl, demo.slug, n)}
+                  data-href={tableLink(appUrl, target.slug, n)}
                   dangerouslySetInnerHTML={codes[n] ? { __html: codes[n] } : undefined}
                 />
                 <span className="text-[13px] font-semibold">Splash Pay · Table {n}</span>
@@ -83,7 +109,7 @@ export function TableCodes({ appUrl, demo }: { appUrl: string; demo: { slug: str
         </section>
       ) : (
         <p data-rise className="px-1 text-[14px] text-sub">
-          Each code opens your menu at that table inside Splash Pay.
+          Each code opens your menu at that table inside Splash Pay. Yours appear here once your shop is live.
         </p>
       )}
 

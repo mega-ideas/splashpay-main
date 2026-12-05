@@ -3,38 +3,68 @@
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowClockwise, ChartLineUp, Eye, ShoppingBag, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, ChartLineUp, WarningCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { PillButton } from "@/components/glass/pill-button";
 import { SubPage } from "@/components/shell/sub-page";
+import { BuyOptions } from "@/components/market/buy-options";
 import { BuySheet } from "@/components/market/buy-sheet";
+import { CandleChart, ChartAttribution, type ChartMode } from "@/components/market/candle-chart";
 import { CoinBadge } from "@/components/market/coin-badge";
+import { About, CoinLinks, KeyStats, ShariahCard } from "@/components/market/coin-profile";
 import { PerpsSheet } from "@/components/market/perps-sheet";
-import { PriceChart } from "@/components/market/price-chart";
 import { PriceSource } from "@/components/market/price-source";
 import { UnitToggle } from "@/components/market/unit-toggle";
 import { useJson } from "@/lib/client/hooks";
-import { RANGES, RANGE_INFO, formatCompact, formatPct, formatPrice, trendOf, type CoinDetailResponse, type Range, type Vs } from "@/lib/market";
+import {
+  RANGES,
+  RANGE_INFO,
+  coinHref,
+  isWatchOnly,
+  formatPct,
+  formatPrice,
+  trendOf,
+  vsQuery,
+  type CandlesResponse,
+  type CoinDetailResponse,
+  type Range,
+  type Vs,
+} from "@/lib/market";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
-export function CoinDetailScreen({ id, initialVs }: { id: string; initialVs: Vs }) {
-  const [vs, setVs] = useState<Vs>(initialVs);
-  const [range, setRange] = useState<Range>("7D");
-  const [sheet, setSheet] = useState<"none" | "buy" | "perps">("none");
-  const q = useJson<CoinDetailResponse>(`/api/market/${encodeURIComponent(id)}?vs=${vs}&range=${range}`, { refreshMs: 60_000 });
-  // Header and stats can show the last answer for this unit while a new range loads.
-  const d = q.data && q.data.id === id && q.data.vs === vs ? q.data : null;
-  const chartReady = d !== null && d.range === range;
+/** The older of two ISO times: a screen is only as fresh as its oldest price. */
+function olderIso(a: string, b: string | null): string {
+  return b && Date.parse(b) < Date.parse(a) ? b : a;
+}
 
+export function CoinDetailScreen({ id, initialVs, initialRange = "7D" }: { id: string; initialVs: Vs; initialRange?: Range }) {
+  const [vs, setVs] = useState<Vs>(initialVs);
+  const [range, setRange] = useState<Range>(initialRange);
+  const [mode, setMode] = useState<ChartMode>("candles");
+  const [sheet, setSheet] = useState<"none" | "buy" | "perps">("none");
+  const q = useJson<CoinDetailResponse>(`/api/market/${encodeURIComponent(id)}?vs=${vs}`, { refreshMs: 60_000 });
+  const k = useJson<CandlesResponse>(`/api/market/${encodeURIComponent(id)}/candles?vs=${vs}&range=${range}`, {
+    refreshMs: range === "1D" ? 60_000 : 5 * 60_000,
+  });
+  // The hooks keep the last answer while a new one loads: only show answers for this coin, unit and range.
+  const d = q.data && q.data.id === id && q.data.vs === vs ? q.data : null;
+  const chart = k.data && k.data.id === id && k.data.vs === vs && k.data.range === range ? k.data : null;
+
+  const remember = (v: Vs, r: Range) => window.history.replaceState(window.history.state, "", coinHref(id, v, r));
   const pickVs = (v: Vs) => {
     setVs(v);
-    window.history.replaceState(window.history.state, "", `/market/${encodeURIComponent(id)}${v === "usd" ? "?vs=usd" : ""}`);
+    remember(v, range);
+  };
+  const pickRange = (r: Range) => {
+    setRange(r);
+    remember(vs, r);
   };
 
-  const change = chartReady ? (d.chart?.change ?? (range === "24H" ? d.change24h : null)) : null;
+  const change = chart ? (chart.change ?? (range === "1D" ? (d?.change24h ?? null) : null)) : null;
   const trend = trendOf(change);
-  const back = `/market${vs === "usd" ? "?vs=usd" : ""}`;
+  const back = `/market${vsQuery(vs)}`;
+  const words = RANGE_INFO[range].words;
 
   return (
     <SubPage title={d?.name ?? "Market"} back={back} action={<UnitToggle value={vs} onChange={pickVs} />}>
@@ -49,20 +79,27 @@ export function CoinDetailScreen({ id, initialVs }: { id: string; initialVs: Vs 
               </p>
             </div>
             <div>
-              <p className="amount tabular text-[44px] leading-tight">{formatPrice(d.price, vs)}</p>
+              <p className="amount tabular text-[40px] leading-tight">{formatPrice(d.price, vs)}</p>
               <p className={cn("mt-1 text-[15px] font-semibold", trend === "up" ? "text-green" : trend === "down" ? "text-red" : "text-sub")}>
-                {chartReady ? `${formatPct(change)} · ${RANGE_INFO[range].words}` : q.error ? RANGE_INFO[range].words : "Loading…"}
+                {chart ? `${formatPct(change)} · ${words}` : k.error ? words : "Loading…"}
               </p>
             </div>
 
-            {chartReady ? (
-              <PriceChart values={(d.chart?.points ?? []).map((p) => p[1])} vs={vs} trend={trend} label={`${d.name} price, ${RANGE_INFO[range].words}`} />
-            ) : q.error ? (
-              <div className="grid h-[168px] place-items-center rounded-2xl px-4 text-center text-[14px] text-sub" style={{ background: "var(--surface-2)" }}>
-                Couldn&apos;t load the chart. {q.error}
+            {chart && chart.candles.length > 0 ? (
+              <CandleChart
+                candles={chart.candles}
+                intervalMs={chart.intervalMs}
+                vs={vs}
+                label={`${d.name} price, ${words}`}
+                mode={mode}
+                onMode={setMode}
+              />
+            ) : chart || k.error ? (
+              <div className="grid h-[240px] place-items-center rounded-2xl px-4 text-center text-[14px] text-sub" style={{ background: "var(--surface-2)" }}>
+                {k.error ? `Couldn't load the chart. ${k.error}` : "No chart from CoinGecko right now."}
               </div>
             ) : (
-              <div className="h-[168px] animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} aria-label="Loading chart" />
+              <div className="h-[340px] animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} aria-label="Loading chart" />
             )}
 
             <div role="radiogroup" aria-label="Time range" className="flex rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
@@ -72,46 +109,42 @@ export function CoinDetailScreen({ id, initialVs }: { id: string; initialVs: Vs 
                   type="button"
                   role="radio"
                   aria-checked={range === r}
-                  onClick={() => setRange(r)}
-                  className={cn("relative min-h-11 flex-1 rounded-full text-[13px] font-semibold", range === r ? "text-[var(--btn-primary-text)]" : "text-sub")}
+                  onClick={() => pickRange(r)}
+                  className={cn("relative min-h-11 min-w-11 flex-1 rounded-full text-[13px] font-semibold", range === r ? "text-[var(--btn-primary-text)]" : "text-sub")}
                 >
                   {range === r ? <motion.span layoutId="market-range-pill" className="btn-primary absolute inset-0 rounded-full" transition={SHEET_SPRING} /> : null}
-                  <span className="relative">{r}</span>
+                  <span className="relative">{RANGE_INFO[r].label}</span>
                 </button>
               ))}
             </div>
-          </GlassCard>
 
-          <GlassCard data-rise className="grid grid-cols-2 gap-x-4 gap-y-3 p-5">
-            <Stat label="Market cap" value={formatCompact(d.marketCap, vs)} />
-            <Stat label="Volume 24h" value={formatCompact(d.volume24h, vs)} />
-            <Stat label="Rank" value={d.rank ? `#${d.rank}` : "–"} />
-            <Stat label="Fully diluted" value={formatCompact(d.fdv, vs)} />
+            <ChartAttribution />
           </GlassCard>
 
           <div data-rise>
-            <PriceSource asOf={d.asOf} stale={d.stale} />
+            <PriceSource asOf={olderIso(d.asOf, chart?.asOf ?? null)} stale={d.stale || Boolean(chart?.stale)} />
           </div>
 
-          {d.watchOnly ? (
-            <GlassCard data-rise className="flex items-start gap-3 p-4">
-              <Eye size={22} className="mt-0.5 shrink-0 text-sub" />
-              <p className="text-[14px] text-sub">Watch only. Tokenized stocks aren&apos;t offered to users in Malaysia, so there&apos;s no buy button.</p>
-            </GlassCard>
-          ) : (
-            <div data-rise className="flex gap-2.5">
-              {d.perps ? (
-                <PillButton variant="secondary" size="lg" className="flex-1" onClick={() => setSheet("perps")}>
-                  <ChartLineUp size={20} />
-                  Trade perps
-                </PillButton>
-              ) : null}
-              <PillButton size="lg" className="flex-[1.5]" onClick={() => setSheet("buy")}>
-                <ShoppingBag size={20} />
-                Buy {d.symbol}
+          <KeyStats d={d} />
+          <About name={d.name} profile={d.profile} />
+          <ShariahCard shariah={d.shariah} />
+          <CoinLinks profile={d.profile} />
+
+          <BuyOptions
+            symbol={d.symbol}
+            stock={d.stock ?? isWatchOnly(d.id)}
+            jupiterUrl={d.jupiter?.url ?? null}
+            onMoreExchanges={() => setSheet("buy")}
+          />
+
+          {d.perps ? (
+            <div data-rise>
+              <PillButton variant="secondary" size="lg" onClick={() => setSheet("perps")}>
+                <ChartLineUp size={20} />
+                Trade perps
               </PillButton>
             </div>
-          )}
+          ) : null}
 
           <BuySheet open={sheet === "buy"} onClose={() => setSheet("none")} symbol={d.symbol} />
           <PerpsSheet open={sheet === "perps"} onClose={() => setSheet("none")} />
@@ -141,22 +174,13 @@ export function CoinDetailScreen({ id, initialVs }: { id: string; initialVs: Vs 
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[13px] text-sub">{label}</p>
-      <p className="tabular text-[16px] font-semibold">{value}</p>
-    </div>
-  );
-}
-
 function DetailSkeleton() {
   const block = { background: "var(--chip-neutral-bg)" };
   return (
     <GlassCard data-rise className="flex flex-col gap-4 p-5" aria-busy="true" aria-label="Loading prices">
       <span className="h-11 w-11 animate-pulse rounded-full" style={block} />
       <span className="h-11 w-48 animate-pulse rounded-xl" style={block} />
-      <span className="h-[168px] animate-pulse rounded-2xl" style={block} />
+      <span className="h-[340px] animate-pulse rounded-2xl" style={block} />
       <span className="h-12 animate-pulse rounded-full" style={block} />
     </GlassCard>
   );

@@ -1,39 +1,44 @@
 import type { Metadata } from "next";
-import { Camera, Plus, Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { Camera, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { SetupFrame } from "@/components/business/setup-frame";
+import { OwnerSession } from "@/components/business/owner-session";
+import { MenuEditor, StepNext } from "@/components/business/forms";
+import { Chip } from "@/components/shops/shop-bits";
 import { getDemoShop } from "@/server/shops-directory";
 import { formatRinggit } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Menu from a photo" };
 
-// Design only: no photo is taken or sent. The example list is the real menu
-// of the demo shop, clearly labelled, never presented as something Zeke read.
+// Type your menu in (prices in ringgit, saved as whole sen). Reading a photo
+// of the menu is coming soon: no photo is taken or sent. The example list is
+// the real menu of the demo shop, clearly labelled.
 
 export default async function ShopMenuPhotoPage() {
   const demo = await getDemoShop().catch(() => null);
   return (
-    <SetupFrame slug="menu-photo" nextLabel="Table QR codes">
+    <SetupFrame slug="menu-photo" nextLabel="Table QR codes" next={<StepNext step="menu" href="/business/shop/tables" label="Table QR codes" />}>
       <GlassCard className="flex flex-col items-start gap-3 p-5">
-        <Orb tone="violet" size="lg">
-          <Sparkle size={26} weight="fill" />
-        </Orb>
-        <h2 className="text-[20px] font-bold leading-tight">Snap your menu, Zeke drafts it</h2>
-        <p className="text-[15px] text-sub">Zeke drafts. You confirm every name and price.</p>
-        <div className="flex flex-wrap gap-2">
-          <PillButton disabled>
-            <Camera size={18} weight="fill" />
-            Take a photo
-          </PillButton>
-          <PillButton disabled variant="secondary">
-            <Plus size={18} weight="bold" />
-            Add an item
-          </PillButton>
+        <div className="flex w-full items-center gap-3">
+          <Orb tone="violet" size="lg">
+            <Sparkle size={26} weight="fill" />
+          </Orb>
+          <h2 className="min-w-0 flex-1 text-[18px] font-bold leading-tight">Snap your menu, Zeke drafts it</h2>
+          <Chip tone="gold">Coming soon</Chip>
         </div>
+        <p className="text-[15px] text-sub">For now, type your items below. You confirm every name and price.</p>
+        <PillButton disabled variant="secondary">
+          <Camera size={18} weight="fill" />
+          Take a photo
+        </PillButton>
       </GlassCard>
+
+      <OwnerSession>
+        <MenuEditor />
+      </OwnerSession>
 
       {demo && demo.menu.length > 0 ? (
         <section data-rise aria-labelledby="example-heading" className="flex flex-col gap-2">

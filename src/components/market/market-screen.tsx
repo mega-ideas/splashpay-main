@@ -12,12 +12,12 @@ import { PriceSource } from "@/components/market/price-source";
 import { Sparkline } from "@/components/market/sparkline";
 import { UnitToggle } from "@/components/market/unit-toggle";
 import { useJson } from "@/lib/client/hooks";
-import { SEGMENTS, SEGMENT_INFO, formatPct, formatPrice, trendOf, type MarketListResponse, type MarketRow, type Segment, type Vs } from "@/lib/market";
+import { SEGMENTS, SEGMENT_INFO, coinHref, formatPct, formatPrice, trendOf, type MarketListResponse, type MarketRow, type Segment, type Vs } from "@/lib/market";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
 const NOTES: Partial<Record<Segment, string>> = {
-  stocks: "Watch only. Tokenized US stocks on Solana. They aren't offered to users in Malaysia, so there's no buy button.",
+  stocks: "Tokenized US stocks on Solana. You can buy them on Jupiter, which decides where stocks are available. Not available in every country.",
   stable: "Peg checks run before every Splash payment. On peg means within 1% of US$1 (or RM 1 for MYRC).",
 };
 
@@ -157,7 +157,7 @@ function Row({ row, segment, vs, showRank }: { row: MarketRow; segment: Segment;
   const sub = segment === "stocks" ? `${row.symbol} · xStocks` : row.symbol;
   return (
     <Link
-      href={`/market/${encodeURIComponent(row.id)}${vs === "usd" ? "?vs=usd" : ""}`}
+      href={coinHref(row.id, vs)}
       className="press flex min-h-14 items-center gap-2.5 rounded-2xl px-2 py-1.5 hover:bg-[var(--chip-neutral-bg)]"
     >
       {showRank ? <span className="tabular w-5 shrink-0 text-right text-[12px] text-sub">{row.rank ?? ""}</span> : null}

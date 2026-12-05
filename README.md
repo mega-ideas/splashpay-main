@@ -45,7 +45,7 @@ Every ringgit figure in the app comes from CoinGecko. All calls are made server-
   - A per-shop bitmap settles each order exactly once.
   - The program owns no token accounts.
 - **`@solana/kit`** transactions: the server builds and simulates every transaction, and the client only signs.
-- **Privy embedded wallet** with Google, Apple, email and passkey sign-in, and sponsored fees.
+- **Privy embedded wallet** with Google, email and passkey sign-in (Apple once `NEXT_PUBLIC_PRIVY_APPLE_ENABLED=true`), and sponsored fees.
 - **Jupiter** Swap (USDC to MYRC into the café's account, and Convert to USDC) and **Jupiter Lend** Earn (USDC deposit and withdraw).
 - **Helius** RPC and webhooks for incoming deposits, with sanctions screening (US Treasury OFAC list) before Splash uses deposited money.
 
@@ -66,11 +66,25 @@ Every ringgit figure in the app comes from CoinGecko. All calls are made server-
 | Grow: Explore yields, vault detail | Real DeFiLlama and Jupiter Lend data |
 | Me: profile, @handle, photo | Real (the photo stays on this phone); .sol names, invites and Pay from Earn are coming soon |
 | Shops on Splash and shop pages | Real (shops that joined; the demo shop is labelled) |
-| Business: shop set-up screens | Design only; shops are added by Move Labs with `pnpm shop:add` |
+| Business: shop set-up | Real: owners apply in the app, a Splash admin approves at `admin.splashz.xyz`, and the shop goes live once it is registered on-chain. Business documents and owner ID are coming soon |
 | Zeke drafts (typed); speak and upload | Typed drafts are real; speak needs `OPENAI_API_KEY` and upload needs `ANTHROPIC_API_KEY` on the server, otherwise the app says "Not set up on this server" |
-| DuitNow shops, card top-up, Apple Pay, MoneyGram, bank cash-out, Splash Card, Shariah funds, Verify once, owner set-up, Zeke's allowance | Coming soon (no simulated payouts) |
+| DuitNow shops, card top-up, Apple Pay, MoneyGram, bank cash-out, Splash Card, Shariah funds, Verify once, Zeke's allowance | Coming soon (no simulated payouts) |
 
 **Mainnet:** every P0 money flow must pass an RM5 mainnet smoke test before the demo. Status: _not yet run_.
+
+## Going to mainnet
+
+Set these on the server (Vercel project settings, never in git):
+
+1. `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta` and `NEXT_PUBLIC_JUDGE_MODE=false`.
+2. `HELIUS_RPC_URL` and `FALLBACK_RPC_URL` (mainnet), plus `HELIUS_WEBHOOK_SECRET`.
+3. `DATABASE_URL` (Neon or Supabase), then run `pnpm db:migrate` once.
+4. `NEXT_PUBLIC_PRIVY_APP_ID` and `PRIVY_APP_SECRET`. In the Privy dashboard: switch the app to production, add the live domains (and `admin.splashz.xyz`) as allowed origins, and use your own Google OAuth credentials. Turn Apple on only after adding your own Apple credentials.
+5. `COINGECKO_API_KEY` and `JUPITER_API_KEY`.
+6. The program: deploy `programs/splash-pay` with the upgrade authority's own key, run `initialize` with the intent signer's public key and the fee account, then allowlist USDC and MYRC with `register_mint` (both need the freeze-authority acknowledgement). Then set `NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID` and `SPLASH_INTENT_SIGNER_SECRET`.
+7. Admins: `ADMIN_WALLETS` (public addresses) and `ADMIN_HOST=admin.splashz.xyz`, with that domain added to the Vercel project.
+8. Shops: a shop's on-chain id is its slug as UTF-8, zero-padded to 32 bytes. Register each approved shop (`register_shop`, then `open_ledger_page` for page 0) with that id, then press **Go live** in the admin area.
+9. Run the RM5 smoke test on every P0 flow and record the result above.
 
 ## Carried over, not counted
 

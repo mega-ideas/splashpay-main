@@ -16,9 +16,11 @@ const KOPI = {
 const NASI = { slug: "nasi-hijau", name: "Nasi Hijau", category: "restaurant", city: "Bangsar, Kuala Lumpur", isDemo: false, takesOrders: true, foods: ["Nasi kerabu"] };
 
 test("lists the shops that joined, with the real count and the demo label", async ({ page }) => {
+  // Admin tests approve shops in the same database while this runs, so the
+  // count isn't assumed to be 1.
   await page.goto("/shops");
   await expect(page.getByRole("heading", { name: "Shops on Splash" })).toBeVisible();
-  await expect(page.getByText("1 shop accepts Splash Pay")).toBeVisible();
+  await expect(page.getByText(/^\d+ shops? accepts? Splash Pay$/)).toBeVisible();
   const shops = page.getByRole("list", { name: "Shops" });
   const kopi = shops.getByRole("link", { name: /Kopi Corner/ });
   await expect(kopi).toBeVisible();
@@ -33,7 +35,7 @@ test("lists the shops that joined, with the real count and the demo label", asyn
   await search.fill("durian");
   await expect(page.getByText("No shops match “durian”.")).toBeVisible();
   // The count stays the true count while searching.
-  await expect(page.getByText("1 shop accepts Splash Pay")).toBeVisible();
+  await expect(page.getByText(/^\d+ shops? accepts? Splash Pay$/)).toBeVisible();
 
   await search.fill("");
   await kopi.click();
@@ -117,13 +119,14 @@ test.describe("GET /api/shops", () => {
     const r = await request.get("/api/shops");
     expect(r.status()).toBe(200);
     const body = await r.json();
-    expect(body.count).toBe(1);
+    // Admin tests approve shops in the same database, so more may be listed.
+    expect(body.count).toBe(body.shops.length);
     expect(body.near).toBeNull();
-    expect(body.shops).toEqual([
+    expect(body.shops).toContainEqual(
       expect.objectContaining({ slug: "kopi-corner", name: "Kopi Corner", isDemo: true, takesOrders: true, category: "cafe" }),
-    ]);
+    );
     // The list never carries wallet addresses or owner data.
-    expect(Object.keys(body.shops[0]).sort()).toEqual(["category", "city", "foods", "isDemo", "name", "slug", "takesOrders"]);
+    for (const shop of body.shops) expect(Object.keys(shop).sort()).toEqual(["category", "city", "foods", "isDemo", "name", "slug", "takesOrders"]);
   });
 
   test("near filters by town; odd input is refused", async ({ request }) => {

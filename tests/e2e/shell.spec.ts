@@ -33,6 +33,7 @@ const SCREENS = [
   "/business/shop/tables",
   "/business/shop/ready",
   "/more",
+  "/admin",
   "/me",
   "/me/photo",
   "/me/sns",
@@ -131,14 +132,16 @@ test("touch targets are at least 44 px", async ({ page }) => {
     const found = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>("button, a[href], [role=radio], [role=switch], input"))
         .filter((el) => {
-          const r = el.getBoundingClientRect();
-          if (r.width === 0 || r.height === 0) return false;
+          // Layout size, not getBoundingClientRect: entrance animations scale
+          // elements for a moment, which isn't their real touch size.
+          const w = el.offsetWidth, h = el.offsetHeight;
+          if (w === 0 || h === 0) return false;
           // Text links inside a sentence are exempt (WCAG 2.5.8 inline exception).
           if (el.tagName === "A" && getComputedStyle(el).display === "inline") return false;
           if (el instanceof HTMLInputElement && el.type === "checkbox") return false;
-          return r.height < 44 || r.width < 44;
+          return h < 44 || w < 44;
         })
-        .map((el) => `${location.pathname}: ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30)} (${Math.round(el.getBoundingClientRect().width)}×${Math.round(el.getBoundingClientRect().height)})`),
+        .map((el) => `${location.pathname}: ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30)} (${el.offsetWidth}×${el.offsetHeight})`),
     );
     small.push(...found);
   }

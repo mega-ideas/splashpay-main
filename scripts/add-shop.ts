@@ -2,8 +2,8 @@
 //
 //   pnpm shop:add scripts/shop.example.json        (tsx scripts/add-shop.ts <file>)
 //
-// Spec 5.7c: owner set-up screens aren't built; an admin adds the shop here
-// and it goes live (status 'live'). The settlement wallet in the file is the
+// Owners normally apply in the app and an admin approves at /admin. This
+// script is the operator shortcut: it adds the shop straight as 'live'. The settlement wallet in the file is the
 // shop's own PUBLIC address: this script handles no keys, signs nothing and
 // moves no money. Prices are integer sen (350 = RM 3.50).
 //

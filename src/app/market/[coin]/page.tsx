@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { CoinDetailScreen } from "@/components/market/coin-detail";
-import { coinIdSchema, parseVs } from "@/lib/market";
+import { coinIdSchema, parseRange, parseVs } from "@/lib/market";
 
 export const metadata = { title: "Market" };
 
@@ -21,5 +21,5 @@ export default async function Page({
     notFound();
   }
   if (!coinIdSchema.safeParse(id).success) notFound();
-  return <CoinDetailScreen key={id} id={id} initialVs={parseVs(q.vs)} />;
+  return <CoinDetailScreen key={id} id={id} initialVs={parseVs(q.vs)} initialRange={parseRange(q.range)} />;
 }

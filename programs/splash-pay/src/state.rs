@@ -64,7 +64,8 @@ impl ShopStatus {
 }
 
 /// A shop approved by a Splash admin, PDA `["shop", shop_id]`.
-/// `shop_id` is `sha256(slug)` computed off-chain, so slugs stay off-chain.
+/// `shop_id` is the shop's slug as UTF-8, zero-padded to 32 bytes (the app's
+/// `shopIdFromSlug`). Slugs are at most 32 bytes.
 #[account]
 #[derive(InitSpace)]
 pub struct Shop {

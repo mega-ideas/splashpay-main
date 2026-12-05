@@ -8,14 +8,11 @@ import {
   Bank,
   CaretRight,
   Coffee,
-  DotsThreeCircle,
   Eye,
   EyeSlash,
   Microphone,
   PaperPlaneTilt,
   Paperclip,
-  PlusCircle,
-  QrCode,
   ShieldCheck,
   Sparkle,
   Storefront,
@@ -26,6 +23,8 @@ import { Orb, type OrbTone } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";
+import { MoneyActionLink } from "@/components/motion/action-icons";
+import type { ActionKind } from "@/components/motion/action-motion";
 import { NetworkChip } from "@/components/shell/judge-chip";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { BackupPromptSheet } from "@/components/security/backup-prompt";
@@ -41,11 +40,12 @@ function greeting(d = new Date()) {
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-const ACTIONS: Array<{ href: string; label: string; tone: OrbTone; Icon: typeof PlusCircle }> = [
-  { href: "/add", label: "Deposit", tone: "gold", Icon: PlusCircle },
-  { href: "/receive", label: "Receive", tone: "green", Icon: QrCode },
-  { href: "/send", label: "Send", tone: "blue", Icon: PaperPlaneTilt },
-  { href: "/more", label: "More", tone: "violet", Icon: DotsThreeCircle },
+// Each icon has its own small motion (components/motion/action-icons).
+const ACTIONS: Array<{ href: string; label: string; tone: OrbTone; kind: ActionKind }> = [
+  { href: "/add", label: "Deposit", tone: "gold", kind: "deposit" },
+  { href: "/receive", label: "Receive", tone: "green", kind: "receive" },
+  { href: "/send", label: "Send", tone: "blue", kind: "send" },
+  { href: "/more", label: "More", tone: "violet", kind: "more" },
 ];
 
 function BalanceCard({ address }: { address: string }) {
@@ -278,13 +278,8 @@ export function HomeScreen() {
       </div>
 
       <nav data-rise aria-label="Money actions" className="grid grid-cols-4 gap-2">
-        {ACTIONS.map(({ href, label, tone, Icon }) => (
-          <Link key={href} href={href} className="press flex flex-col items-center gap-2 py-1">
-            <Orb tone={tone} size="lg">
-              <Icon size={26} weight="bold" />
-            </Orb>
-            <span className="text-[14px] font-semibold">{label}</span>
-          </Link>
+        {ACTIONS.map((action, index) => (
+          <MoneyActionLink key={action.href} {...action} index={index} />
         ))}
       </nav>
 
