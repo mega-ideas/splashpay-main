@@ -1,0 +1,132 @@
+import { test, expect, fakeApi, signIn, json, NOW } from "./fixtures/api";
+import { E2E_WALLET } from "./fixtures/addresses";
+import { amount } from "./fixtures/ui";
+
+// Peg check answers (CoinGecko is never reached from a test).
+const held = (symbol: string, peg: "USD" | "MYR") => ({
+  symbol,
+  peg,
+  status: "held",
+  price: "100010000",
+  currentBps: 1,
+  maxBps: 22,
+  samples: 168,
+  days: 7,
+  bandBps: 100,
+  series: [-5, 3, 10, -22, 4, 1],
+  asOf: NOW(),
+  stale: false,
+  reason: null,
+  source: "CoinGecko",
+});
+
+const unavailable = (symbol: string, peg: "USD" | "MYR") => ({
+  ...held(symbol, peg),
+  status: "unavailable",
+  price: null,
+  currentBps: null,
+  maxBps: null,
+  samples: 0,
+  series: [],
+  reason: "CoinGecko didn't answer, so we can't check the peg right now.",
+});
+
+test("signed out: asks to sign in, says it isn't set up here", async ({ page }) => {
+  await page.goto("/assets");
+  await expect(page.getByRole("heading", { name: "Sign in to see your assets" })).toBeVisible();
+  await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
+});
+
+test("assets: balance in RM or US$, tokens, and fiat is coming soon", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/assets");
+  // 25 USDC at RM 4.19 (faked CoinGecko rate).
+  await expect(amount(page, "RM 104.75")).toBeVisible();
+  const list = page.getByRole("list", { name: "Your tokens" });
+  const usdc = list.getByRole("link", { name: /USDC/ });
+  await expect(usdc).toContainText("25.00");
+  await expect(usdc).toContainText("≈ RM 104.75");
+
+  await page.getByRole("radio", { name: "USD" }).click();
+  await expect(amount(page, "US$ 25.00")).toBeVisible();
+  await expect(usdc).toContainText("≈ US$ 25.00");
+  await expect(page.getByText(/Price data by CoinGecko/)).toBeVisible();
+
+  await page.getByRole("tab", { name: "Fiat" }).click();
+  await expect(page.getByRole("tab", { name: "Fiat" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("RM and USD accounts")).toBeVisible();
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+
+  await expect(page.getByRole("link", { name: /Deposit/ })).toHaveAttribute("href", "/add");
+  await expect(page.getByRole("link", { name: /Cash out/ })).toHaveAttribute("href", "/cash-out");
+});
+
+test("a token row opens its detail: balance, peg check, its own activity", async ({ page }) => {
+  await signIn(page);
+  let pegUrl = "";
+  await fakeApi(page, {
+    "/api/peg": (route) => {
+      pegUrl = route.request().url();
+      return json(route, held("USDC", "USD"));
+    },
+    "/api/activity": {
+      items: [
+        { kind: "received", at: NOW(), id: "t1", who: "@aisyah", symbol: "USDC", decimals: 6, amountBase: "5000000", sen: "2095", txSig: null },
+        { kind: "sent", at: NOW(), id: "t2", who: "@ravi_k", symbol: "USDT", decimals: 6, amountBase: "1000000", sen: "419", txSig: null },
+      ],
+    },
+  });
+  await page.goto("/assets");
+  await page.getByRole("list", { name: "Your tokens" }).getByRole("link", { name: /USDC/ }).click();
+  await expect(page).toHaveURL(/\/assets\/USDC$/);
+  await expect(page.getByRole("heading", { name: "USDC", level: 1 })).toBeVisible();
+
+  await expect(page.getByText("US dollar stablecoin · USDC")).toBeVisible();
+  await expect(amount(page, "25.00")).toBeVisible();
+  await expect(page.getByText(`≈ RM 104.75 · wallet ··${E2E_WALLET.slice(-4)}`)).toBeVisible();
+  await expect(page.getByText(/isn't a bank deposit/)).toBeVisible();
+
+  expect(new URL(pegUrl).searchParams.get("symbol")).toBe("USDC");
+  await expect(page.getByText("1 USDC = US$ 1.000")).toBeVisible();
+  await expect(page.getByText("Held within ±1.00% of its peg · last 7 days")).toBeVisible();
+  await expect(page.getByText(/Price data by CoinGecko/)).toBeVisible();
+
+  const activity = page.getByRole("list", { name: "USDC activity" });
+  await expect(activity.getByText("From @aisyah")).toBeVisible();
+  await expect(activity.getByText("+5.00")).toBeVisible();
+  await expect(activity.getByText("@ravi_k")).toHaveCount(0);
+
+  const actions = page.getByRole("navigation", { name: "USDC actions" });
+  await expect(actions.getByRole("link", { name: "Earn" })).toHaveAttribute("href", "/grow");
+});
+
+test("peg check that can't load says so, never guesses 1.00", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, { "/api/peg": unavailable("USDC", "USD") });
+  await page.goto("/assets/usdc");
+  await expect(page.getByText("CoinGecko didn't answer, so we can't check the peg right now.")).toBeVisible();
+  await expect(page.getByText("1 USDC = US$ 1.000")).toHaveCount(0);
+});
+
+test("peg API down: honest error", async ({ page }) => {
+  await fakeApi(page, { "/api/peg": (route) => json(route, { error: "Prices from CoinGecko are unavailable right now." }, 503) });
+  await page.goto("/assets/USDT");
+  await expect(page.getByText(/Couldn't load the peg check from CoinGecko right now/)).toBeVisible();
+  await expect(page.getByText("US dollar stablecoin · USDT")).toBeVisible();
+});
+
+test("MYRC detail on devnet: peg in RM, no balance claimed, no Shariah claim", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, { "/api/peg": held("MYRC", "MYR") });
+  await page.goto("/assets/MYRC");
+  await expect(page.getByText("Ringgit stablecoin · MYRC")).toBeVisible();
+  await expect(page.getByText(/MYRC isn't on devnet in this app/)).toBeVisible();
+  await expect(page.getByText("1 MYRC = RM 1.000")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "MYRC actions" }).getByRole("link", { name: "Earn" })).toHaveCount(0);
+  expect(await page.locator("body").innerText()).not.toMatch(/shariah/i);
+});
+
+test("unknown coin is a 404", async ({ page }) => {
+  const res = await page.goto("/assets/DOGE");
+  expect(res?.status()).toBe(404);
+});

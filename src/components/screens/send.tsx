@@ -32,7 +32,7 @@ function toneFor(handle: string): OrbTone {
 function Avatar({ handle, size = "lg" }: { handle: string; size?: "md" | "lg" }) {
   return (
     <Orb tone={toneFor(handle)} size={size}>
-      <span className="text-[15px] font-bold text-white">{handle.slice(0, 1).toUpperCase()}</span>
+      <span className="text-[15px] font-bold">{handle.slice(0, 1).toUpperCase()}</span>
     </Orb>
   );
 }
@@ -128,14 +128,14 @@ function HandleClaim({ address }: { address: string }) {
   );
 }
 
-export function SendScreen() {
+export function SendScreen({ initialTo = "" }: { initialTo?: string }) {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
   const balances = useBalances(address);
   const prices = usePrices();
   const contacts = useJson<{ items: Array<{ handle: string; address: string }> }>(address ? `/api/contacts?wallet=${address}` : null);
 
-  const [to, setTo] = useState("");
+  const [to, setTo] = useState(() => normalizeHandle(initialTo));
   const [lookup, setLookup] = useState<Lookup>({ state: "idle" });
   const [amount, setAmount] = useState("");
   const tokens = tokensFor(publicConfig.cluster);

@@ -16,7 +16,7 @@ const ITEMS = [
 ] as const;
 
 /**
- * Floating glass pill with five items and the gold Scan orb in the middle.
+ * Solid bar with five items and the gold Scan button in the middle.
  * The active item's dark pill slides between items (Motion layoutId).
  */
 export function BottomNav() {
@@ -27,7 +27,7 @@ export function BottomNav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[440px] px-4 pb-[calc(12px+env(safe-area-inset-bottom))]"
     >
-      <ul className="glass flex h-[72px] items-center justify-between rounded-full px-2.5" style={{ borderRadius: 999 }}>
+      <ul className="glass flex h-[68px] items-center justify-between px-2.5" style={{ borderRadius: 999 }}>
         {ITEMS.map((item) => {
           const active = item.match(pathname);
           const { Icon } = item;
@@ -38,7 +38,7 @@ export function BottomNav() {
                   href={item.href}
                   aria-label="Scan a QR"
                   aria-current={active ? "page" : undefined}
-                  className="press orb orb-gold -my-3 flex h-[66px] w-[66px] items-center justify-center"
+                  className="press orb orb-accent -my-2 flex h-[60px] w-[60px] items-center justify-center"
                 >
                   <Icon size={28} weight="bold" />
                 </Link>

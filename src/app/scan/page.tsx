@@ -95,7 +95,7 @@ export default function ScanPage() {
           ))}
           <span
             className="absolute inset-x-6 top-1/2 h-0.5 rounded-full"
-            style={{ background: "#f4d38a", boxShadow: "0 0 18px #f4d38a", animation: "scanline 2.4s ease-in-out infinite" }}
+            style={{ background: "#f4d38a", animation: "scanline 2.4s ease-in-out infinite" }}
             aria-hidden="true"
           />
         </div>

@@ -6,15 +6,20 @@ import { motion } from "motion/react";
 import {
   ArrowDown,
   Bank,
+  CaretRight,
   Coffee,
-  CreditCard,
+  DotsThreeCircle,
+  Eye,
+  EyeSlash,
   Microphone,
   PaperPlaneTilt,
   Paperclip,
-  Plant,
-  Plus,
+  PlusCircle,
   QrCode,
+  ShieldCheck,
   Sparkle,
+  Storefront,
+  UsersThree,
 } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
@@ -23,6 +28,7 @@ import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";
 import { NetworkChip } from "@/components/shell/judge-chip";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
+import { BackupPromptSheet } from "@/components/security/backup-prompt";
 import { useBalances, useJson } from "@/lib/client/hooks";
 import { formatRinggit, formatUnits, RATE_SCALE } from "@/lib/money";
 import { SHEET_SPRING } from "@/lib/motion";
@@ -35,15 +41,16 @@ function greeting(d = new Date()) {
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-const ACTIONS: Array<{ href: string; label: string; tone: OrbTone; Icon: typeof Plus }> = [
-  { href: "/add", label: "Add", tone: "gold", Icon: Plus },
+const ACTIONS: Array<{ href: string; label: string; tone: OrbTone; Icon: typeof PlusCircle }> = [
+  { href: "/add", label: "Deposit", tone: "gold", Icon: PlusCircle },
   { href: "/receive", label: "Receive", tone: "green", Icon: QrCode },
   { href: "/send", label: "Send", tone: "blue", Icon: PaperPlaneTilt },
-  { href: "/cash-out", label: "Cash out", tone: "violet", Icon: Bank },
+  { href: "/more", label: "More", tone: "violet", Icon: DotsThreeCircle },
 ];
 
 function BalanceCard({ address }: { address: string }) {
   const [unit, setUnit] = useState<"MYR" | "USD">("MYR");
+  const [hidden, setHidden] = useState(false);
   const { data, error, loading } = useBalances(address);
   const totalSen = data ? BigInt(data.totalSen) : null;
   const rate = data?.myrPerUsdc ? BigInt(data.myrPerUsdc) : null;
@@ -51,55 +58,84 @@ function BalanceCard({ address }: { address: string }) {
   const usdCents = totalSen !== null && rate ? (totalSen * RATE_SCALE) / rate : null;
 
   return (
-    <GlassCard strong className="p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-[15px] text-sub">Your money</p>
-        <div role="radiogroup" aria-label="Show in" className="relative flex rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
-          {(["MYR", "USD"] as const).map((u) => (
+    <>
+      <GlassCard strong className="p-5">
+        <div className="flex items-center justify-between">
+          <p className="flex items-center gap-1 text-[15px] text-sub">
+            Wallet balance
             <button
-              key={u}
-              role="radio"
-              aria-checked={unit === u}
-              onClick={() => setUnit(u)}
-              className={cn(
-                "relative min-h-11 rounded-full px-3.5 text-[13px] font-bold",
-                unit === u ? "text-[var(--btn-primary-text)]" : "text-ink",
-              )}
+              type="button"
+              onClick={() => setHidden((h) => !h)}
+              aria-label={hidden ? "Show balance" : "Hide balance"}
+              aria-pressed={hidden}
+              className="press -my-2 grid h-11 w-11 place-items-center rounded-full text-sub"
             >
-              {unit === u ? (
-                <motion.span layoutId="unit-pill" className="btn-primary absolute inset-0 rounded-full" transition={SHEET_SPRING} />
-              ) : null}
-              <span className="relative">{u}</span>
+              {hidden ? <EyeSlash size={18} /> : <Eye size={18} />}
             </button>
-          ))}
+          </p>
+          <div role="radiogroup" aria-label="Show in" className="relative flex rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
+            {(["MYR", "USD"] as const).map((u) => (
+              <button
+                key={u}
+                role="radio"
+                aria-checked={unit === u}
+                onClick={() => setUnit(u)}
+                className={cn(
+                  "relative min-h-11 rounded-full px-3.5 text-[13px] font-bold",
+                  unit === u ? "text-[var(--btn-primary-text)]" : "text-ink",
+                )}
+              >
+                {unit === u ? (
+                  <motion.span layoutId="unit-pill" className="btn-primary absolute inset-0 rounded-full" transition={SHEET_SPRING} />
+                ) : null}
+                <span className="relative">{u}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      <div className="mt-4 min-h-[60px]">
-        {loading && totalSen === null ? (
-          <div className="h-[52px] w-56 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
-        ) : error && totalSen === null ? (
-          <p className="text-[15px] text-red">Couldn&apos;t load your balance. {error}</p>
-        ) : unit === "MYR" && totalSen !== null ? (
-          <Amount sen={totalSen} countUp className="text-[52px]" />
-        ) : usdCents !== null ? (
-          <Amount sen={usdCents} currency="US$" countUp className="text-[52px]" />
-        ) : (
-          <p className="text-[15px] text-sub">US$ view needs a CoinGecko rate.</p>
-        )}
-      </div>
-      <p className="mt-2 text-[13px] text-sub">
-        {unit === "MYR" && usdCents !== null ? `≈ US$${formatUnits(usdCents, 2)} · ` : null}
-        {unit === "USD" && totalSen !== null ? `≈ ${formatRinggit(totalSen)} · ` : null}
-        rates by CoinGecko{data?.priceStale ? " (last good price)" : ""}
-      </p>
-    </GlassCard>
+        <div className="mt-4 min-h-[60px]">
+          {hidden ? (
+            <p className="amount text-[52px]" aria-label="Balance hidden">
+              ••••••
+            </p>
+          ) : loading && totalSen === null ? (
+            <div className="h-[52px] w-56 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
+          ) : error && totalSen === null ? (
+            <p className="text-[15px] text-red">Couldn&apos;t load your balance. {error}</p>
+          ) : unit === "MYR" && totalSen !== null ? (
+            <Amount sen={totalSen} countUp className="text-[52px]" />
+          ) : usdCents !== null ? (
+            <Amount sen={usdCents} currency="US$" countUp className="text-[52px]" />
+          ) : (
+            <p className="text-[15px] text-sub">US$ view needs a CoinGecko rate.</p>
+          )}
+        </div>
+        <p className="mt-2 text-[13px] text-sub">
+          {hidden ? "Balance hidden · " : null}
+          {!hidden && unit === "MYR" && usdCents !== null ? `≈ US$${formatUnits(usdCents, 2)} · ` : null}
+          {!hidden && unit === "USD" && totalSen !== null ? `≈ ${formatRinggit(totalSen)} · ` : null}
+          rates by CoinGecko{data?.priceStale ? " (last good price)" : ""}
+        </p>
+        <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
+          <span className="flex items-center gap-1.5 text-[13px] text-sub">
+            <ShieldCheck size={16} weight="fill" className="text-gold" aria-hidden="true" />
+            Your keys · Splash never holds it
+          </span>
+          <Link href="/assets" className="press -my-2 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-teal">
+            Assets
+            <CaretRight size={14} weight="bold" aria-hidden="true" />
+          </Link>
+        </div>
+      </GlassCard>
+      <BackupPromptSheet balanceSen={totalSen} />
+    </>
   );
 }
 
 function SignedOutCard({ configured, onLogin }: { configured: boolean; onLogin: () => void }) {
   return (
     <GlassCard strong className="p-5">
-      <p className="text-[15px] text-sub">Your money</p>
+      <p className="text-[15px] text-sub">Wallet balance</p>
       <p className="mt-3 text-[26px] font-semibold leading-tight tracking-tight">Pay cafés in stablecoins.</p>
       <p className="mt-1.5 text-[14px] text-sub">Splash never holds your money. It stays in your own wallet.</p>
       {configured ? (
@@ -201,6 +237,17 @@ function Activity({ address }: { address: string }) {
   );
 }
 
+/** The real number of shops taking Splash (spec 5.7c: never an invented count). */
+function ShopsCount() {
+  const { data } = useJson<{ count: number }>("/api/shops");
+  const n = typeof data?.count === "number" ? data.count : null;
+  return (
+    <span className="block text-[13px] text-sub">
+      {n === null ? "Order at the table" : `${n} ${n === 1 ? "shop" : "shops"} · order at the table`}
+    </span>
+  );
+}
+
 export function HomeScreen() {
   const wallet = useSplashWallet();
   const signedIn = wallet.authenticated && wallet.address;
@@ -209,16 +256,21 @@ export function HomeScreen() {
   return (
     <RiseIn className="flex flex-col gap-4">
       <header data-rise className="flex items-center gap-3 pt-1">
-        <span className="orb orb-teal h-12 w-12 text-[16px] font-bold" aria-hidden="true">
-          {initials}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] text-sub">{greeting()}</p>
-          <p className="truncate text-[18px] font-bold tracking-tight">
-            {signedIn ? `${wallet.address!.slice(0, 4)}…${wallet.address!.slice(-4)}` : "Welcome to Splash"}
-          </p>
-        </div>
+        <Link href="/me" aria-label="Me and settings" className="press flex min-w-0 flex-1 items-center gap-3">
+          <span className="orb orb-teal h-12 w-12 shrink-0 text-[16px] font-bold" aria-hidden="true">
+            {initials}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[13px] text-sub">{greeting()}</span>
+            <span className="block truncate text-[18px] font-bold tracking-tight">
+              {signedIn ? `${wallet.address!.slice(0, 4)}…${wallet.address!.slice(-4)}` : "Welcome"}
+            </span>
+          </span>
+        </Link>
         <NetworkChip />
+        <Link href="/recipients" aria-label="Recipients" className="btn-secondary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
+          <UsersThree size={20} />
+        </Link>
       </header>
 
       <div data-rise>
@@ -236,44 +288,44 @@ export function HomeScreen() {
         ))}
       </nav>
 
-      <Link data-rise href="/zeke" className="glass press flex min-h-[60px] items-center gap-3 rounded-full py-2 pl-2 pr-2" style={{ borderRadius: 999 }}>
-        <Orb tone="violet" size="sm">
-          <Sparkle size={18} weight="fill" />
-        </Orb>
-        <span className="flex-1 truncate text-[15px] text-sub">Ask Zeke: &ldquo;pay Aisyah RM50&rdquo;</span>
-        <span className="btn-secondary grid h-11 w-11 place-items-center rounded-full" aria-hidden="true">
-          <Microphone size={20} />
-        </span>
-        <span className="btn-primary grid h-11 w-11 place-items-center rounded-full" aria-hidden="true">
-          <Paperclip size={20} />
-        </span>
-      </Link>
-
-      <div data-rise className="grid grid-cols-2 gap-3">
-        <Link href="/grow" className="glass press flex items-center gap-3 p-4">
-          <Orb tone="green" size="md">
-            <Plant size={20} weight="fill" />
+      <div data-rise className="glass flex min-h-[60px] items-center gap-2 py-2 pl-2 pr-2" style={{ borderRadius: 999 }}>
+        <Link href="/zeke" className="press flex min-h-11 min-w-0 flex-1 items-center gap-3">
+          <Orb tone="violet" size="sm">
+            <Sparkle size={18} weight="fill" />
           </Orb>
-          <span>
-            <span className="block text-[13px] text-sub">Grow</span>
-            <span className="block text-[16px] font-bold leading-tight">Earn on USDC</span>
-          </span>
+          <span className="truncate text-[15px] text-sub">Ask Zeke: &ldquo;pay Aisyah RM50&rdquo;</span>
         </Link>
-        <Link href="/card" className="glass press flex items-center gap-3 p-4">
-          <Orb tone="ink" size="md">
-            <CreditCard size={20} weight="fill" />
-          </Orb>
-          <span>
-            <span className="block text-[13px] text-sub">Splash Card</span>
-            <span className="block text-[16px] font-bold leading-tight">Coming soon</span>
-          </span>
+        <Link href="/zeke?mode=speak" aria-label="Speak to Zeke" className="btn-secondary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
+          <Microphone size={20} />
+        </Link>
+        <Link href="/zeke?mode=upload" aria-label="Upload a photo or file to Zeke" className="btn-primary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
+          <Paperclip size={20} />
         </Link>
       </div>
 
+      <Link data-rise href="/shops" className="glass press flex items-center gap-3 p-4">
+        <Orb tone="red" size="md">
+          <Storefront size={20} weight="fill" />
+        </Orb>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-semibold">Shops on Splash</span>
+          <ShopsCount />
+        </span>
+        <CaretRight size={18} weight="bold" className="text-sub" aria-hidden="true" />
+      </Link>
+
       {signedIn ? (
-        <div data-rise>
+        <section data-rise aria-labelledby="recent-activity" className="flex flex-col gap-2">
+          <div className="flex items-center justify-between px-1">
+            <h2 id="recent-activity" className="text-[18px] font-bold tracking-tight">
+              Recent activity
+            </h2>
+            <Link href="/assets" aria-label="See all: Recent activity" className="press grid h-11 w-11 place-items-center rounded-full text-sub">
+              <CaretRight size={18} weight="bold" />
+            </Link>
+          </div>
           <Activity address={wallet.address!} />
-        </div>
+        </section>
       ) : null}
 
       <p data-rise className="px-1 text-center text-[12px] text-faint">

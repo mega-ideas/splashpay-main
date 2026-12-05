@@ -1,0 +1,113 @@
+import { test, expect, signIn, fakeApi } from "./fixtures/api";
+
+// Me, Change photo, .sns link-out and Verify once. /api/me is faked by the
+// fixtures ({ handle: "sky" }); the watch-only wallet stands in for sign-in.
+
+/** A 1×1 PNG, made in the test: nothing leaves the browser. */
+const PNG_1X1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+test("signed out: asks to sign in, says it isn't set up here", async ({ page }) => {
+  await page.goto("/me");
+  await expect(page.getByRole("heading", { name: "Sign in to see your profile" })).toBeVisible();
+  await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
+  await expect(page.getByText(/Splash never holds your money/)).toBeVisible();
+});
+
+test("signed in: handle, wallet, links to security, appearance and verify", async ({ page }) => {
+  await signIn(page);
+  let asked = "";
+  await fakeApi(page, {
+    "/api/me": async (route) => {
+      asked = new URL(route.request().url()).search;
+      await route.fulfill({ json: { handle: "sky" } });
+    },
+  });
+  await page.goto("/me");
+  await expect(page.getByText("@sky", { exact: true })).toBeVisible();
+  await expect(page.getByText("CJgN…CX7T")).toBeVisible();
+  expect(asked).toContain("wallet=CJgNr76mw4yX4ED6LabDQjKdn64x7d4ySzVDLUgdCX7T");
+  await expect(page.getByRole("link", { name: /ID not verified/ })).toHaveAttribute("href", "/me/verify");
+  await expect(page.getByRole("link", { name: /Your keys/ })).toHaveAttribute("href", "/me/security");
+  const account = page.getByRole("navigation", { name: "Account" });
+  await expect(account.getByRole("link", { name: /Security/ })).toHaveAttribute("href", "/me/security");
+  await expect(account.getByRole("link", { name: /Appearance/ })).toHaveAttribute("href", "/me/appearance");
+  await expect(account.getByRole("link", { name: /Verify once/ })).toHaveAttribute("href", "/me/verify");
+  await expect(account.getByRole("link", { name: /Splash for business/ })).toHaveAttribute("href", "/business");
+  await expect(page.getByRole("link", { name: "Change profile photo" })).toHaveAttribute("href", "/me/photo");
+  await expect(page.getByRole("link", { name: "Find my name" })).toHaveAttribute("href", "/me/sns");
+  await expect(page.getByRole("link", { name: "More" })).toHaveAttribute("href", "/more");
+  await expect(page.getByText("Splash never holds your money. Your wallet and keys are yours.")).toBeVisible();
+});
+
+test("no @handle yet: points to where you claim one", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, { "/api/me": { handle: null } });
+  await page.goto("/me");
+  await expect(page.getByRole("link", { name: "Get your @handle" })).toHaveAttribute("href", "/send");
+});
+
+test("crypto details: simple by default, saved on this device", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/me");
+  const sw = page.getByRole("switch", { name: "Crypto details" });
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByText(/Off · simple view in RM/)).toBeVisible();
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  expect(await page.evaluate(() => localStorage.getItem("splash-crypto-details"))).toBe("crypto");
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Crypto details" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("change photo: downscaled and kept on the device, never uploaded", async ({ page }) => {
+  await signIn(page);
+  const sent: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET") sent.push(`${r.method()} ${r.url()}`);
+  });
+  await page.goto("/me/photo");
+  await expect(page.getByText(/never uploaded to Splash or anyone else/)).toBeVisible();
+  await expect(page.getByRole("img", { name: "Your initials" })).toBeVisible();
+
+  await page.getByLabel("Choose from library").setInputFiles({ name: "me.txt", mimeType: "text/plain", buffer: Buffer.from("hi") });
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Choose a photo");
+
+  await page.getByLabel("Choose from library").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG_1X1 });
+  await expect(page.getByText("Photo saved on this phone")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Your profile photo" })).toBeVisible();
+  const stored = await page.evaluate(() => localStorage.getItem("splash-avatar"));
+  expect(stored).toMatch(/^data:image\/jpeg;base64,/);
+  expect(stored!.length).toBeLessThan(200_000);
+  expect(sent).toEqual([]);
+
+  // The Me screen shows it too.
+  await page.getByRole("link", { name: "Done" }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByRole("img", { name: "Your profile photo" })).toBeVisible();
+
+  await page.goto("/me/photo");
+  await page.getByRole("button", { name: "Remove photo" }).click();
+  await expect(page.getByText("Photo removed")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("splash-avatar"))).toBeNull();
+  await expect(page.getByText("Use an NFT from my wallet")).toBeVisible();
+});
+
+test(".sns: a link out to sns.id in a new tab; Splash sells no names", async ({ page }) => {
+  await page.goto("/me/sns");
+  const out = page.getByRole("link", { name: /Open sns\.id/ });
+  await expect(out).toHaveAttribute("href", "https://www.sns.id/");
+  await expect(out).toHaveAttribute("target", "_blank");
+  await expect(out).toHaveAttribute("rel", /noopener/);
+  await expect(page.getByText(/Splash Pay doesn't sell names/)).toBeVisible();
+  await expect(page.getByRole("button")).toHaveCount(0);
+});
+
+test("verify once: coming soon, the real RM 1,500 cap, Start disabled, no ID fields", async ({ page }) => {
+  await page.goto("/me/verify");
+  await expect(page.getByRole("heading", { name: "Verify once" })).toBeVisible();
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+  await expect(page.getByText("Up to RM 1,500 a day")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start · coming soon" })).toBeDisabled();
+  await expect(page.locator("input, textarea, select")).toHaveCount(0);
+  await expect(page.getByText(/licensed payments partner/)).toBeVisible();
+});

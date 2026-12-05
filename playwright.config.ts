@@ -38,6 +38,10 @@ const serverEnv: Record<string, string> = {
   DATABASE_URL: "",
   PGLITE_DIR: ".data/pglite-e2e",
   DEMO_SHOP_WALLET: E2E_SHOP_WALLET,
+  // Empty so Zeke's Speak and Upload say "Not set up on this server" whatever
+  // .env.local holds, and no test can reach OpenAI or Anthropic.
+  OPENAI_API_KEY: "",
+  ANTHROPIC_API_KEY: "",
   // Empty so the webhook answers "not set up" whatever .env.local holds.
   HELIUS_WEBHOOK_SECRET: "",
 };

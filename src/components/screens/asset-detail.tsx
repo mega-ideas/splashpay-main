@@ -1,0 +1,293 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowDown, Bank, Coffee, PaperPlaneTilt, Plant, QrCode, Scan, ShieldCheck, Warning, WarningCircle } from "@phosphor-icons/react";
+import { GlassCard } from "@/components/glass/glass-card";
+import { Orb, type OrbTone } from "@/components/glass/orb";
+import { Amount } from "@/components/glass/amount";
+import { PillButton } from "@/components/glass/pill-button";
+import { TokenBadge } from "@/components/screens/assets";
+import { useSplashWallet } from "@/components/wallet/wallet-provider";
+import { useBalances, useJson, usePrices } from "@/lib/client/hooks";
+import { formatRinggit, formatUnits } from "@/lib/money";
+import { PEG_BAND_BPS, pegLine, pegVerdict, type PegCheck } from "@/lib/peg";
+import { publicConfig, solscanTx } from "@/lib/config";
+import { tokenByMint, tokensFor, type TokenSymbol } from "@/lib/solana/tokens";
+import type { ActivityItem } from "@/lib/activity";
+import { cn } from "@/lib/cn";
+
+const KIND: Record<TokenSymbol, string> = {
+  USDC: "US dollar stablecoin",
+  USDT: "US dollar stablecoin",
+  MYRC: "Ringgit stablecoin",
+};
+
+const ABOUT: Record<TokenSymbol, string> = {
+  USDC: "A US dollar stablecoin: 1 USDC aims to be worth US$1. It isn't a bank deposit.",
+  USDT: "A US dollar stablecoin: 1 USDT aims to be worth US$1. It isn't a bank deposit.",
+  MYRC: "A ringgit stablecoin: 1 MYRC aims to be worth RM 1. It isn't a bank deposit.",
+};
+
+const time = (iso: string) =>
+  new Date(iso).toLocaleString("en-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+/** Signed peg deviation over 7 days, with the ±1% band. Decorative; the verdict is in text. */
+function PegChart({ series, tone }: { series: number[]; tone: "teal" | "red" }) {
+  if (series.length < 2) return null;
+  const W = 300;
+  const H = 64;
+  const span = Math.max(PEG_BAND_BPS * 1.5, ...series.map((v) => Math.abs(v)));
+  const y = (bps: number) => H / 2 - (bps / span) * (H / 2 - 4);
+  const pts = series.map((v, i) => `${((i / (series.length - 1)) * W).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className={cn("mt-3 h-16 w-full", tone === "teal" ? "text-teal" : "text-red")} aria-hidden="true" preserveAspectRatio="none">
+      <rect x="0" y={y(PEG_BAND_BPS)} width={W} height={y(-PEG_BAND_BPS) - y(PEG_BAND_BPS)} fill="var(--chip-neutral-bg)" />
+      <line x1="0" x2={W} y1={H / 2} y2={H / 2} stroke="var(--line)" strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function PegCard({ symbol }: { symbol: TokenSymbol }) {
+  const { data, error, loading } = useJson<PegCheck>(`/api/peg?symbol=${symbol}`, { refreshMs: 60_000 });
+  const ok = data?.status === "held";
+  const off = data?.status === "off-peg";
+  return (
+    <GlassCard data-rise className="p-4">
+      <div className="flex items-center gap-3">
+        <Orb tone={ok ? "teal" : off ? "red" : "ink"} size="md">
+          {off ? <Warning size={20} weight="fill" /> : <ShieldCheck size={20} weight="fill" />}
+        </Orb>
+        <h2 id="peg-title" className="flex-1 text-[16px] font-semibold">
+          Peg check
+        </h2>
+      </div>
+      {loading ? (
+        <div className="mt-3 h-20 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
+      ) : error || !data ? (
+        <p className="mt-3 text-[14px] text-sub">Couldn&apos;t load the peg check from CoinGecko right now. {error}</p>
+      ) : (
+        <>
+          {data.price ? <p className="tabular mt-3 text-[22px] font-semibold tracking-tight">{pegLine(data.symbol, data.peg, BigInt(data.price))}</p> : null}
+          <p className={cn("mt-1 text-[14px] font-semibold", ok ? "text-teal" : off ? "text-red" : "text-sub")}>{pegVerdict(data)}</p>
+          {data.status !== "unavailable" ? <PegChart series={data.series} tone={ok ? "teal" : "red"} /> : null}
+          <p className="mt-2 text-[12px] text-sub">
+            Price data by CoinGecko
+            {data.asOf ? ` · ${time(data.asOf)}` : ""}
+            {data.stale ? " · last good price" : ""}
+          </p>
+        </>
+      )}
+    </GlassCard>
+  );
+}
+
+interface Row {
+  key: string;
+  title: string;
+  sub: string;
+  amount: string;
+  incoming: boolean;
+  chip: string;
+  tone: OrbTone;
+  Icon: typeof Coffee;
+  href: string | null;
+  external: boolean;
+}
+
+/** The activity items that moved this token, as display rows. */
+export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
+  const out: Row[] = [];
+  for (const it of items) {
+    if (it.kind === "order") {
+      const paid = it.order.payMint ? tokenByMint(publicConfig.cluster, it.order.payMint)?.symbol : null;
+      if (paid !== symbol) continue;
+      out.push({
+        key: it.order.id,
+        title: it.order.shop.name,
+        sub: `Splash Menus · ${time(it.at)}`,
+        amount: `−${formatRinggit(it.order.totalSen)}`,
+        incoming: false,
+        chip: "Paid",
+        tone: "gold",
+        Icon: Coffee,
+        href: `/receipt/${it.order.id}`,
+        external: false,
+      });
+      continue;
+    }
+    if (it.symbol !== symbol) continue;
+    const amt = formatUnits(BigInt(it.amountBase), it.decimals, 2);
+    if (it.kind === "deposit") {
+      const checking = it.state === "checking" || it.state === "still-checking";
+      out.push({
+        key: it.id,
+        title: it.from ? `From ··${it.from}` : "Deposit",
+        sub: `Added · ${time(it.at)}`,
+        amount: `+${amt}`,
+        incoming: true,
+        chip: it.state === "rejected" ? "Not accepted" : checking ? "Checking" : "Received",
+        tone: it.state === "rejected" ? "red" : checking ? "gold" : "green",
+        Icon: ArrowDown,
+        href: "/add",
+        external: false,
+      });
+      continue;
+    }
+    const incoming = it.kind === "received";
+    out.push({
+      key: it.id,
+      title: it.kind === "received" ? `From ${it.who}` : it.who,
+      sub: `${it.kind === "cashout" ? "Cash out" : incoming ? "Splash user" : "Sent"} · ${time(it.at)}`,
+      amount: `${incoming ? "+" : "−"}${amt}`,
+      incoming,
+      chip: it.kind === "cashout" ? "Cashed out" : incoming ? "Received" : "Sent",
+      tone: it.kind === "cashout" ? "violet" : incoming ? "green" : "blue",
+      Icon: it.kind === "cashout" ? Bank : PaperPlaneTilt,
+      href: it.txSig ? solscanTx(it.txSig) : null,
+      external: true,
+    });
+  }
+  return out;
+}
+
+function ActivityList({ address, symbol }: { address: string; symbol: TokenSymbol }) {
+  const { data, error } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000 });
+  const rows = data ? rowsFor(data.items, symbol) : [];
+  return (
+    <section data-rise className="flex flex-col gap-2" aria-labelledby="activity-title">
+      <h2 id="activity-title" className="px-1 text-[15px] font-semibold text-sub">
+        Activity
+      </h2>
+      <GlassCard rise={false} className="px-4 py-1">
+        {error && !data ? (
+          <p className="py-4 text-[14px] text-sub">Couldn&apos;t load activity. {error}</p>
+        ) : !data ? (
+          <div className="my-3 h-12 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
+        ) : rows.length === 0 ? (
+          <p className="py-4 text-[14px] text-sub">No {symbol} activity yet.</p>
+        ) : (
+          <ul aria-label={`${symbol} activity`}>
+            {rows.map((r, i) => {
+              const body = (
+                <>
+                  <Orb tone={r.tone} size="md">
+                    <r.Icon size={20} weight="fill" />
+                  </Orb>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[16px] font-semibold">{r.title}</span>
+                    <span className="block text-[13px] text-sub">{r.sub}</span>
+                  </span>
+                  <span className="flex flex-col items-end gap-0.5">
+                    <span className={cn("tabular text-[16px] font-semibold", r.incoming && "text-green")}>{r.amount}</span>
+                    <span className="text-[12px] text-sub">{r.chip}</span>
+                  </span>
+                </>
+              );
+              const cls = "flex min-h-16 items-center gap-3 py-2.5";
+              return (
+                <li key={r.key} className={cn(i > 0 && "border-t border-line")}>
+                  {r.href ? (
+                    r.external ? (
+                      <a href={r.href} target="_blank" rel="noreferrer" className={cn(cls, "press")}>
+                        {body}
+                      </a>
+                    ) : (
+                      <Link href={r.href} className={cn(cls, "press")}>
+                        {body}
+                      </Link>
+                    )
+                  ) : (
+                    <div className={cls}>{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </GlassCard>
+    </section>
+  );
+}
+
+const ACTIONS: Array<{ href: string; label: string; tone: OrbTone; Icon: typeof Scan; only?: TokenSymbol }> = [
+  { href: "/scan", label: "Pay", tone: "gold", Icon: Scan },
+  { href: "/send", label: "Send", tone: "blue", Icon: PaperPlaneTilt },
+  { href: "/receive", label: "Receive", tone: "green", Icon: QrCode },
+  { href: "/grow", label: "Earn", tone: "teal", Icon: Plant, only: "USDC" },
+];
+
+export function AssetDetailScreen({ symbol }: { symbol: TokenSymbol }) {
+  const wallet = useSplashWallet();
+  const address = wallet.authenticated ? wallet.address : null;
+  const balances = useBalances(address);
+  const prices = usePrices();
+  const onNetwork = tokensFor(publicConfig.cluster).some((t) => t.symbol === symbol);
+  const row = balances.data?.tokens.find((t) => t.symbol === symbol) ?? null;
+  // Token amount to 2 places as "cents" for the big figure (rounded down).
+  const cents = row ? BigInt(row.base) / 10n ** BigInt(Math.max(0, row.decimals - 2)) : null;
+
+  return (
+    <>
+      <GlassCard data-rise strong className="p-5">
+        <div className="flex items-center gap-3">
+          <TokenBadge symbol={symbol} image={prices.data?.images[symbol]} size="lg" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] text-sub">
+              {KIND[symbol]} · {symbol}
+            </span>
+            <span className="block text-[13px] text-sub">On Solana</span>
+          </span>
+        </div>
+        <div className="mt-4 min-h-[52px]">
+          {!address ? (
+            <p className="text-[15px] text-sub">
+              {wallet.configured ? "Sign in to see your balance." : "Sign-in isn't set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID)."}
+            </p>
+          ) : !onNetwork ? (
+            <p className="text-[15px] text-sub">{symbol} isn&apos;t on {publicConfig.cluster} in this app. Judge mode uses devnet USDC.</p>
+          ) : balances.error && !balances.data ? (
+            <p className="text-[15px] text-red">Couldn&apos;t load your balance. {balances.error}</p>
+          ) : cents === null ? (
+            <div className="h-[44px] w-44 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
+          ) : (
+            <p className="flex items-baseline gap-2">
+              <Amount sen={cents} currency={null} className="text-[42px]" />
+              <span className="text-[17px] font-semibold text-sub">{symbol}</span>
+            </p>
+          )}
+        </div>
+        {address && row ? (
+          <p className="mt-1 text-[13px] text-sub">
+            {row.sen !== null ? `≈ ${formatRinggit(BigInt(row.sen))}` : "No RM price right now"} · wallet ··{address.slice(-4)}
+          </p>
+        ) : null}
+        <nav aria-label={`${symbol} actions`} className="mt-4 grid grid-cols-4 gap-2">
+          {ACTIONS.filter((a) => !a.only || a.only === symbol).map(({ href, label, tone, Icon }) => (
+            <Link key={label} href={href} className="press flex flex-col items-center gap-1.5 py-1">
+              <Orb tone={tone} size="md">
+                <Icon size={20} weight="bold" />
+              </Orb>
+              <span className="text-[13px] font-semibold">{label}</span>
+            </Link>
+          ))}
+        </nav>
+      </GlassCard>
+
+      <p data-rise className="flex items-start gap-2 px-1 text-[13px] text-sub">
+        <WarningCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+        {ABOUT[symbol]}
+      </p>
+
+      <PegCard symbol={symbol} />
+
+      {address ? (
+        <ActivityList address={address} symbol={symbol} />
+      ) : wallet.configured ? (
+        <PillButton data-rise onClick={wallet.login}>
+          Sign in
+        </PillButton>
+      ) : null}
+    </>
+  );
+}

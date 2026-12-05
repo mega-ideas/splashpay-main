@@ -1,0 +1,184 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { motion } from "motion/react";
+import { ArrowClockwise, WarningCircle } from "@phosphor-icons/react";
+import { GlassCard } from "@/components/glass/glass-card";
+import { RiseIn } from "@/components/glass/rise";
+import { PillButton } from "@/components/glass/pill-button";
+import { CoinBadge } from "@/components/market/coin-badge";
+import { PriceSource } from "@/components/market/price-source";
+import { Sparkline } from "@/components/market/sparkline";
+import { UnitToggle } from "@/components/market/unit-toggle";
+import { useJson } from "@/lib/client/hooks";
+import { SEGMENTS, SEGMENT_INFO, formatPct, formatPrice, trendOf, type MarketListResponse, type MarketRow, type Segment, type Vs } from "@/lib/market";
+import { SHEET_SPRING } from "@/lib/motion";
+import { cn } from "@/lib/cn";
+
+const NOTES: Partial<Record<Segment, string>> = {
+  stocks: "Watch only. Tokenized US stocks on Solana. They aren't offered to users in Malaysia, so there's no buy button.",
+  stable: "Peg checks run before every Splash payment. On peg means within 1% of US$1 (or RM 1 for MYRC).",
+};
+
+/** Keep the chosen list and unit in the address, so Back from a coin returns to them. */
+function remember(segment: Segment, vs: Vs) {
+  const q = new URLSearchParams();
+  if (segment !== "top") q.set("segment", segment);
+  if (vs !== "myr") q.set("vs", vs);
+  const s = q.toString();
+  window.history.replaceState(window.history.state, "", `/market${s ? `?${s}` : ""}`);
+}
+
+export function MarketScreen({ initialSegment, initialVs }: { initialSegment: Segment; initialVs: Vs }) {
+  const [segment, setSegment] = useState<Segment>(initialSegment);
+  const [vs, setVs] = useState<Vs>(initialVs);
+  const list = useJson<MarketListResponse>(`/api/market?segment=${segment}&vs=${vs}`, { refreshMs: 60_000 });
+  // The hook keeps the last answer while a new one loads: only show it if it's for this list.
+  const data = list.data && list.data.segment === segment && list.data.vs === vs ? list.data : null;
+
+  const pick = (s: Segment) => {
+    setSegment(s);
+    remember(s, vs);
+  };
+  const pickVs = (v: Vs) => {
+    setVs(v);
+    remember(segment, v);
+  };
+
+  return (
+    <RiseIn className="flex flex-col gap-4">
+      <header data-rise className="flex items-center justify-between gap-3 pt-2">
+        <div className="min-w-0">
+          <h1 className="text-[28px] font-bold tracking-tight">Market</h1>
+          <p className="text-[13px] text-sub">Prices by CoinGecko · buy on a regulated exchange</p>
+        </div>
+        <UnitToggle value={vs} onChange={pickVs} />
+      </header>
+
+      <div data-rise role="tablist" aria-label="Market lists" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+        {SEGMENTS.map((s) => {
+          const on = s === segment;
+          return (
+            <button
+              key={s}
+              type="button"
+              role="tab"
+              id={`market-tab-${s}`}
+              aria-selected={on}
+              aria-controls="market-panel"
+              onClick={() => pick(s)}
+              className={cn(
+                "press relative min-h-11 shrink-0 rounded-full px-3.5 text-[14px] font-semibold",
+                on ? "text-[var(--btn-primary-text)]" : "text-ink",
+              )}
+              style={on ? undefined : { background: "var(--chip-neutral-bg)" }}
+            >
+              {on ? <motion.span layoutId="market-seg-pill" className="btn-primary absolute inset-0 rounded-full" transition={SHEET_SPRING} /> : null}
+              <span className="relative">{SEGMENT_INFO[s].label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div id="market-panel" role="tabpanel" aria-labelledby={`market-tab-${segment}`} className="flex flex-col gap-3">
+        {NOTES[segment] ? <p className="px-1 text-[13px] text-sub">{NOTES[segment]}</p> : null}
+
+        {data ? (
+          <MarketList rows={data.rows} segment={segment} vs={vs} />
+        ) : list.error ? (
+          <GlassCard rise={false} className="flex flex-col items-start gap-3 p-5">
+            <div className="flex items-start gap-3">
+              <WarningCircle size={22} weight="fill" className="mt-0.5 shrink-0 text-red" />
+              <p className="text-[15px]">
+                <strong>Couldn&apos;t load prices.</strong> {list.error}
+              </p>
+            </div>
+            <PillButton variant="secondary" onClick={list.reload}>
+              <ArrowClockwise size={18} />
+              Try again
+            </PillButton>
+          </GlassCard>
+        ) : (
+          <ListSkeleton />
+        )}
+
+        <PriceSource asOf={data?.asOf ?? null} stale={Boolean(data?.stale)} />
+      </div>
+    </RiseIn>
+  );
+}
+
+function ListSkeleton() {
+  return (
+    <GlassCard rise={false} className="flex flex-col gap-1 p-2" aria-busy="true" aria-label="Loading prices">
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className="flex min-h-14 items-center gap-3 px-2">
+          <span className="h-9 w-9 shrink-0 animate-pulse rounded-full" style={{ background: "var(--chip-neutral-bg)" }} />
+          <span className="h-4 flex-1 animate-pulse rounded-lg" style={{ background: "var(--chip-neutral-bg)" }} />
+          <span className="h-4 w-20 animate-pulse rounded-lg" style={{ background: "var(--chip-neutral-bg)" }} />
+        </div>
+      ))}
+    </GlassCard>
+  );
+}
+
+function MarketList({ rows, segment, vs }: { rows: MarketRow[]; segment: Segment; vs: Vs }) {
+  if (rows.length === 0) {
+    return (
+      <GlassCard rise={false} className="p-5">
+        <p className="text-[15px] text-sub">CoinGecko has nothing in this list right now.</p>
+      </GlassCard>
+    );
+  }
+  const showRank = segment === "top" || segment === "solana";
+  return (
+    <GlassCard rise={false} className="p-2">
+      <div className="flex items-center gap-2.5 px-2 pb-1 pt-1.5 text-[12px] font-semibold text-sub" aria-hidden="true">
+        <span className="flex-1">{showRank ? "# Coin" : segment === "stocks" ? "Stock" : "Coin"}</span>
+        {segment === "stable" ? null : <span className="w-12 text-center">7 days</span>}
+        <span className="min-w-[84px] text-right">{segment === "stable" ? "Price · peg" : "Price · 24h"}</span>
+      </div>
+      <ul className="flex flex-col">
+        {rows.map((r) => (
+          <li key={r.id}>
+            <Row row={r} segment={segment} vs={vs} showRank={showRank} />
+          </li>
+        ))}
+      </ul>
+    </GlassCard>
+  );
+}
+
+function Row({ row, segment, vs, showRank }: { row: MarketRow; segment: Segment; vs: Vs; showRank: boolean }) {
+  const trend = trendOf(row.change24h);
+  // MYRC is always shown in RM: its peg is RM 1.
+  const priceVs: Vs = row.peg?.against === "MYR" ? "myr" : vs;
+  const sub = segment === "stocks" ? `${row.symbol} · xStocks` : row.symbol;
+  return (
+    <Link
+      href={`/market/${encodeURIComponent(row.id)}${vs === "usd" ? "?vs=usd" : ""}`}
+      className="press flex min-h-14 items-center gap-2.5 rounded-2xl px-2 py-1.5 hover:bg-[var(--chip-neutral-bg)]"
+    >
+      {showRank ? <span className="tabular w-5 shrink-0 text-right text-[12px] text-sub">{row.rank ?? ""}</span> : null}
+      <CoinBadge symbol={row.symbol} image={row.image} size={36} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold leading-tight">{row.name}</span>
+        <span className="block truncate text-[12px] text-sub">{sub}</span>
+      </span>
+      {segment === "stable" ? null : <Sparkline values={row.spark} width={48} />}
+      <span className="min-w-[84px] shrink-0 text-right">
+        <span className="tabular block text-[14px] font-semibold">{formatPrice(row.price, priceVs)}</span>
+        {row.peg ? (
+          <span className={cn("block text-[12px] font-semibold", row.peg.status === "on" ? "text-green" : "text-red")}>
+            {row.peg.status === "on" ? "On peg" : "Off peg"}
+          </span>
+        ) : (
+          <span className={cn("tabular block text-[12px] font-semibold", trend === "up" ? "text-green" : trend === "down" ? "text-red" : "text-sub")}>
+            {formatPct(row.change24h)}
+          </span>
+        )}
+      </span>
+    </Link>
+  );
+}

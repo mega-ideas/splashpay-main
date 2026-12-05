@@ -5,6 +5,7 @@ const SCREENS = [
   "/",
   "/grow",
   "/market",
+  "/market/solana",
   "/zeke",
   "/send",
   "/receive",
@@ -17,16 +18,39 @@ const SCREENS = [
   "/m/kopi-corner/t/7",
   "/shop/kopi-corner",
   "/scan",
+  "/assets",
+  "/assets/USDC",
+  "/assets/MYRC",
+  "/recipients",
+  "/recipients/new",
+  "/shops",
+  "/shops/kopi-corner",
+  "/business",
+  "/business/shop/start",
+  "/business/shop/details",
+  "/business/shop/verify",
+  "/business/shop/menu-photo",
+  "/business/shop/tables",
+  "/business/shop/ready",
+  "/more",
+  "/me",
+  "/me/photo",
+  "/me/sns",
+  "/me/verify",
+  "/grow/explore",
+  "/grow/earn",
+  "/grow/funds",
+  "/grow/jupiter-lend-usdc",
 ];
 
 test("home, signed out: honest copy, no fake balance", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Welcome to Splash")).toBeVisible();
+  await expect(page.getByText("Welcome", { exact: true })).toBeVisible();
   await expect(page.getByText("Splash never holds your money. It stays in your own wallet.")).toBeVisible();
   await expect(page.getByText(/Sign-in isn't set up on this server/)).toBeVisible();
   await expect(page.getByText("Judge mode · devnet")).toBeVisible();
   await expect(page.getByText("Price data by CoinGecko · Splash never holds your money")).toBeVisible();
-  await expect(page.getByText("Your money").first()).toBeVisible();
+  await expect(page.getByText("Wallet balance").first()).toBeVisible();
 });
 
 test("home, signed in: balance from the wallet and both units", async ({ page }) => {
@@ -52,7 +76,8 @@ test("bottom nav moves between the tabs", async ({ page }) => {
   await expect(nav.getByRole("link", { name: "Grow" })).toHaveAttribute("aria-current", "page");
 
   await nav.getByRole("link", { name: "Market" }).click();
-  await expect(page.getByText("Market is coming soon")).toBeVisible();
+  await expect(page).toHaveURL(/\/market$/);
+  await expect(page.getByRole("heading", { name: "Market" })).toBeVisible();
 
   await nav.getByRole("link", { name: "Zeke" }).click();
   await expect(page).toHaveURL(/\/zeke$/);
@@ -65,10 +90,10 @@ test("money actions open their screens", async ({ page }) => {
   await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Money actions" });
   for (const [label, path] of [
-    ["Add", "/add"],
+    ["Deposit", "/add"],
     ["Receive", "/receive"],
     ["Send", "/send"],
-    ["Cash out", "/cash-out"],
+    ["More", "/more"],
   ] as const) {
     await actions.getByRole("link", { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));

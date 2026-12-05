@@ -14,6 +14,13 @@ const schema = z.object({
   JUPITER_API_KEY: z.string().optional(),
   DATABASE_URL: z.string().optional(),
   PRIVY_APP_SECRET: z.string().optional(),
+  // Zeke (draft-only assistant). Keys only ever go into provider fetch headers.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  // Flags: "true" / "false"; empty means the default (spec section 8).
+  ZEKE_ENABLED: z.string().optional(),
+  VOICE_ENABLED: z.string().optional(),
+  ZEKE_ALLOWANCE_ENABLED: z.string().optional(),
 });
 
 let cached: z.infer<typeof schema> | null = null;

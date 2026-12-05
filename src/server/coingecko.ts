@@ -33,7 +33,13 @@ export interface Fetched<T> {
 
 export class PriceUnavailableError extends Error {}
 
-async function cgFetch<T>(path: string): Promise<Fetched<T>> {
+/**
+ * GET a CoinGecko API path (from "/", e.g. "/coins/markets?..."), with the
+ * shared 45 s cache, in-flight de-duplication and last-good fallback. Other
+ * server modules (Market, peg checks) build on this instead of calling
+ * CoinGecko themselves, so the key header and limits live in one place.
+ */
+export async function cgFetch<T>(path: string): Promise<Fetched<T>> {
   const hit = cache.get(path) as Entry<T> | undefined;
   if (hit && Date.now() - hit.at < CACHE_MS) return { value: hit.value, asOf: new Date(hit.at), stale: false };
 

@@ -1,0 +1,15 @@
+{
+  "slug": "kopi-contoh",
+  "name": "Kopi Contoh (example)",
+  "category": "cafe",
+  "city": "Bangsar, Kuala Lumpur",
+  "settlementWallet": "98v4Ko9ytuLLaYPro8o7tNTfY3e5trJz2aYnj4LDLmeP",
+  "isDemo": false,
+  "menu": [
+    { "name": "Kopi C", "description": "Coffee with evaporated milk", "priceMyrSen": 380, "icon": "coffee" },
+    { "name": "Teh O ais limau", "description": "Iced lime tea", "priceMyrSen": 420, "icon": "coffee" },
+    { "name": "Roti telur", "description": "Egg flatbread, dhal on the side", "priceMyrSen": 450, "icon": "bread" },
+    { "name": "Kek pandan", "description": "Pandan sponge, one slice", "priceMyrSen": 600, "icon": "cake" },
+    { "name": "Mee goreng mamak", "description": "Fried yellow noodles", "priceMyrSen": 950, "icon": "bowl" }
+  ]
+}

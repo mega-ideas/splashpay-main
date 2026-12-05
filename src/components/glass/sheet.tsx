@@ -7,7 +7,7 @@ import { EASE, SHEET_SPRING } from "@/lib/motion";
 /**
  * Bottom sheet (approve sheet and friends). Spring in, drag the handle down
  * to dismiss, Escape to close, focus moves into the sheet and back out.
- * The page stays visible and blurred behind it, as in G04 / K04.
+ * The page stays visible, dimmed, behind it.
  */
 export function Sheet({
   open,
@@ -55,7 +55,7 @@ export function Sheet({
         <div className="fixed inset-0 z-50 flex items-end justify-center">
           <motion.div
             className="absolute inset-0"
-            style={{ background: "var(--scrim)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
+            style={{ background: "var(--scrim)" }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { duration: 0.32, ease: EASE.signature } }}
             exit={{ opacity: 0, transition: { duration: 0.2, ease: EASE.exit } }}

@@ -1,10 +1,10 @@
 import { cn } from "@/lib/cn";
 
-export type OrbTone = "gold" | "teal" | "blue" | "green" | "red" | "violet" | "pink" | "ink";
+export type OrbTone = "gold" | "teal" | "blue" | "green" | "red" | "violet" | "pink" | "ink" | "accent";
 
 const SIZES = { sm: 36, md: 44, lg: 58, xl: 96 } as const;
 
-/** Glossy round icon. Decorative unless given a label. */
+/** Flat round icon: a soft tint with the icon in the tone colour. Decorative unless given a label. */
 export function Orb({
   tone,
   size = "md",

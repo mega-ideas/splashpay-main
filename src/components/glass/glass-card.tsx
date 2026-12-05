@@ -7,7 +7,7 @@ type Props = React.HTMLAttributes<HTMLDivElement> & {
   rise?: boolean;
 };
 
-/** Frosted panel over the aurora. Tokens only; fallbacks live in globals.css. */
+/** Solid card with a hairline border. Tokens only (globals.css). */
 export const GlassCard = forwardRef<HTMLDivElement, Props>(function GlassCard(
   { strong, rise = true, className, ...rest },
   ref,

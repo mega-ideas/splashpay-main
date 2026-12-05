@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Providers } from "@/components/providers";
-import { Aurora } from "@/components/glass/aurora";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,15 +16,14 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#edf1f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#120e0b" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f5f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#14100d" },
   ],
 };
 
 // Runs before first paint: marks JS as available so rise-in items may start
 // hidden. If this never runs, everything simply shows without animation.
-// Also applies the saved "Lighter glass" choice before paint.
-const bootScript = `(function(){var d=document.documentElement;d.classList.add('js');try{if(localStorage.getItem('splash-blur')==='low')d.dataset.blur='low'}catch(e){}})()`;
+const bootScript = `(function(){var d=document.documentElement;d.classList.add('js');try{localStorage.removeItem('splash-blur')}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -35,7 +33,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Providers>
-          <Aurora />
           <div className="app-frame">{children}</div>
         </Providers>
       </body>

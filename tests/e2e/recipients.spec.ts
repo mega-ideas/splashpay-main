@@ -1,0 +1,177 @@
+import type { Page } from "@playwright/test";
+import { test, expect, fakeApi, signIn, json } from "./fixtures/api";
+import { AISYAH_WALLET, E2E_WALLET, HATA_DEPOSIT } from "./fixtures/addresses";
+
+const RAVI_WALLET = "GJfHjE4qit2XcXzza8AUsmPS6n7bhW6H2MSsBW8T2cEj";
+
+/**
+ * Pretend this tab already proved the wallet (as after any earlier signature).
+ * The signature is junk: only the faked routes below ever see it.
+ */
+async function cachedProof(page: Page, wallet = E2E_WALLET) {
+  await page.addInitScript((w) => {
+    sessionStorage.setItem(`splash-proof:${w}`, btoa(JSON.stringify({ wallet: w, issuedAt: new Date().toISOString(), signature: "AA==" })));
+  }, wallet);
+}
+
+const assessment = (over: Record<string, unknown> = {}) => ({
+  handle: "ravi_k",
+  address: RAVI_WALLET,
+  isMe: false,
+  firstTime: true,
+  lookalike: null,
+  handleMoved: null,
+  ...over,
+});
+
+test("signed out: asks to sign in, says it isn't set up here", async ({ page }) => {
+  await page.goto("/recipients");
+  await expect(page.getByRole("heading", { name: "Sign in to see your recipients" })).toBeVisible();
+  await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
+});
+
+test("recipients: contacts open Send prefilled; exchanges need a signature; banks are coming soon", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/recipients");
+  const contacts = page.getByRole("list", { name: "Splash contacts" });
+  const aisyah = contacts.getByRole("link", { name: "Send to @aisyah" });
+  await expect(aisyah).toHaveAttribute("href", "/send?to=aisyah");
+  await expect(contacts).toContainText(`Sent before · Splash user · ··${AISYAH_WALLET.slice(-4)}`);
+
+  await expect(page.getByRole("link", { name: /Add recipient/ })).toHaveAttribute("href", "/recipients/new");
+  await expect(page.getByText("Pay a bank account by DuitNow")).toBeVisible();
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+
+  // The watch-only test wallet can't sign the "it's me" message.
+  await page.getByRole("button", { name: "Confirm it's you to see saved recipients" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "watch-only test wallet" })).toBeVisible();
+});
+
+test("with a proven wallet: saved contacts and my exchange accounts load without asking", async ({ page }) => {
+  await signIn(page);
+  await cachedProof(page);
+  let proofHeader: string | undefined;
+  await fakeApi(page, {
+    "/api/contacts": (route) => {
+      proofHeader = route.request().headers()["x-wallet-proof"];
+      return json(route, {
+        items: [
+          { handle: "ravi_k", address: RAVI_WALLET, saved: true, sentBefore: false },
+          { handle: "aisyah", address: AISYAH_WALLET, saved: false, sentBefore: true },
+        ],
+        includesSaved: true,
+      });
+    },
+    "/api/cash-out/accounts": {
+      items: [{ id: "ex1", exchange: "hata", address: HATA_DEPOSIT, last4: HATA_DEPOSIT.slice(-4), memo: null, accepts: ["USDC"], firstSendDone: false }],
+    },
+  });
+  await page.goto("/recipients");
+  await expect(page.getByRole("link", { name: "Send to @ravi_k" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Splash contacts" })).toContainText("Saved · Splash user");
+  expect(proofHeader).toBeTruthy();
+
+  const mine = page.getByRole("list", { name: "My exchange accounts" });
+  await expect(mine.getByRole("link", { name: /My Hata/ })).toHaveAttribute("href", "/cash-out");
+  await expect(mine).toContainText(`··${HATA_DEPOSIT.slice(-4)} · RM to bank or Touch 'n Go`);
+  await expect(page.getByRole("button", { name: "Confirm it's you to see saved recipients" })).toHaveCount(0);
+});
+
+test("add recipient: lookup, first-time warning, tick, and the test wallet can't sign", async ({ page }) => {
+  await signIn(page);
+  let checkUrl = "";
+  await fakeApi(page, {
+    "/api/handles/*": (route) =>
+      route.request().url().endsWith("/ravi_k") ? json(route, { handle: "ravi_k", address: RAVI_WALLET }) : json(route, { error: "No Splash user with that handle." }, 404),
+    "/api/contacts/check": (route) => {
+      checkUrl = route.request().url();
+      return json(route, assessment());
+    },
+  });
+  await page.goto("/recipients/new");
+  await expect(page.getByRole("tab", { name: "Splash user" })).toHaveAttribute("aria-selected", "true");
+
+  const input = page.getByRole("textbox", { name: "Splash @handle" });
+  await input.fill("nobody");
+  await expect(page.getByText(/Not found/)).toBeVisible();
+
+  await input.fill("@Ravi_K");
+  await expect(input).toHaveValue("ravi_k");
+  await expect(page.getByText(`Splash user · wallet ··${RAVI_WALLET.slice(-4)}`)).toBeVisible();
+  await expect(page.getByText(`First time with @ravi_k. Ask them to confirm their wallet ends in ··${RAVI_WALLET.slice(-4)} before you save.`)).toBeVisible();
+  const url = new URL(checkUrl);
+  expect(url.searchParams.get("wallet")).toBe(E2E_WALLET);
+  expect(url.searchParams.get("handle")).toBe("ravi_k");
+
+  const save = page.getByRole("button", { name: "Save recipient" });
+  await expect(save).toBeDisabled();
+  await page.getByRole("checkbox", { name: "I checked it's really them" }).check();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByRole("alert").filter({ hasText: "watch-only test wallet" })).toBeVisible();
+});
+
+test("add recipient: saves with the proof and offers Send", async ({ page }) => {
+  await signIn(page);
+  await cachedProof(page);
+  let body: Record<string, unknown> | null = null;
+  await fakeApi(page, {
+    "/api/handles/*": (route) => json(route, { handle: "ravi_k", address: RAVI_WALLET }),
+    "/api/contacts/check": assessment(),
+    "/api/contacts": (route) => {
+      if (route.request().method() !== "POST") return json(route, { items: [], includesSaved: true });
+      body = route.request().postDataJSON();
+      return json(route, { contact: { handle: "ravi_k", address: RAVI_WALLET, saved: true, sentBefore: false } }, 201);
+    },
+  });
+  await page.goto("/recipients/new");
+  await page.getByRole("textbox", { name: "Splash @handle" }).fill("ravi_k");
+  await page.getByRole("checkbox", { name: "I checked it's really them" }).check();
+  await page.getByRole("button", { name: "Save recipient" }).click();
+  await expect(page.getByRole("heading", { name: "@ravi_k is saved" })).toBeVisible();
+  expect(body).toEqual({ handle: "ravi_k", acknowledged: true });
+  await expect(page.getByRole("link", { name: "Send to @ravi_k" })).toHaveAttribute("href", "/send?to=ravi_k");
+});
+
+test("add recipient: a lookalike of someone you know gets a red warning", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, {
+    "/api/handles/*": (route) => json(route, { handle: "a1syah", address: RAVI_WALLET }),
+    "/api/contacts/check": assessment({ handle: "a1syah", lookalike: { handle: "aisyah", address: AISYAH_WALLET } }),
+  });
+  await page.goto("/recipients/new");
+  await page.getByRole("textbox", { name: "Splash @handle" }).fill("a1syah");
+  await expect(page.getByText(/This looks like @aisyah/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save recipient" })).toBeDisabled();
+});
+
+test("add recipient: someone already known needs no tick; yourself can't be added", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, {
+    "/api/handles/*": (route) =>
+      route.request().url().endsWith("/sky") ? json(route, { handle: "sky", address: E2E_WALLET }) : json(route, { handle: "aisyah", address: AISYAH_WALLET }),
+    "/api/contacts/check": (route) =>
+      new URL(route.request().url()).searchParams.get("handle") === "sky"
+        ? json(route, assessment({ handle: "sky", address: E2E_WALLET, isMe: true, firstTime: false }))
+        : json(route, assessment({ handle: "aisyah", address: AISYAH_WALLET, firstTime: false })),
+  });
+  await page.goto("/recipients/new");
+  const input = page.getByRole("textbox", { name: "Splash @handle" });
+  await input.fill("aisyah");
+  await expect(page.getByText(`Splash user · wallet ··${AISYAH_WALLET.slice(-4)}`)).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save recipient" })).toBeEnabled();
+
+  await input.fill("sky");
+  await expect(page.getByText("That's you. You can't add yourself.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save recipient" })).toBeDisabled();
+});
+
+test("add recipient: bank accounts are coming soon, with nothing to fill in", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/recipients/new");
+  await page.getByRole("tab", { name: "Malaysian bank" }).click();
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Cash out to my own Hata or BLOX instead" })).toHaveAttribute("href", "/cash-out");
+});

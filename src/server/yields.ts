@@ -1,0 +1,74 @@
+import "server-only";
+import { NO_YIELD, VAULTS, summariseChart, type LlamaPoint, type VaultYield, type YieldsResponse } from "@/lib/yields";
+
+// DeFiLlama yields for the Explore vaults (display only, never used in a
+// transaction). One small chart request per pool (yields.llama.fi/chart/<pool>,
+// checked 5 Dec 2026) instead of the 10 MB /pools dump. Cached an hour in
+// memory; if DeFiLlama fails, the last good answer is served and marked stale.
+// With no good answer at all, the rates are null and the UI says
+// "unavailable".
+
+const BASE = "https://yields.llama.fi";
+const FRESH_MS = 60 * 60_000;
+const TIMEOUT_MS = 10_000;
+
+interface Entry {
+  at: number;
+  value: VaultYield;
+}
+
+const lastGood = new Map<string, Entry>();
+let inflight: Promise<YieldsResponse> | null = null;
+
+async function fetchPool(pool: string): Promise<VaultYield | null> {
+  try {
+    const res = await fetch(`${BASE}/chart/${encodeURIComponent(pool)}`, { signal: AbortSignal.timeout(TIMEOUT_MS), cache: "no-store" });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { status?: string; data?: LlamaPoint[] };
+    if (!Array.isArray(body.data)) return null;
+    const y = summariseChart(body.data);
+    return y.apyBps === null && y.apy30dBps === null ? null : y;
+  } catch {
+    return null;
+  }
+}
+
+async function load(): Promise<YieldsResponse> {
+  const now = Date.now();
+  let stale = false;
+  let any = false;
+  const rows = await Promise.all(
+    VAULTS.map(async (v) => {
+      const cached = lastGood.get(v.pool);
+      if (cached && now - cached.at < FRESH_MS) {
+        any = true;
+        return { ...v, ...cached.value };
+      }
+      const fresh = await fetchPool(v.pool);
+      if (fresh) {
+        lastGood.set(v.pool, { at: now, value: fresh });
+        any = true;
+        return { ...v, ...fresh };
+      }
+      if (cached) {
+        stale = true;
+        any = true;
+        return { ...v, ...cached.value };
+      }
+      return { ...v, ...NO_YIELD };
+    }),
+  );
+  return { vaults: rows, available: any, stale, source: "DeFiLlama", asOf: new Date(now).toISOString() };
+}
+
+/** All Explore vaults with DeFiLlama rates (or nulls). Never throws. */
+export async function getVaultYields(): Promise<YieldsResponse> {
+  // Collapse concurrent requests into one round of fetches.
+  if (!inflight) inflight = load().finally(() => (inflight = null));
+  return inflight;
+}
+
+export function __resetYieldsCache() {
+  lastGood.clear();
+  inflight = null;
+}

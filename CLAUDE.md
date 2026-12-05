@@ -9,7 +9,8 @@ The hero: a customer scans a café table QR, orders, pays in USDC; CoinGecko pri
 - `private/Splash_Pay_Solana_build_spec.md`: scope, priorities, routes, data model, flows, theme tokens (section 7a), tests. **Source of truth.**
 - `private/Splash_Pay_Solana_CEO_review.md`: decisions D1–D42 and failure modes.
 - `private/Splash Pay Solana hackathon build.md`: research and the day-by-day calendar.
-- `design/aurora-light/G01–G14.png` and `design/aurora-dark-kopi-night/K01–K14.png`: what screens should look like. `design/glass_flow_1–4.png`: the flows.
+- The "Splash Pay mobile v7" design canvas (49 screens): structure, copy and states for every screen. The look is Calm solid (below).
+- `design/aurora-light/G01–G14.png`, `design/aurora-dark-kopi-night/K01–K14.png` and `design/glass_flow_1–4.png`: layout and flow references from the earlier glass look.
 
 `private/` is in `.gitignore`. Never commit it, quote it in commits, or copy partner details out of it.
 
@@ -60,7 +61,7 @@ Added 5 Dec 2026 at the owner's request for a strong Rust backend. It supersedes
 
 ## Build order
 
-1. Theme tokens and glass components first: `GlassCard`, `Sheet`, `BottomNav`, `Orb`, `PillButton`, `Amount`. Then light and dark (Kopi Night) via CSS variables, System / Light / Dark, with no flash on load.
+1. Theme tokens and base components first: `GlassCard`, `Sheet`, `BottomNav`, `Orb`, `PillButton`, `Amount`. Then light and dark (Kopi Night) via CSS variables, System / Light / Dark, with no flash on load.
 2. Café checkout paid in USDC: Solana Pay reference + memo `SPL-<orderId>`, simulate, approve sheet, verify by reference and the shop's balance change.
 3. Café orders and takings feed.
 4. Add money and receive, deposit detection, "Checking" state, link wallet (Phantom, signed message).
@@ -70,11 +71,15 @@ Added 5 Dec 2026 at the owner's request for a strong Rust backend. It supersedes
 8. Settings → Security: sign-in methods, export key via Privy, backup prompt. Settings → Appearance.
 9. P1 starts only after an RM5 mainnet smoke test passes on every P0 flow: Market, Shops, Zeke drafts.
 
-## Design system: Aurora glass
+## Design system: Calm solid
 
-- Tokens are in spec section 7a. Components use tokens only, never raw hex.
-- Glass: `backdrop-filter: blur(24px) saturate(180%)` over the page glow, with content scrolling behind the nav and sheets.
-- Fallbacks: `prefers-reduced-transparency` and browsers without `backdrop-filter` get solid surfaces; `prefers-reduced-motion` turns animation off.
+Replaced Aurora glass on 5 Dec 2026 at the owner's request: the glass look was too shiny. This supersedes spec section 7a's glass recipe and orb gradients. Spec 7a's colour roles and type still apply.
+
+- Tokens live in `src/app/globals.css`. Components use tokens only, never raw hex.
+- Plain ground (`--bg-base`), solid cards with a 1px hairline border, flat tinted icon circles (`Orb`), a solid primary button, and one solid gold accent (the Scan button). No glow, blur, gloss or gradients.
+- The class names `.glass`, `.orb` and `GlassCard` are kept for history; they draw solid, flat surfaces.
+- Screen structure and copy follow the frozen v7 canvas ("Splash Pay mobile v7"); the PNGs in `design/` show the old glass look and are layout references only.
+- `prefers-reduced-motion` turns animation off.
 - The Scan camera screen is dark in both themes.
 - Mobile first at 390×844. Touch targets are at least 44px.
 
