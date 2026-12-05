@@ -26,7 +26,8 @@ import { useBalances, useJson } from "@/lib/client/hooks";
 import { formatRinggit, formatUnits, RATE_SCALE } from "@/lib/money";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
-import type { OrderView } from "@/server/orders";
+import type { ActivityItem } from "@/lib/activity";
+import { solscanTx } from "@/lib/config";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -113,8 +114,10 @@ function SignedOutCard({ configured, onLogin }: { configured: boolean; onLogin: 
   );
 }
 
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" });
+
 function Activity({ address }: { address: string }) {
-  const { data } = useJson<{ items: OrderView[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000 });
+  const { data } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000 });
   const items = data?.items ?? [];
   return (
     <GlassCard className="px-5 py-2">
@@ -122,20 +125,44 @@ function Activity({ address }: { address: string }) {
         <p className="py-4 text-[14px] text-sub">No payments yet. Scan a café&apos;s table QR to order.</p>
       ) : (
         <ul>
-          {items.slice(0, 4).map((o, i) => (
-            <li key={o.id} className={cn("flex items-center gap-3 py-3", i > 0 && "border-t border-line")}>
-              <Orb tone="gold" size="md">
-                <Coffee size={20} weight="fill" />
-              </Orb>
-              <Link href={`/receipt/${o.id}`} className="min-w-0 flex-1">
-                <p className="truncate text-[16px] font-semibold">{o.shop.name}</p>
-                <p className="text-[13px] text-sub">
-                  Splash Menus · {new Date(o.paidAt ?? o.createdAt).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" })}
-                </p>
-              </Link>
-              <span className="tabular text-[17px] font-semibold">−{formatRinggit(o.totalSen, { bare: true })}</span>
-            </li>
-          ))}
+          {items.slice(0, 5).map((it, i) => {
+            const row = cn("flex items-center gap-3 py-3", i > 0 && "border-t border-line");
+            if (it.kind === "order") {
+              const o = it.order;
+              return (
+                <li key={o.id} className={row}>
+                  <Orb tone="gold" size="md">
+                    <Coffee size={20} weight="fill" />
+                  </Orb>
+                  <Link href={`/receipt/${o.id}`} className="min-w-0 flex-1">
+                    <p className="truncate text-[16px] font-semibold">{o.shop.name}</p>
+                    <p className="text-[13px] text-sub">Splash Menus · {time(it.at)}</p>
+                  </Link>
+                  <span className="tabular text-[17px] font-semibold">−{formatRinggit(o.totalSen, { bare: true })}</span>
+                </li>
+              );
+            }
+            const incoming = it.kind === "received";
+            const label = it.kind === "cashout" ? "Cash out" : incoming ? "Received" : "Sent";
+            const amount = it.sen !== null ? formatRinggit(BigInt(it.sen), { bare: true }) : `${formatUnits(BigInt(it.amountBase), it.decimals, 2)} ${it.symbol}`;
+            return (
+              <li key={it.id} className={row}>
+                <Orb tone={it.kind === "cashout" ? "violet" : incoming ? "green" : "blue"} size="md">
+                  {it.kind === "cashout" ? <Bank size={20} weight="fill" /> : <PaperPlaneTilt size={20} weight="fill" style={incoming ? { transform: "scaleX(-1)" } : undefined} />}
+                </Orb>
+                <a href={it.txSig ? solscanTx(it.txSig) : undefined} target="_blank" rel="noreferrer" className="min-w-0 flex-1">
+                  <p className="truncate text-[16px] font-semibold">{it.who}</p>
+                  <p className="text-[13px] text-sub">
+                    {label} · {it.symbol} · {time(it.at)}
+                  </p>
+                </a>
+                <span className={cn("tabular text-[17px] font-semibold", incoming && "text-green")}>
+                  {incoming ? "+" : "−"}
+                  {amount}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </GlassCard>
