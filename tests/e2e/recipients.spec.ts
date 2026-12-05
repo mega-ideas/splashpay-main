@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect, fakeApi, signIn, json } from "./fixtures/api";
 import { AISYAH_WALLET, E2E_WALLET, HATA_DEPOSIT } from "./fixtures/addresses";
+import { throwawayWallet, walletProof } from "./fixtures/keys";
 
 const RAVI_WALLET = "GJfHjE4qit2XcXzza8AUsmPS6n7bhW6H2MSsBW8T2cEj";
 
@@ -165,6 +166,38 @@ test("add recipient: someone already known needs no tick; yourself can't be adde
   await input.fill("sky");
   await expect(page.getByText("That's you. You can't add yourself.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Save recipient" })).toBeDisabled();
+});
+
+// The real server and database, no browser fakes: throwaway keys sign the
+// wallet proofs. Saving pins the wallet the handle points to right now.
+test("server: save a recipient, then list it only with the proof", async ({ request }) => {
+  const me = throwawayWallet();
+  const friend = throwawayWallet();
+  const friendHandle = `rc${Date.now().toString(36).slice(-8)}`;
+  const mine = { "x-wallet-proof": walletProof(me) };
+
+  const claim = await request.post("/api/me/handle", { headers: { "x-wallet-proof": walletProof(friend) }, data: { handle: friendHandle } });
+  expect(claim.status()).toBe(200);
+
+  expect((await request.post("/api/contacts", { data: { handle: friendHandle } })).status()).toBe(401);
+
+  // A first-time recipient needs the "I checked it's really them" tick.
+  const unticked = await request.post("/api/contacts", { headers: mine, data: { handle: friendHandle } });
+  expect(unticked.status()).toBe(409);
+
+  const saved = await request.post("/api/contacts", { headers: mine, data: { handle: friendHandle, acknowledged: true } });
+  expect(saved.status()).toBe(201);
+  expect((await saved.json()).contact).toEqual({ handle: friendHandle, address: friend.address, saved: true, sentBefore: false });
+
+  // Saving again is fine and keeps one row.
+  expect((await request.post("/api/contacts", { headers: mine, data: { handle: friendHandle, acknowledged: true } })).status()).toBe(201);
+
+  const listed = await request.get(`/api/contacts?wallet=${me.address}`, { headers: mine });
+  expect(await listed.json()).toEqual({ items: [{ handle: friendHandle, address: friend.address, saved: true, sentBefore: false }], includesSaved: true });
+
+  // Without the proof, saved contacts stay private.
+  const anon = await request.get(`/api/contacts?wallet=${me.address}`);
+  expect(await anon.json()).toEqual({ items: [], includesSaved: false });
 });
 
 test("add recipient: bank accounts are coming soon, with nothing to fill in", async ({ page }) => {

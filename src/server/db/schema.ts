@@ -185,6 +185,20 @@ export const zekeDrafts = pgTable("zeke_drafts", {
   createdAt: createdAt(),
 });
 
+// Recipients the user saved on purpose (spec 5.4). The wallet address is
+// pinned at save time, so a handle that later points elsewhere is caught.
+export const savedContacts = pgTable(
+  "saved_contacts",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    handle: text("handle").notNull(),
+    address: text("address").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("saved_contacts_user_address").on(t.userId, t.address)],
+);
+
 export type Shop = typeof shops.$inferSelect;
 export type MenuItem = typeof menuItems.$inferSelect;
 export type Order = typeof orders.$inferSelect;

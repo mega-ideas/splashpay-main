@@ -15,6 +15,13 @@
       "when": 1796464716991,
       "tag": "0001_link_wallets",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796477285787,
+      "tag": "0002_saved_contacts",
+      "breakpoints": true
     }
   ]
 }

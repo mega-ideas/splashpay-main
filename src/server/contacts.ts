@@ -1,8 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
-import { pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { getDb } from "@/server/db";
+import { savedContacts } from "@/server/db/schema";
 import { ApiError } from "@/server/errors";
 import { contactsOf, lookupHandle } from "@/server/send";
 import { ensureUser, requireWallet } from "@/server/wallet-auth";
@@ -17,23 +17,6 @@ import { normalizeHandle } from "@/lib/handles";
 //
 // Address-poisoning guard: a first-time recipient gets a warning, and so does
 // one whose handle or address looks like someone already known.
-
-/**
- * NOT YET IN schema.ts. The lead adds this table to src/server/db/schema.ts
- * and a migration (drizzle/0002_saved_contacts.sql), then imports it from
- * there. Until then saving answers 503 and lists skip saved contacts.
- */
-export const savedContacts = pgTable(
-  "saved_contacts",
-  {
-    id: text("id").primaryKey(),
-    userId: text("user_id").notNull(),
-    handle: text("handle").notNull(),
-    address: text("address").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [uniqueIndex("saved_contacts_user_address").on(t.userId, t.address)],
-);
 
 export interface Contact {
   handle: string;
@@ -116,31 +99,16 @@ export function provenFor(req: Request, wallet: string): boolean {
   }
 }
 
-/** Postgres "relation does not exist" (42P01), however the driver wraps it. */
-function isMissingTable(e: unknown): boolean {
-  for (let cur: unknown = e, n = 0; cur && n < 4; cur = (cur as { cause?: unknown }).cause, n++) {
-    if ((cur as { code?: unknown }).code === "42P01") return true;
-    if (cur instanceof Error && /saved_contacts.*does not exist/i.test(cur.message)) return true;
-  }
-  return false;
-}
-
-/** Contacts the user saved, newest first. Empty until the table exists. */
+/** Contacts the user saved, newest first. */
 export async function savedContactsOf(wallet: string): Promise<Contact[]> {
   const user = await ensureUser(wallet);
   const db = await getDb();
-  try {
-    const rows = await db
-      .select({ handle: savedContacts.handle, address: savedContacts.address })
-      .from(savedContacts)
-      .where(eq(savedContacts.userId, user.id))
-      .orderBy(desc(savedContacts.createdAt))
-      .limit(100);
-    return rows;
-  } catch (e) {
-    if (isMissingTable(e)) return [];
-    throw e;
-  }
+  return db
+    .select({ handle: savedContacts.handle, address: savedContacts.address })
+    .from(savedContacts)
+    .where(eq(savedContacts.userId, user.id))
+    .orderBy(desc(savedContacts.createdAt))
+    .limit(100);
 }
 
 /** Saved contacts (if `includeSaved`) first, then people sent to, one row per wallet. */
@@ -188,15 +156,10 @@ export async function saveContact(wallet: string, input: { handle: string; ackno
   }
   const user = await ensureUser(wallet);
   const db = await getDb();
-  try {
-    await db
-      .insert(savedContacts)
-      .values({ id: `ct_${randomUUID().replace(/-/g, "").slice(0, 20)}`, userId: user.id, handle: found.handle, address: found.address })
-      .onConflictDoUpdate({ target: [savedContacts.userId, savedContacts.address], set: { handle: found.handle } });
-  } catch (e) {
-    if (isMissingTable(e)) throw new ApiError(503, "Saving recipients isn't switched on for this server yet. You can still send by @handle.");
-    throw e;
-  }
+  await db
+    .insert(savedContacts)
+    .values({ id: `ct_${randomUUID().replace(/-/g, "").slice(0, 20)}`, userId: user.id, handle: found.handle, address: found.address })
+    .onConflictDoUpdate({ target: [savedContacts.userId, savedContacts.address], set: { handle: found.handle } });
   const sent = await contactsOf(wallet, 50);
   return { ...found, saved: true, sentBefore: sent.some((s) => s.address === found.address) };
 }
