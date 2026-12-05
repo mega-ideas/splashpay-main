@@ -1,0 +1,170 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import { getDb } from "@/server/db";
+import { exchangeAccts, transfers } from "@/server/db/schema";
+import { ApiError } from "@/server/errors";
+import { ensureUser } from "@/server/wallet-auth";
+import { getFx } from "@/server/coingecko";
+import { enforceDailyCap, senToTokenBase } from "@/server/spend";
+import { buildTokenTransfer, observeTransfer, resolveDestination } from "@/server/transfer";
+import { EXCHANGES, checkCashOut, cleanMemo, last4, type ExchangeId } from "@/lib/cashout";
+import { publicConfig } from "@/lib/config";
+import { tokenByMint, tokenBySymbol, type TokenSymbol } from "@/lib/solana/tokens";
+
+// Cash out to my own Hata / BLOX (spec 5.3a). Saved addresses are the user's
+// own exchange deposit addresses; the transfer goes straight there.
+
+export interface ExchangeAccountView {
+  id: string;
+  exchange: ExchangeId;
+  address: string;
+  last4: string;
+  memo: string | null;
+  accepts: TokenSymbol[];
+  firstSendDone: boolean;
+}
+
+function mainnetOnly() {
+  if (publicConfig.cluster !== "mainnet-beta") {
+    throw new ApiError(409, "Cash out works on mainnet only. Exchanges don't take devnet tokens.");
+  }
+}
+
+function view(r: typeof exchangeAccts.$inferSelect): ExchangeAccountView {
+  return {
+    id: r.id,
+    exchange: r.exchange,
+    address: r.address,
+    last4: last4(r.address),
+    memo: r.memo,
+    accepts: r.acceptedMints.map((m) => tokenByMint(publicConfig.cluster, m)?.symbol).filter((s): s is TokenSymbol => Boolean(s)),
+    firstSendDone: r.firstSendDone,
+  };
+}
+
+export async function listAccounts(wallet: string): Promise<ExchangeAccountView[]> {
+  const user = await ensureUser(wallet);
+  const db = await getDb();
+  const rows = await db.select().from(exchangeAccts).where(eq(exchangeAccts.userId, user.id));
+  return rows.map(view);
+}
+
+async function accountFor(wallet: string, exchange: ExchangeId) {
+  const user = await ensureUser(wallet);
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(exchangeAccts)
+    .where(and(eq(exchangeAccts.userId, user.id), eq(exchangeAccts.exchange, exchange)))
+    .limit(1);
+  return { user, row: rows[0] ?? null };
+}
+
+/** Save (or replace) my deposit address for an exchange. A new address starts with the first-send cap again. */
+export async function saveAccount(wallet: string, input: { exchange: ExchangeId; address: string; memo?: string | null }): Promise<ExchangeAccountView> {
+  mainnetOnly();
+  const ex = EXCHANGES[input.exchange];
+  let memo: string | null;
+  try {
+    memo = cleanMemo(input.memo);
+  } catch {
+    throw new ApiError(400, "That memo doesn't look right. Copy it from the deposit screen.");
+  }
+  if (ex.memo === "required" && !memo) throw new ApiError(400, `${ex.name} needs the memo from its deposit screen.`);
+  if (input.address === wallet) throw new ApiError(400, "That's your Splash wallet. Paste the deposit address from the exchange app.");
+
+  // Which of the exchange's tokens can this address receive?
+  const accepted: string[] = [];
+  let lastError: unknown = null;
+  for (const symbol of ex.accepts) {
+    const token = tokenBySymbol(publicConfig.cluster, symbol);
+    if (!token) continue;
+    try {
+      await resolveDestination(input.address, token);
+      accepted.push(token.mint);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  if (accepted.length === 0) throw lastError instanceof ApiError ? lastError : new ApiError(400, "That address can't receive this exchange's tokens.");
+
+  const { user, row } = await accountFor(wallet, input.exchange);
+  const db = await getDb();
+  if (row) {
+    const changed = row.address !== input.address;
+    await db
+      .update(exchangeAccts)
+      .set({ address: input.address, memo, acceptedMints: accepted, firstSendDone: changed ? false : row.firstSendDone })
+      .where(eq(exchangeAccts.id, row.id));
+  } else {
+    await db.insert(exchangeAccts).values({
+      id: `exa_${randomUUID().replace(/-/g, "").slice(0, 20)}`,
+      userId: user.id,
+      exchange: input.exchange,
+      address: input.address,
+      memo,
+      acceptedMints: accepted,
+    });
+  }
+  const saved = await accountFor(wallet, input.exchange);
+  return view(saved.row!);
+}
+
+function tokenOrThrow(symbol: TokenSymbol) {
+  const t = tokenBySymbol(publicConfig.cluster, symbol);
+  if (!t) throw new ApiError(400, `${symbol} isn't available on this network.`);
+  return t;
+}
+
+export async function buildCashOut(wallet: string, input: { exchange: ExchangeId; symbol: TokenSymbol; amountSen: bigint }) {
+  mainnetOnly();
+  const { row } = await accountFor(wallet, input.exchange);
+  const ex = EXCHANGES[input.exchange];
+  if (!row) throw new ApiError(404, `Save your ${ex.name} deposit address first.`);
+  const check = checkCashOut({
+    cluster: publicConfig.cluster,
+    exchange: input.exchange,
+    symbol: input.symbol,
+    amountSen: input.amountSen,
+    firstSendDone: row.firstSendDone,
+    memo: row.memo,
+  });
+  if (!check.ok) throw new ApiError(400, check.reason);
+  const token = tokenOrThrow(input.symbol);
+  if (!row.acceptedMints.includes(token.mint)) throw new ApiError(400, `That ${ex.name} address takes a different token. Save the ${token.symbol} deposit address.`);
+
+  const fx = await getFx();
+  await enforceDailyCap(wallet, input.amountSen, fx);
+  const amountBase = senToTokenBase(token, input.amountSen, fx);
+  const dest = await resolveDestination(row.address, token);
+  const built = await buildTokenTransfer({ from: wallet, to: dest, token, amountBase, memo: row.memo });
+  return {
+    ...built,
+    account: view(row),
+    symbol: token.symbol,
+    decimals: token.decimals,
+    amountBase: amountBase.toString(),
+    amountSen: input.amountSen.toString(),
+    createsAccount: dest.create,
+    priceAsOf: fx.asOf.toISOString(),
+  };
+}
+
+export async function recordCashOut(wallet: string, input: { exchange: ExchangeId; signature: string; symbol: TokenSymbol; amountBase: bigint }) {
+  mainnetOnly();
+  const { row } = await accountFor(wallet, input.exchange);
+  if (!row) throw new ApiError(404, "No saved address for that exchange.");
+  const token = tokenOrThrow(input.symbol);
+  const dest = await resolveDestination(row.address, token);
+  const seen = await observeTransfer(input.signature, { from: wallet, toOwner: dest.owner, mint: token.mint, amountBase: input.amountBase });
+  if (seen.status === "pending") return { status: "pending" as const };
+  if (!seen.check.ok) return { status: "rejected" as const, reason: seen.check.reason };
+  const db = await getDb();
+  await db
+    .insert(transfers)
+    .values({ id: `tx_${input.signature}`, fromUser: wallet, toUser: row.address, mint: token.mint, amountBase: input.amountBase, txSig: input.signature })
+    .onConflictDoNothing();
+  if (!row.firstSendDone) await db.update(exchangeAccts).set({ firstSendDone: true }).where(eq(exchangeAccts.id, row.id));
+  return { status: "sent" as const, signature: input.signature, exchange: input.exchange, next: EXCHANGES[input.exchange].next };
+}

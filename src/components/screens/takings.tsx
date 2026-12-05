@@ -225,10 +225,10 @@ export function TakingsScreen({
                 <Plant size={20} weight="fill" />
               </Orb>
               <div className="flex-1">
-                <p className="text-[16px] font-bold">At closing: USDC to Earn</p>
+                <p className="text-[16px] font-bold">Move today&apos;s USDC to Earn</p>
                 <p className="text-[13px] text-sub">MYRC stays for change · interest-based, not Shariah</p>
               </div>
-              <PillLink href="/grow" variant="secondary">
+              <PillLink href="/grow?deposit=all" variant="secondary">
                 Move
               </PillLink>
             </GlassCard>

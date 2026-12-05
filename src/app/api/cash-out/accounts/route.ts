@@ -1,0 +1,32 @@
+import { z } from "zod";
+import { listAccounts, saveAccount } from "@/server/cashout";
+import { handle, json } from "@/server/http";
+import { requireWallet } from "@/server/wallet-auth";
+
+// My saved exchange deposit addresses. Wallet proof required: a deposit
+// address and memo can identify someone's exchange account.
+
+export async function GET(req: Request) {
+  try {
+    const wallet = requireWallet(req);
+    return json({ items: await listAccounts(wallet) });
+  } catch (e) {
+    return handle(e);
+  }
+}
+
+const Body = z.object({
+  exchange: z.enum(["hata", "blox"]),
+  address: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/),
+  memo: z.string().max(64).nullable().optional(),
+});
+
+export async function POST(req: Request) {
+  try {
+    const wallet = requireWallet(req);
+    const b = Body.parse(await req.json());
+    return json({ account: await saveAccount(wallet, b) }, { status: 201 });
+  } catch (e) {
+    return handle(e);
+  }
+}
