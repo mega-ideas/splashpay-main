@@ -10,7 +10,7 @@ export function ProfileAvatar({ handle, address, size = 88, className }: { handl
   const photo = useAvatar();
   return (
     <span
-      className={cn("orb orb-teal shrink-0 overflow-hidden", className)}
+      className={cn("orb orb-teal orb-round shrink-0 overflow-hidden", className)}
       style={{ width: size, height: size }}
       role="img"
       aria-label={photo ? "Your profile photo" : "Your initials"}

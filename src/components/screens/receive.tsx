@@ -26,7 +26,7 @@ function useQrSvg(text: string | null): string | null {
   useEffect(() => {
     if (!text) return;
     let live = true;
-    QRCode.toString(text, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#12313b", light: "#ffffff" } })
+    QRCode.toString(text, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0B0F17", light: "#ffffff" } })
       .then((s) => live && setSvg({ for: text, svg: s }))
       .catch(() => live && setSvg(null));
     return () => {
@@ -64,7 +64,7 @@ function useCopied() {
 async function shareOrCopy(text: string, onCopied: () => void) {
   if (typeof navigator.share === "function") {
     try {
-      await navigator.share({ title: "Pay me on Splash", text });
+      await navigator.share({ title: "Pay me on Splashz", text });
       return;
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
@@ -101,9 +101,9 @@ function MyQr({ address, handle }: { address: string; handle: string | null }) {
       <GlassCard className="p-4 text-[14px] text-sub">
         <p>
           Send only <b className="text-ink">{symbols}</b> on <b className="text-ink">Solana{publicConfig.cluster === "devnet" ? " devnet" : ""}</b> to this
-          address. Other networks and tokens won&apos;t show up in Splash.
+          address. Other networks and tokens won&apos;t show up in Splashz.
         </p>
-        <p className="mt-2">This address is your own wallet. Splash never holds your money.</p>
+        <p className="mt-2">This address is your own wallet. Splashz never holds your money.</p>
       </GlassCard>
     </>
   );
@@ -115,7 +115,7 @@ function RequestAmount({ address }: { address: string }) {
   const [input, setInput] = useState("");
   const token = tokens.find((t) => t.symbol === symbol) ?? tokens[0]!;
   const amount = requestAmount(input, token.decimals);
-  const url = amount ? solanaPayRequestUrl({ address, amount, mint: token.mint, label: "Splash" }) : null;
+  const url = amount ? solanaPayRequestUrl({ address, amount, mint: token.mint, label: "Splashz" }) : null;
   const svg = useQrSvg(url);
   const { copied, copy } = useCopied();
 
@@ -198,7 +198,7 @@ export function ReceiveScreen() {
   }
 
   const handle = me.data?.handle ?? null;
-  const shareText = handle ? `Pay me on Splash: @${handle} · my Solana address ${address}` : `My Solana address: ${address}`;
+  const shareText = handle ? `Pay me on Splashz: @${handle} · my Solana address ${address}` : `My Solana address: ${address}`;
 
   return (
     <>

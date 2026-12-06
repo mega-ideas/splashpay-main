@@ -8,7 +8,7 @@ import { POP_SPRING } from "@/lib/motion";
 export function SuccessTick({ tone = "green" }: { tone?: "green" | "violet" | "blue" }) {
   return (
     <motion.span
-      className={`orb orb-${tone} h-24 w-24`}
+      className={`orb orb-${tone} orb-round h-24 w-24`}
       initial={{ scale: 0.5, opacity: 0 }}
       animate={{ scale: 1, opacity: 1, transition: POP_SPRING }}
     >

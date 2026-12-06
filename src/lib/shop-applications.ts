@@ -158,11 +158,11 @@ export function checkMenuItem(
 export const OWNER_STATUS: Record<ShopStatus, { label: string; body: string }> = {
   pending: {
     label: "Waiting for approval",
-    body: "A Splash admin checks every shop, usually within 1 working day. You can still change your application until then.",
+    body: "A Splashz admin checks every shop, usually within 1 working day. You can still change your application until then.",
   },
   approved: {
     label: "Approved",
-    body: "Your shop is in Shops on Splash. Splash is getting it ready to take payments; tables can't pay yet.",
+    body: "Your shop is in Shops on Splashz. Splashz is getting it ready to take payments; tables can't pay yet.",
   },
   live: {
     label: "Live",
@@ -170,7 +170,7 @@ export const OWNER_STATUS: Record<ShopStatus, { label: string; body: string }> =
   },
   rejected: {
     label: "Not approved",
-    body: "A Splash admin couldn't approve your shop yet. Fix what they asked for and send it again.",
+    body: "A Splashz admin couldn't approve your shop yet. Fix what they asked for and send it again.",
   },
 };
 

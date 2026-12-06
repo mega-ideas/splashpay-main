@@ -9,7 +9,7 @@ import { asWallet, e2eAdmin, serverKnowsAdmin, signInWithProof } from "./fixture
 // reason (admin.spec.ts). No personal ID is collected anywhere.
 // Owners are throwaway keys that only sign the wallet-proof message.
 
-const NOTE = "A Splash admin approves every shop before it takes payments";
+const NOTE = "A Splashz admin approves every shop before it takes payments";
 
 const WALK = [
   { path: "/business/shop/start", title: "Set up your shop", next: "Start", step: null },
@@ -20,18 +20,18 @@ const WALK = [
   { path: "/business/shop/ready", title: "Your shop", next: "Done", step: null },
 ] as const;
 
-test("Splash for business: set up a shop, B2B link-out, Treasury coming soon", async ({ page }) => {
+test("Splashz for business: set up a shop, B2B link-out, Treasury coming soon", async ({ page }) => {
   await page.goto("/business");
-  await expect(page.getByRole("heading", { name: "Splash for business", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Splashz for business", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Get paid as a shop" })).toBeVisible();
   await expect(page.getByRole("note").filter({ hasText: NOTE })).toBeVisible();
   await expect(page.getByText("Global, with Southeast Asia first")).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "Splash B2B" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Splashz B2B" })).toBeVisible();
   const open = page.getByRole("link", { name: "Open desktop" });
   await expect(open).toHaveAttribute("href", "https://splashz.xyz");
   await expect(open).toHaveAttribute("target", "_blank");
-  await expect(page.getByRole("link", { name: "Email link" })).toHaveAttribute("href", /^mailto:\?subject=Splash%20B2B/);
+  await expect(page.getByRole("link", { name: "Email link" })).toHaveAttribute("href", /^mailto:\?subject=Splashz%20B2B/);
 
   await expect(page.getByRole("heading", { name: "Splashz Treasury by Move Labs" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Verify business" })).toBeDisabled();
@@ -72,7 +72,7 @@ test("signed out: the steps can be looked through, each asks to sign in, nothing
   expect(sent).toEqual([]);
 });
 
-test("verify: no documents or personal ID are taken; only the Splash review is in place", async ({ page }) => {
+test("verify: no documents or personal ID are taken; only the Splashz review is in place", async ({ page }) => {
   for (const path of ["/business/shop/details", "/business/shop/verify", "/business/shop/menu-photo"]) {
     await page.goto(path);
     await expect(page.locator('input[type="file"]')).toHaveCount(0);
@@ -80,7 +80,7 @@ test("verify: no documents or personal ID are taken; only the Splash review is i
   await page.goto("/business/shop/verify");
   await expect(page.getByText("Nothing is uploaded on this screen", { exact: false })).toBeVisible();
   const checks = page.getByRole("list", { name: "Checks" });
-  await expect(checks.getByRole("listitem").filter({ hasText: "Splash review" })).toContainText("In place");
+  await expect(checks.getByRole("listitem").filter({ hasText: "Splashz review" })).toContainText("In place");
   await expect(checks.getByRole("listitem").filter({ hasText: "Business documents" })).toContainText("Coming soon");
   await expect(checks.getByRole("listitem").filter({ hasText: "Owner identity" })).toContainText("Coming soon");
 });
@@ -156,7 +156,7 @@ test("signed in: the wallet is confirmed once; the watch-only test wallet can't 
   await expect(page.getByRole("main").getByRole("alert")).toContainText("watch-only test wallet");
 });
 
-test("an owner applies: details are sent on step 1, the menu while it's in review, then waits for a Splash admin", async ({ page, request, baseURL }) => {
+test("an owner applies: details are sent on step 1, the menu while it's in review, then waits for a Splashz admin", async ({ page, request, baseURL }) => {
   const owner = throwawayWallet();
   const name = `Warung Ujian ${Date.now().toString(36)}`;
   await signInWithProof(page, owner);
@@ -165,7 +165,7 @@ test("an owner applies: details are sent on step 1, the menu while it's in revie
   await page.goto("/business/shop/details");
   const next = page.getByRole("navigation", { name: "Set-up steps" });
   await expect(next.getByRole("button", { name: "Continue to verification" })).toBeDisabled();
-  await expect(page.getByText("When you continue, your details go to Splash for review.", { exact: false })).toBeVisible();
+  await expect(page.getByText("When you continue, your details go to Splashz for review.", { exact: false })).toBeVisible();
   await page.getByRole("textbox", { name: "Shop name" }).fill(name);
   await page.getByRole("radiogroup", { name: "Type" }).getByRole("radio", { name: "Restaurant" }).click();
   await expect(page.getByRole("radio", { name: "Restaurant" })).toHaveAttribute("aria-checked", "true");
@@ -173,14 +173,14 @@ test("an owner applies: details are sent on step 1, the menu while it's in revie
   await page.getByRole("textbox", { name: /SSM registration number/ }).fill("202401012345");
   // Takings go to the owner's own Splash wallet unless they pick a linked one.
   const takings = page.getByRole("radiogroup", { name: "Where takings go" });
-  await expect(takings.getByRole("radio", { name: /Your Splash wallet/ })).toHaveAttribute("aria-checked", "true");
+  await expect(takings.getByRole("radio", { name: /Your Splashz wallet/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("link", { name: "Link another wallet" })).toHaveAttribute("href", "/add/link");
   // Leaving step 1 sends the application: a pending shop with its own slug, no menu yet.
   await next.getByRole("button", { name: "Continue to verification" }).click();
 
   await expect(page).toHaveURL(/\/business\/shop\/verify$/);
   await expect(page.getByRole("heading", { name: `We're checking ${name}` })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Checks" }).getByRole("listitem").filter({ hasText: "Splash review" })).toContainText("In review");
+  await expect(page.getByRole("list", { name: "Checks" }).getByRole("listitem").filter({ hasText: "Splashz review" })).toContainText("In review");
   await expect(page.getByText("You can build your menu while we review.")).toBeVisible();
   const sent = await (await request.get("/api/business/shop", { headers: asWallet(owner) })).json();
   expect(sent.application).toMatchObject({ name, status: "pending", menu: [] });
@@ -237,10 +237,10 @@ test("an owner applies: details are sent on step 1, the menu while it's in revie
   await expect(summary.filter({ hasText: "202401012345" })).toBeVisible();
   await expect(summary.filter({ hasText: "8 + takeaway" })).toBeVisible();
   // Not listed while it waits, so there's no shop link to share yet.
-  await expect(page.getByRole("term").filter({ hasText: "In Shops on Splash" })).toHaveCount(0);
+  await expect(page.getByRole("term").filter({ hasText: "In Shops on Splashz" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Share your shop link" })).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Menu you sent" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByText("Splash never holds your money. Shops are paid straight to their own wallet.")).toBeVisible();
+  await expect(page.getByText("Splashz never holds your money. Shops are paid straight to their own wallet.")).toBeVisible();
 
   // What the server stored: integer sen, categories, the owner's own wallet, pending.
   const mine = await (await request.get("/api/business/shop", { headers: asWallet(owner) })).json();
@@ -256,7 +256,7 @@ test("an owner applies: details are sent on step 1, the menu while it's in revie
     expect(r.status()).toBe(200);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Approved" })).toBeVisible();
-    await expect(page.getByRole("term").filter({ hasText: "In Shops on Splash" })).toBeVisible();
+    await expect(page.getByRole("term").filter({ hasText: "In Shops on Splashz" })).toBeVisible();
     await page.evaluate(() => {
       Object.defineProperty(navigator, "share", {
         configurable: true,
@@ -296,7 +296,7 @@ test("an owner part-way through the old flow (a draft on this phone, nothing sen
     ] as const,
   );
   await page.goto("/business/shop/tables");
-  await expect(page.getByText("Finish sends your shop to Splash for review.")).toBeVisible();
+  await expect(page.getByText("Finish sends your shop to Splashz for review.")).toBeVisible();
   await page.getByRole("navigation", { name: "Set-up steps" }).getByRole("button", { name: "Finish" }).click();
   await expect(page).toHaveURL(/\/business\/shop\/ready$/);
   await expect(page.getByRole("heading", { name: "Waiting for approval" })).toBeVisible();
@@ -330,7 +330,7 @@ test("not approved: the owner sees the reason, fixes it and sends it again", asy
   await expect(page.getByText(reason)).toBeVisible();
   await page.goto("/business/shop/verify");
   await expect(page.getByRole("heading", { name: `${name} wasn't approved yet` })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Checks" }).getByRole("listitem").filter({ hasText: "Splash review" })).toContainText("Not approved");
+  await expect(page.getByRole("list", { name: "Checks" }).getByRole("listitem").filter({ hasText: "Splashz review" })).toContainText("Not approved");
   await page.getByRole("link", { name: "Fix and send again" }).click();
 
   await expect(page).toHaveURL(/\/business\/shop\/details$/);

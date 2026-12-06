@@ -146,7 +146,7 @@ export function GrowScreen() {
           </Orb>
           <div className="flex-1">
             <p className="text-[16px] font-bold">Jupiter Lend USDC</p>
-            <p className="text-[13px] text-sub">Available in Splash now · withdraw any time</p>
+            <p className="text-[13px] text-sub">Available in Splashz now · withdraw any time</p>
           </div>
           <div className="text-right">
             <p className={d ? "tabular text-[17px] font-bold" : "text-[14px] text-sub"}>{d ? rates.big : earn.loading ? "loading" : "unavailable"}</p>
@@ -185,7 +185,7 @@ export function GrowScreen() {
             <strong>Interest-based, not Shariah.</strong> For Shariah-compliant options, funds from a licensed fund manager are coming soon.
           </li>
           <li>Jupiter Lend is a smart-contract protocol. Contracts can fail, and withdrawals can wait if the vault is short of cash.</li>
-          <li>Splash never holds your money. Every deposit and withdrawal is a transaction you sign.</li>
+          <li>Splashz never holds your money. Every deposit and withdrawal is a transaction you sign.</li>
         </ul>
         <PillButton size="lg" className="mt-5" onClick={() => setAbout(false)}>
           Got it

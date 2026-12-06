@@ -30,7 +30,7 @@ describe("sent receipt helpers", () => {
   });
 
   it("share text never names anyone", () => {
-    expect(shareText({ rm: "RM 50.00", token: "11.93 USDC", sent: true })).toBe("Sent RM 50.00 (11.93 USDC) with Splash Pay, on Solana.");
-    expect(shareText({ rm: null, token: "5.00 USDC", sent: false })).toBe("Received 5.00 USDC with Splash Pay, on Solana.");
+    expect(shareText({ rm: "RM 50.00", token: "11.93 USDC", sent: true })).toBe("Sent RM 50.00 (11.93 USDC) with Splashz, on Solana.");
+    expect(shareText({ rm: null, token: "5.00 USDC", sent: false })).toBe("Received 5.00 USDC with Splashz, on Solana.");
   });
 });

@@ -13,7 +13,7 @@ export function SetupBanner() {
       style={{ background: "var(--chip-teal-bg)", color: "var(--teal-text)" }}
     >
       <Info size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
-      <span>A Splash admin approves every shop before it takes payments</span>
+      <span>A Splashz admin approves every shop before it takes payments</span>
     </p>
   );
 }

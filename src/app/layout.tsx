@@ -5,10 +5,10 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Splash Pay", template: "%s · Splash Pay" },
-  description: "Pay cafés in stablecoins on Solana. Splash never holds your money.",
-  applicationName: "Splash Pay",
-  appleWebApp: { capable: true, title: "Splash", statusBarStyle: "black-translucent" },
+  title: { default: "Splashz", template: "%s · Splashz" },
+  description: "Pay cafés in stablecoins on Solana. Splashz never holds your money.",
+  applicationName: "Splashz",
+  appleWebApp: { capable: true, title: "Splashz", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
@@ -16,8 +16,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f5f3" },
-    { media: "(prefers-color-scheme: dark)", color: "#14100d" },
+    { media: "(prefers-color-scheme: light)", color: "#F3F4F7" },
+    { media: "(prefers-color-scheme: dark)", color: "#050507" },
   ],
 };
 

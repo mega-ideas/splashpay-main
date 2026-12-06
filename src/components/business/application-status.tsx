@@ -35,7 +35,7 @@ function FixAndSendAgain({ app }: { app: MyApplication }) {
     <>
       {app.rejectReason ? (
         <p className="text-[15px]">
-          <span className="text-sub">Splash says: </span>
+          <span className="text-sub">Splashz says: </span>
           <span className="font-semibold">{app.rejectReason}</span>
         </p>
       ) : null}
@@ -56,7 +56,7 @@ export function ApplicationStatus({ appUrl }: { appUrl: string }) {
     return (
       <GlassCard className="flex flex-col gap-3 p-5">
         <h2 className="text-[18px] font-bold">You haven&apos;t sent an application yet</h2>
-        <p className="text-[14px] text-sub">Add your shop&apos;s details and continue: that sends them to Splash for review.</p>
+        <p className="text-[14px] text-sub">Add your shop&apos;s details and continue: that sends them to Splashz for review.</p>
         <PillLink href="/business/shop/details" className="self-start">
           Start with your details
         </PillLink>
@@ -70,11 +70,11 @@ export function ApplicationStatus({ appUrl }: { appUrl: string }) {
     ["Shop", app.name],
     ["Type and area", [categoryLabel(app.category), app.city].filter(Boolean).join(" · ")],
   ];
-  if (isListed(app.status)) rows.push(["In Shops on Splash", "Yes"]);
+  if (isListed(app.status)) rows.push(["In Shops on Splashz", "Yes"]);
   rows.push(
     ["Menu", app.menu.length === 0 ? "Not added yet" : `${app.menu.length} ${app.menu.length === 1 ? "item" : "items"}`],
     ["Table QR codes", `${tables} + takeaway`],
-    ["Takings go to", `${app.settlementWallet === me.wallet ? "Your Splash wallet" : "Your linked wallet"} ${short(app.settlementWallet)}`],
+    ["Takings go to", `${app.settlementWallet === me.wallet ? "Your Splashz wallet" : "Your linked wallet"} ${short(app.settlementWallet)}`],
   );
   if (app.ssmNo) rows.push(["SSM number", app.ssmNo]);
 
@@ -132,7 +132,7 @@ export function ApplicationStatus({ appUrl }: { appUrl: string }) {
           <ShareLinkButton
             url={shopPageLink(appUrl, app.slug)}
             title={app.name}
-            text={`${app.name} takes Splash Pay`}
+            text={`${app.name} takes Splashz`}
             label="Share your shop link"
             size="lg"
           />
@@ -150,13 +150,13 @@ export function ApplicationStatus({ appUrl }: { appUrl: string }) {
 // ------------------------------------------------------------ step 2: verify
 
 const CHECKS: Array<{ tone: OrbTone; Icon: typeof FileText; title: string; body: string; review: boolean }> = [
-  { tone: "green", Icon: SealCheck, title: "Splash review", body: "A Splash admin checks your shop, usually within 1 working day", review: true },
+  { tone: "green", Icon: SealCheck, title: "Splashz review", body: "A Splashz admin checks your shop, usually within 1 working day", review: true },
   { tone: "blue", Icon: FileText, title: "Business documents", body: "Your SSM certificate", review: false },
   { tone: "violet", Icon: IdentificationCard, title: "Owner identity", body: "Checked by a licensed verification partner", review: false },
 ];
 
 function verifyHeading(app: MyApplication | null): string {
-  if (!app) return "Splash checks every shop";
+  if (!app) return "Splashz checks every shop";
   if (app.status === "pending") return `We're checking ${app.name}`;
   if (app.status === "approved") return `${app.name} is approved`;
   if (app.status === "live") return `${app.name} is live`;
@@ -177,7 +177,7 @@ export function VerifyReview() {
     <>
       <GlassCard className="flex flex-col gap-2 p-5" aria-live="polite">
         <h2 className="text-[20px] font-bold leading-tight">{verifyHeading(app)}</h2>
-        <p className="text-[15px] text-sub">A Splash admin approves every shop before it appears in Shops on Splash.</p>
+        <p className="text-[15px] text-sub">A Splashz admin approves every shop before it appears in Shops on Splashz.</p>
         {app?.status === "rejected" ? <FixAndSendAgain app={app} /> : null}
       </GlassCard>
 

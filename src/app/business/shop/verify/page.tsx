@@ -15,7 +15,7 @@ export default function ShopVerifyPage() {
     <SetupFrame slug="verify" nextLabel="Build your menu">
       <VerifyReview />
       <p data-rise className="px-1 text-[14px] text-sub">
-        Nothing is uploaded on this screen, and Splash doesn&apos;t ask for any personal ID.
+        Nothing is uploaded on this screen, and Splashz doesn&apos;t ask for any personal ID.
       </p>
     </SetupFrame>
   );

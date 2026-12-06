@@ -114,7 +114,7 @@ export function MeScreen() {
           <UserCircle size={28} weight="fill" />
         </Orb>
         <h2 className="text-[20px] font-bold">Sign in to see your profile</h2>
-        <p className="text-[15px] text-sub">Your @handle, wallet and settings. Splash never holds your money.</p>
+        <p className="text-[15px] text-sub">Your @handle, wallet and settings. Splashz never holds your money.</p>
         {wallet.configured ? (
           <PillButton onClick={wallet.login}>Sign in</PillButton>
         ) : (
@@ -215,10 +215,10 @@ export function MeScreen() {
 
       <GlassCard className="px-4">
         <nav aria-label="Account">
-          <Row first href="/business" tone="gold" icon={<Briefcase size={20} weight="fill" />} title="Splash for business" hint="Take orders and payments at your shop" badge={<TagChip tone="green">New</TagChip>} />
+          <Row first href="/business" tone="gold" icon={<Briefcase size={20} weight="fill" />} title="Splashz for business" hint="Take orders and payments at your shop" badge={<TagChip tone="green">New</TagChip>} />
           <Row href="/me/security" tone="teal" icon={<ShieldCheck size={20} weight="fill" />} title="Security" hint="Sign-in methods, export key, backup" />
           <Row href="/me/appearance" tone="ink" icon={<Palette size={20} weight="fill" />} title="Appearance" hint="System, Light or Dark" />
-          <Row href="/me/verify" tone="blue" icon={<IdentificationCard size={20} weight="fill" />} title="Verify once" hint="Not needed to use Splash today" badge={<SoonChip label="Soon" />} />
+          <Row href="/me/verify" tone="blue" icon={<IdentificationCard size={20} weight="fill" />} title="Verify once" hint="Not needed to use Splashz today" badge={<SoonChip label="Soon" />} />
           <Row tone="pink" icon={<Gift size={20} weight="fill" />} title="Invite friends" hint="Rewards" badge={<SoonChip label="Soon" />} />
         </nav>
       </GlassCard>
@@ -251,7 +251,7 @@ export function MeScreen() {
       ) : null}
 
       <p data-rise className="px-1 text-center text-[13px] text-sub">
-        Splash never holds your money. Your wallet and keys are yours.
+        Splashz never holds your money. Your wallet and keys are yours.
       </p>
 
       <NameSheet key={displayName ?? ""} open={editingName} current={displayName} onClose={() => setEditingName(false)} onSaved={me.reload} />

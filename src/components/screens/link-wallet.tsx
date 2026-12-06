@@ -68,7 +68,7 @@ function Linked({ address, note }: { address: string; note: string }) {
       <SuccessTick tone="violet" />
       <h2 className="mt-2 text-[22px] font-bold tracking-tight">Wallet linked</h2>
       <p className="text-[15px] text-sub">
-        <span className="tabular font-mono text-ink">{short(address)}</span> is now linked to your Splash account.
+        <span className="tabular font-mono text-ink">{short(address)}</span> is now linked to your Splashz account.
       </p>
       <p className="text-[14px] text-sub">{note}</p>
     </GlassCard>
@@ -130,11 +130,11 @@ function SignHere({ code }: { code: string }) {
     }
   }
 
-  if (linked) return <Linked address={linked} note="You can close this and go back to Splash. Money you send from this wallet needs no questions." />;
+  if (linked) return <Linked address={linked} note="You can close this and go back to Splashz. Money you send from this wallet needs no questions." />;
   if (error && !data) return <Problem text={error} />;
   if (!data) return <div className="h-40 animate-pulse rounded-[28px]" style={{ background: "var(--chip-neutral-bg)" }} />;
-  if (data.status === "used") return <Problem text="This link was already used. Start again in Splash if you want to link another wallet." />;
-  if (data.status === "expired") return <Problem text="This link has expired. Start again in Splash: links last 10 minutes." />;
+  if (data.status === "used") return <Problem text="This link was already used. Start again in Splashz if you want to link another wallet." />;
+  if (data.status === "expired") return <Problem text="This link has expired. Start again in Splashz: links last 10 minutes." />;
 
   const message = address ? linkMessage({ address, account: data.account, nonce: code, issuedAt: "<now>" }) : null;
   return (
@@ -145,13 +145,13 @@ function SignHere({ code }: { code: string }) {
             <LinkSimple size={26} weight="bold" />
           </Orb>
           <div className="min-w-0">
-            <p className="text-[13px] text-sub">Link to Splash account</p>
+            <p className="text-[13px] text-sub">Link to Splashz account</p>
             <p className="tabular truncate font-mono text-[17px] font-semibold">{short(data.account)}</p>
           </div>
         </div>
         <ol className="mt-4 flex flex-col gap-2 text-[14px]">
           <Step n={1} done={Boolean(address)} text={address ? `Connected ${short(address)}` : "Connect the wallet you want to link"} />
-          <Step n={2} done={false} text="Sign a message that names your Splash account" />
+          <Step n={2} done={false} text="Sign a message that names your Splashz account" />
         </ol>
         <AnimatePresence initial={false}>
           {message ? (
@@ -207,7 +207,7 @@ function SafetyNote() {
     <GlassCard className="flex items-start gap-3 p-4">
       <ShieldCheck size={22} weight="fill" className="mt-0.5 shrink-0 text-teal" />
       <p className="text-[13px] text-sub">
-        Linking proves the wallet is yours, so money you add from it needs no questions. Signing a message can&apos;t move money, and Splash never holds your money.
+        Linking proves the wallet is yours, so money you add from it needs no questions. Signing a message can&apos;t move money, and Splashz never holds your money.
       </p>
     </GlassCard>
   );
@@ -294,7 +294,7 @@ function StartLink() {
     <>
       <GlassCard strong className="p-5">
         <p className="text-[17px] font-semibold">Link a wallet you own</p>
-        <p className="mt-1 text-[14px] text-sub">Then money you send from it to Splash is ready as soon as the check clears.</p>
+        <p className="mt-1 text-[14px] text-sub">Then money you send from it to Splashz is ready as soon as the check clears.</p>
       </GlassCard>
 
       <section aria-labelledby="wallets-h" data-rise>
@@ -386,7 +386,7 @@ function ExchangeNote() {
             Sending from an exchange account?
           </h2>
           <p className="mt-1 text-[13px] text-sub">
-            Exchanges send from shared addresses, so nobody can prove it&apos;s yours. Tell us which one when it lands and we check the deposit before Splash uses it.
+            Exchanges send from shared addresses, so nobody can prove it&apos;s yours. Tell us which one when it lands and we check the deposit before Splashz uses it.
           </p>
           <div className="mt-1 flex flex-wrap gap-x-4">
             <Link href="/add?guide=hata" className={guide}>
@@ -429,7 +429,7 @@ export function LinkWallet() {
   const params = useSearchParams();
   const code = params.get("code");
   if (code !== null) {
-    return LINK_CODE_RE.test(code) ? <SignHere code={code} /> : <Problem text="That link isn't valid. Start again in Splash." />;
+    return LINK_CODE_RE.test(code) ? <SignHere code={code} /> : <Problem text="That link isn't valid. Start again in Splashz." />;
   }
   return <StartLink />;
 }

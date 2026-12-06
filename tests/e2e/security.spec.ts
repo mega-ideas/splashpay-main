@@ -4,7 +4,7 @@ import { sheet } from "./fixtures/ui";
 test("security without sign-in set up: honest states, nothing invented", async ({ page }) => {
   await page.goto("/me/security");
   await expect(page.getByText("Your wallet is yours · no seed phrase")).toBeVisible();
-  await expect(page.getByText(/Splash never holds your money\./)).toBeVisible();
+  await expect(page.getByText(/Splashz never holds your money\./)).toBeVisible();
   await expect(page.getByText(/Sign-in isn't set up on this deployment \(NEXT_PUBLIC_PRIVY_APP_ID\)/)).toBeVisible();
   // Signed out there's no session, so no Devices section.
   await expect(page.getByText("Devices", { exact: true })).toHaveCount(0);
@@ -18,7 +18,7 @@ test("security without sign-in set up: honest states, nothing invented", async (
   await expect(verify).toHaveAttribute("href", "/me/verify");
   await expect(verify.getByText("Not yet", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Export private key/ })).toBeDisabled();
-  await expect(page.getByText("Splash will never ask for your private key.")).toBeVisible();
+  await expect(page.getByText("Splashz will never ask for your private key.")).toBeVisible();
 });
 
 test("export private key: three warnings and a tick first; the test wallet has no key", async ({ page }) => {
@@ -26,10 +26,10 @@ test("export private key: three warnings and a tick first; the test wallet has n
   await page.goto("/me/security");
   await page.getByRole("button", { name: /Export private key/ }).click();
   const s = sheet(page, "Export private key");
-  await expect(s.getByText("It opens in a secure window that Splash can't read.")).toBeVisible();
+  await expect(s.getByText("It opens in a secure window that Splashz can't read.")).toBeVisible();
   await expect(s.getByRole("list", { name: "Before you export" }).getByRole("listitem")).toHaveCount(3);
   await expect(s.getByText("Anyone with this key can take all your money.")).toBeVisible();
-  await expect(s.getByText("Splash will never ask you for it. No one from Splash will.")).toBeVisible();
+  await expect(s.getByText("Splashz will never ask you for it. No one from Splashz will.")).toBeVisible();
   await expect(s.getByText("Only use it to move your wallet into Phantom or another wallet you trust.")).toBeVisible();
   await expect(s.getByText(/Face ID/)).toHaveCount(0);
 

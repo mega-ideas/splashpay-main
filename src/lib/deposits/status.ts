@@ -62,10 +62,10 @@ export function checkSpendable(balance: bigint, held: { total: bigint; rejected:
   if (amount <= spendable) return { ok: true };
   if (amount > balance) return { ok: false, reason: "Not enough money in your wallet." };
   if (held.rejected > 0n && held.rejected >= held.total) {
-    return { ok: false, reason: "Splash can't use money from a deposit it couldn't accept. It's still in your wallet." };
+    return { ok: false, reason: "Splashz can't use money from a deposit it couldn't accept. It's still in your wallet." };
   }
   return {
     ok: false,
-    reason: "Part of your balance arrived recently and is still being checked (about 5 minutes). It's already in your wallet; Splash can use it once the check is done.",
+    reason: "Part of your balance arrived recently and is still being checked (about 5 minutes). It's already in your wallet; Splashz can use it once the check is done.",
   };
 }

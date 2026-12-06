@@ -6,7 +6,7 @@ test("Scan is dark in both themes", async ({ page }) => {
   await page.goto("/scan");
   const main = page.locator("main[data-theme=dark]");
   await expect(main).toBeVisible();
-  await expect(main).toHaveCSS("background-color", "rgb(11, 8, 6)");
+  await expect(main).toHaveCSS("background-color", "rgb(5, 5, 7)");
 });
 
 test("Scan: without a camera, a pasted table link opens the menu", async ({ page }) => {
@@ -19,14 +19,14 @@ test("Scan: without a camera, a pasted table link opens the menu", async ({ page
   await expect(page.getByRole("heading", { name: "Kopi Corner" })).toBeVisible();
 });
 
-test("Scan: shows what it reads and links to Shops on Splash", async ({ page }) => {
+test("Scan: shows what it reads and links to Shops on Splashz", async ({ page }) => {
   await page.goto("/scan");
   await expect(page.getByRole("tab", { name: "Scan" })).toHaveAttribute("aria-selected", "true");
-  const reads = page.getByRole("list", { name: "Splash reads" });
-  await expect(reads).toContainText("Splash Menus");
+  const reads = page.getByRole("list", { name: "Splashz reads" });
+  await expect(reads).toContainText("Splashz Menus");
   await expect(reads).toContainText("Solana Pay");
   await expect(reads).toContainText("DuitNow (soon)");
-  await page.getByRole("link", { name: /Shops on Splash/ }).click();
+  await page.getByRole("link", { name: /Shops on Splashz/ }).click();
   await expect(page).toHaveURL(/\/shops$/);
 });
 
@@ -35,7 +35,7 @@ test("Scan: other codes get a plain answer", async ({ page }) => {
   const box = page.getByRole("textbox", { name: "Table link" });
   await box.fill("hello");
   await page.getByRole("button", { name: "Open" }).click();
-  await expect(page.getByRole("status")).toHaveText("That QR isn't a Splash table QR.");
+  await expect(page.getByRole("status")).toHaveText("That QR isn't a Splashz table QR.");
 
   await box.fill(E2E_WALLET);
   await page.getByRole("button", { name: "Open" }).click();
@@ -50,7 +50,7 @@ test("Scan: a Solana Pay link gets an honest coming-soon screen", async ({ page 
   await page.getByRole("button", { name: "Open" }).click();
   await expect(page).toHaveURL(/\/scan\/solana-pay\?request=transfer$/);
   await expect(page.getByText("Paying a Solana Pay request is coming soon")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Shops on Splash Menus work today/ })).toHaveAttribute("href", "/shops");
+  await expect(page.getByRole("link", { name: /Shops on Splashz Menus work today/ })).toHaveAttribute("href", "/shops");
 });
 
 test("Scan: a photo of a table QR opens the menu (jsQR)", async ({ page }) => {
@@ -76,10 +76,10 @@ test("Scan: My QR, signed in", async ({ page }) => {
   await expect(page.getByText(`${E2E_WALLET.slice(0, 6)}…${E2E_WALLET.slice(-6)}`)).toBeVisible();
 });
 
-test("DuitNow stays coming soon and points at Splash Menus shops", async ({ page }) => {
+test("DuitNow stays coming soon and points at Splashz Menus shops", async ({ page }) => {
   await page.goto("/scan/duitnow");
   await expect(page.getByText("Paying DuitNow shops is coming soon")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Shops on Splash Menus work today/ })).toHaveAttribute("href", "/shops");
+  await expect(page.getByRole("link", { name: /Shops on Splashz Menus work today/ })).toHaveAttribute("href", "/shops");
 });
 
 test("Receive, signed out: asks to sign in", async ({ page }) => {
@@ -95,7 +95,7 @@ test("Receive: your own address as text and QR, copy works", async ({ page, cont
   const qr = page.getByRole("img", { name: "QR code of your Solana address" });
   await expect(qr.locator("svg")).toBeVisible();
   await expect(page.getByText(/Send only USDC on Solana devnet to this address\./)).toBeVisible();
-  await expect(page.getByText("This address is your own wallet. Splash never holds your money.")).toBeVisible();
+  await expect(page.getByText("This address is your own wallet. Splashz never holds your money.")).toBeVisible();
   await page.getByRole("button", { name: "Copy address" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(E2E_WALLET);
@@ -113,7 +113,7 @@ test("Receive: @handle, short address, Add money and Share my QR", async ({ page
   await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined, configurable: true }));
   await page.getByRole("button", { name: "Share my QR" }).click();
   await expect(page.getByRole("button", { name: "Copied to share" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`Pay me on Splash: @sky · my Solana address ${E2E_WALLET}`);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`Pay me on Splashz: @sky · my Solana address ${E2E_WALLET}`);
 });
 
 test("Receive: Request amount makes a Solana Pay QR for that token and amount", async ({ page, context }) => {
@@ -125,7 +125,7 @@ test("Receive: Request amount makes a Solana Pay QR for that token and amount", 
   await page.getByRole("textbox", { name: "Amount in USDC" }).fill("12.50");
   await expect(page.getByRole("img", { name: "QR code requesting 12.5 USDC" }).locator("svg")).toBeVisible();
   await page.getByRole("button", { name: "Copy link" }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`solana:${E2E_WALLET}?amount=12.5&spl-token=${DEVNET_USDC}&label=Splash`);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`solana:${E2E_WALLET}?amount=12.5&spl-token=${DEVNET_USDC}&label=Splashz`);
   await page.getByRole("textbox", { name: "Amount in USDC" }).fill("0");
   await expect(page.getByText("Enter an amount like 25 or 12.50.")).toBeVisible();
 });

@@ -19,8 +19,8 @@ test("lists the shops that joined, with the real count and the demo label", asyn
   // Admin tests approve shops in the same database while this runs, so the
   // count isn't assumed to be 1.
   await page.goto("/shops");
-  await expect(page.getByRole("heading", { name: "Shops on Splash" })).toBeVisible();
-  await expect(page.getByText(/^\d+ shops? accepts? Splash Pay$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Shops on Splashz" })).toBeVisible();
+  await expect(page.getByText(/^\d+ shops? accepts? Splashz$/)).toBeVisible();
   const shops = page.getByRole("list", { name: "Shops" });
   const kopi = shops.getByRole("link", { name: /Kopi Corner/ });
   await expect(kopi).toBeVisible();
@@ -37,14 +37,14 @@ test("lists the shops that joined, with the real count and the demo label", asyn
   await search.fill("durian");
   await expect(page.getByText("No shops match “durian”.")).toBeVisible();
   // The count stays the true count while searching.
-  await expect(page.getByText(/^\d+ shops? accepts? Splash Pay$/)).toBeVisible();
+  await expect(page.getByText(/^\d+ shops? accepts? Splashz$/)).toBeVisible();
 
   await search.fill("");
   await kopi.click();
   await expect(page).toHaveURL(/\/shops\/kopi-corner$/);
 });
 
-test("don't see your favourite shop? Invite a shop shares the Splash for business link", async ({ page, baseURL }) => {
+test("don't see your favourite shop? Invite a shop shares the Splashz for business link", async ({ page, baseURL }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", {
       configurable: true,
@@ -57,7 +57,7 @@ test("don't see your favourite shop? Invite a shop shares the Splash for busines
   await page.goto("/shops");
   await expect(page.getByRole("heading", { name: "Don't see your favourite shop?" })).toBeVisible();
   await expect(page.getByText("Send them a link. Setting up takes about 10 minutes.")).toBeVisible();
-  await expect(page.getByText("For now Splash adds shops for you")).toHaveCount(0);
+  await expect(page.getByText("For now Splashz adds shops for you")).toHaveCount(0);
   await page.getByRole("button", { name: "Invite a shop" }).click();
   await expect(page).toHaveURL(/\/shops$/);
   const shared = await page.evaluate(() => (window as unknown as { __shared?: ShareData }).__shared);
@@ -81,7 +81,7 @@ test("Invite a shop copies the link where there's no share sheet", async ({ page
 test("category chips appear only for kinds that exist", async ({ page }) => {
   await fakeApi(page, { "/api/shops": { shops: [NASI, KOPI], count: 2, near: null } });
   await page.goto("/shops");
-  await expect(page.getByText("2 shops accept Splash Pay")).toBeVisible();
+  await expect(page.getByText("2 shops accept Splashz")).toBeVisible();
   const kinds = page.getByRole("radiogroup", { name: "Kind of shop" });
   await expect(kinds.getByRole("radio")).toHaveText(["All", "Cafés", "Restaurants"]);
   await kinds.getByRole("radio", { name: "Restaurants" }).click();
@@ -94,7 +94,7 @@ test("category chips appear only for kinds that exist", async ({ page }) => {
 test("empty: says so honestly, no made-up shops", async ({ page }) => {
   await fakeApi(page, { "/api/shops": { shops: [], count: 0, near: null } });
   await page.goto("/shops");
-  await expect(page.getByText("No shops on Splash yet")).toBeVisible();
+  await expect(page.getByText("No shops on Splashz yet")).toBeVisible();
   await expect(page.getByRole("list", { name: "Shops" })).toHaveCount(0);
 });
 

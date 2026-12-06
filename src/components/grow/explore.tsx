@@ -123,8 +123,8 @@ export function ExploreScreen() {
       </p>
 
       {featured ? (
-        <section data-rise aria-label="Available in Splash now">
-          <p className="mb-2 px-1 text-[14px] font-semibold text-sub">Available in Splash now</p>
+        <section data-rise aria-label="Available in Splashz now">
+          <p className="mb-2 px-1 text-[14px] font-semibold text-sub">Available in Splashz now</p>
           <GlassCard rise={false} strong className="px-4">
             <Link href={`/grow/${featured.slug}`} className="press flex min-h-[72px] items-center gap-3 py-3">
               <Orb tone="green" size="md">
@@ -176,7 +176,7 @@ export function ExploreScreen() {
 
       <p data-rise className="px-1 text-[12px] leading-relaxed text-sub">
         Yields from DeFiLlama; the Jupiter Lend USDC rate is from Jupiter. All are conventional (interest-based). Not financial advice. Only Jupiter Lend USDC can be used in
-        Splash today. {EARN_RISK}
+        Splashz today. {EARN_RISK}
       </p>
 
       <Sheet open={howRisk} onClose={() => setHowRisk(false)} title="How we rate risk">

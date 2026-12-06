@@ -17,7 +17,7 @@ export default function ShopReadyPage() {
         <ApplicationStatus appUrl={publicConfig.appUrl} />
       </OwnerSession>
       <p data-rise className="px-1 text-center text-[13px] text-sub">
-        Splash never holds your money. Shops are paid straight to their own wallet.
+        Splashz never holds your money. Shops are paid straight to their own wallet.
       </p>
     </SetupFrame>
   );

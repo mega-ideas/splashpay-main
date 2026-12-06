@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 const RISKS = [
   "Leverage can wipe out your whole deposit in minutes.",
   "Your position can be closed automatically (liquidated) if the price moves against you.",
-  "Not regulated in Malaysia. Splash can't help if something goes wrong.",
+  "Not regulated in Malaysia. Splashz can't help if something goes wrong.",
   "Perpetual futures are usually not Shariah-compliant.",
 ];
 
@@ -27,16 +27,16 @@ export function PerpsSheet({ open, onClose }: { open: boolean; onClose: () => vo
     onClose();
   };
   return (
-    <Sheet open={open} onClose={close} title="You're leaving Splash Pay">
+    <Sheet open={open} onClose={close} title="You're leaving Splashz">
       <div className="flex flex-col gap-4">
         <div className="flex items-start gap-3">
           <Orb tone="red" size="md">
             <Warning size={22} weight="fill" />
           </Orb>
           <div>
-            <h3 className="text-[20px] font-bold leading-tight tracking-tight">You&apos;re leaving Splash Pay</h3>
+            <h3 className="text-[20px] font-bold leading-tight tracking-tight">You&apos;re leaving Splashz</h3>
             <p className="mt-1.5 text-[14px] text-sub">
-              Perpetual futures open in <strong className="text-ink">Jupiter Perps</strong>, an external app. Splash doesn&apos;t run, check or protect
+              Perpetual futures open in <strong className="text-ink">Jupiter Perps</strong>, an external app. Splashz doesn&apos;t run, check or protect
               these trades.
             </p>
           </div>

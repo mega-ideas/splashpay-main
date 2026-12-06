@@ -54,7 +54,7 @@ test.describe("admin API", () => {
     expect((await request.get("/api/admin/shops", { headers: asWallet(admin) })).status()).toBe(200);
   });
 
-  test("apply → listed as an application → approve → in Shops on Splash", async ({ request }) => {
+  test("apply → listed as an application → approve → in Shops on Splashz", async ({ request }) => {
     const { owner, application } = await apply(request);
     expect(application.status).toBe("pending");
 
@@ -176,7 +176,7 @@ test.describe("admin host", () => {
   test("the admin host serves the admin area at its root", async ({ request }) => {
     const r = await request.get("/", { headers: { host: "admin.splashz.xyz" } });
     expect(r.status()).toBe(200);
-    expect(await r.text()).toContain("Splash admin");
+    expect(await r.text()).toContain("Splashz admin");
   });
 
   test("on localhost /admin stays reachable for development", async ({ request }) => {
@@ -195,7 +195,7 @@ test.describe("admin screens", () => {
     const stranger = throwawayWallet();
     await signInWithProof(page, stranger);
     await page.goto("/admin");
-    await expect(page.getByText("This wallet isn't a Splash admin")).toBeVisible();
+    await expect(page.getByText("This wallet isn't a Splashz admin")).toBeVisible();
     await expect(page.getByText(stranger.address)).toBeVisible();
   });
 
@@ -211,7 +211,7 @@ test.describe("admin screens", () => {
     const sent = page.getByRole("definition").filter({ hasText: owner.address }).first();
     await expect(sent).toBeVisible();
     await expect(page.locator(`a[href*="solscan.io/account/${owner.address}"]`).first()).toBeVisible();
-    await expect(page.getByText("The owner's own Splash wallet (proven by signature)")).toBeVisible();
+    await expect(page.getByText("The owner's own Splashz wallet (proven by signature)")).toBeVisible();
     await expect(page.getByRole("list", { name: "Menu" }).getByRole("listitem")).toHaveCount(2);
     // Reject waits for a reason.
     await expect(page.getByRole("button", { name: "Reject" })).toBeDisabled();

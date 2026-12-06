@@ -152,7 +152,7 @@ export function AssetsScreen() {
           <Coins size={26} weight="fill" />
         </Orb>
         <h2 className="text-[20px] font-bold">Sign in to see your assets</h2>
-        <p className="text-[15px] text-sub">Your stablecoins, in RM or US$. Splash never holds your money.</p>
+        <p className="text-[15px] text-sub">Your stablecoins, in RM or US$. Splashz never holds your money.</p>
         {wallet.configured ? (
           <PillButton onClick={wallet.login}>Sign in</PillButton>
         ) : (
@@ -260,7 +260,7 @@ export function AssetsScreen() {
       )}
 
       <p data-rise className="px-1 text-center text-[12px] text-faint">
-        Price data by CoinGecko · Splash never holds your money
+        Price data by CoinGecko · Splashz never holds your money
       </p>
     </>
   );

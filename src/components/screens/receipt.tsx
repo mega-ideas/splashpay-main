@@ -49,8 +49,8 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
   const time = order.paidAt ?? order.createdAt;
 
   async function share() {
-    const text = `Paid ${order.shop.name} RM ${(order.totalSen / 100).toFixed(2)} with Splash Pay`;
-    if (navigator.share) await navigator.share({ title: "Splash receipt", text, url: location.href }).catch(() => {});
+    const text = `Paid ${order.shop.name} RM ${(order.totalSen / 100).toFixed(2)} with Splashz`;
+    if (navigator.share) await navigator.share({ title: "Splashz receipt", text, url: location.href }).catch(() => {});
     else await navigator.clipboard?.writeText(`${text} ${location.href}`);
   }
 
@@ -66,7 +66,7 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
           {paid ? (
             <SuccessTick />
           ) : (
-            <span className={cn("orb h-24 w-24", order.status === "expired" ? "orb-red" : "orb-gold")}>
+            <span className={cn("orb orb-round h-24 w-24", order.status === "expired" ? "orb-red" : "orb-gold")}>
               {order.status === "expired" ? <X size={36} weight="bold" /> : <HourglassMedium size={36} weight="fill" />}
             </span>
           )}

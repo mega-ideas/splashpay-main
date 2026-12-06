@@ -228,7 +228,7 @@ export function TakingsScreen({
                   );
                 })}
               </div>
-              <p className="mt-3 text-[13px] text-sub">In your own wallet · arrives in seconds · no Splash payment fees</p>
+              <p className="mt-3 text-[13px] text-sub">In your own wallet · arrives in seconds · no Splashz payment fees</p>
             </GlassCard>
 
             <h2 data-rise className="px-1 text-[15px] font-semibold text-sub">

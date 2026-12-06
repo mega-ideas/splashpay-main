@@ -34,7 +34,7 @@ import { cn } from "@/lib/cn";
 const NOTES: Partial<Record<Segment, string>> = {
   top: "Coins you can buy with ringgit on Hata or Luno Malaysia, both registered with the Securities Commission Malaysia.",
   stocks: "Tokenized US stocks on Solana. You can buy them on Jupiter, which decides where stocks are available. Not available in every country.",
-  stable: "Peg checks run before every Splash payment. On peg means within 1% of US$1 (or RM 1 for MYRC).",
+  stable: "Peg checks run before every Splashz payment. On peg means within 1% of US$1 (or RM 1 for MYRC).",
 };
 
 /** Keep the chosen list, filter and unit in the address, so Back from a coin returns to them. */

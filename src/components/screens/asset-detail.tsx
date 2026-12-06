@@ -108,7 +108,7 @@ export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
       out.push({
         key: it.order.id,
         title: it.order.shop.name,
-        sub: `Splash Menus · ${time(it.at)}`,
+        sub: `Splashz Menus · ${time(it.at)}`,
         amount: `−${formatRinggit(it.order.totalSen)}`,
         incoming: false,
         chip: "Paid",
@@ -143,7 +143,7 @@ export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
     out.push({
       key: it.id,
       title: it.kind === "received" ? `From ${it.who}` : it.who,
-      sub: `${it.kind === "cashout" ? "Cash out" : incoming ? "Splash user" : "Sent"} · ${time(it.at)}`,
+      sub: `${it.kind === "cashout" ? "Cash out" : incoming ? "Splashz user" : "Sent"} · ${time(it.at)}`,
       amount: `${incoming ? "+" : "−"}${amt}`,
       incoming,
       chip: it.kind === "cashout" ? "Cashed out" : incoming ? "Received" : "Sent",

@@ -26,7 +26,7 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   await expect(page.getByText("About RM 32.50 a year on RM 1,000 at today's rate")).toBeVisible();
   await expect(page.getByText("Estimate. Rates change; not guaranteed.")).toBeVisible();
   await expect(page.getByText("In your own wallet · you sign every move · withdraw any time")).toBeVisible();
-  await expect(page.getByText(/^Interest-based, not Shariah\..*Splash never holds your money\..*DeFiLlama\.$/)).toBeVisible();
+  await expect(page.getByText(/^Interest-based, not Shariah\..*Splashz never holds your money\..*DeFiLlama\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add USDC" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Withdraw" })).toBeDisabled();
   expect(asked).toContain("owner=");

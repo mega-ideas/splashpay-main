@@ -43,7 +43,7 @@ export function AdminFrame({ title, back, children }: { title: string; back?: st
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-sub">Splash admin</p>
+            <p className="text-[13px] font-semibold text-sub">Splashz admin</p>
             <h1 className="text-[22px] font-bold leading-tight tracking-tight">{title}</h1>
           </div>
         </header>
@@ -59,7 +59,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   if (!p.proof) {
     return (
       <ConfirmWalletCard
-        body="Only wallets on the Splash admin list can review shops. Each request carries this signature."
+        body="Only wallets on the Splashz admin list can review shops. Each request carries this signature."
         busy={p.busy}
         problem={p.problem}
         onConfirm={p.confirm}

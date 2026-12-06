@@ -60,7 +60,7 @@ test("the Grow tab links to its sub-pages", async ({ page }) => {
 
 test("explore: vaults by risk, real rates only, higher risk hidden until asked", async ({ page }) => {
   await page.goto("/grow/explore");
-  const recommended = page.getByRole("region", { name: "Available in Splash now" });
+  const recommended = page.getByRole("region", { name: "Available in Splashz now" });
   // Jupiter Lend USDC uses the same 30-day average as the Grow tab (/api/earn),
   // with today's rate small under it.
   await expect(recommended.getByText("4.47%")).toBeVisible();
@@ -110,14 +110,14 @@ test("explore: when DeFiLlama is down, other rates say unavailable instead of a 
   await expect(page.getByRole("main").getByRole("status")).toContainText("DeFiLlama isn't answering");
   await expect(page.getByRole("region", { name: "Lower risk" }).getByText("unavailable")).toHaveCount(2);
   // The Jupiter Lend row still has its own source.
-  await expect(page.getByRole("region", { name: "Available in Splash now" }).getByText("4.47%")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Available in Splashz now" }).getByText("4.47%")).toBeVisible();
   await expect(page.getByText(/DeFiLlama, updated/)).toHaveCount(0);
 });
 
 test("vault detail: Jupiter Lend USDC rate, average, risks; deposits off on devnet", async ({ page }) => {
   await signIn(page);
   await page.goto("/grow/explore");
-  await page.getByRole("region", { name: "Available in Splash now" }).getByRole("link").click();
+  await page.getByRole("region", { name: "Available in Splashz now" }).getByRole("link").click();
   await expect(page).toHaveURL(/\/grow\/jupiter-lend-usdc$/);
   await expect(page.getByRole("heading", { name: "Jupiter Lend USDC" })).toBeVisible();
   await expect(amount(page, "4.47%")).toBeVisible();
@@ -129,7 +129,7 @@ test("vault detail: Jupiter Lend USDC rate, average, risks; deposits off on devn
   await expect(page.getByRole("button", { name: "Add funds" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Withdraw" })).toBeDisabled();
   await expect(page.getByText("Smart-contract risk: you can lose money")).toBeVisible();
-  await expect(page.getByText(/^Interest-based, not Shariah\..*Splash never holds your money\./)).toBeVisible();
+  await expect(page.getByText(/^Interest-based, not Shariah\..*Splashz never holds your money\./)).toBeVisible();
 });
 
 test("vault detail: other vaults are information only, deposits coming soon", async ({ page }) => {
@@ -226,7 +226,7 @@ test("More: every section, live links only, stubs labelled", async ({ page }) =>
     ["Security", "/me/security"],
     ["Appearance", "/me/appearance"],
     ["Verify once, coming soon", "/me/verify"],
-    ["Splash Card, coming soon", "/card"],
+    ["Splashz Card, coming soon", "/card"],
     ["Zeke's allowance, coming soon", "/zeke/allowance"],
     ["Funds, coming soon", "/grow/funds"],
     ["Explore", "/grow/explore"],

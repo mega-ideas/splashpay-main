@@ -159,7 +159,7 @@ function SendToChoice() {
                 <PaperPlaneTilt size={20} weight="fill" />
               </Orb>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold">Splash user to Splash user</span>
+                <span className="block text-[15px] font-semibold">Splashz user to Splashz user</span>
                 <span className="block text-[13px] text-sub">Free · arrives in seconds</span>
               </span>
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: "var(--teal-text)" }} />
@@ -245,7 +245,7 @@ export function SendScreen({
         else
           setLookup({
             state: "missing",
-            reason: body.error ?? "No Splash user with that handle.",
+            reason: body.error ?? "No Splashz user with that handle.",
           });
       } catch {
         if (!ctrl.signal.aborted)
@@ -362,7 +362,7 @@ export function SendScreen({
           <PaperPlaneTilt size={26} weight="fill" />
         </Orb>
         <h2 className="text-[20px] font-bold">Sign in to send</h2>
-        <p className="text-[15px] text-sub">Send to any Splash user by their @handle. It lands in about a second.</p>
+        <p className="text-[15px] text-sub">Send to any Splashz user by their @handle. It lands in about a second.</p>
         {wallet.configured ? (
           <PillButton onClick={wallet.login}>Sign in</PillButton>
         ) : (
@@ -416,7 +416,7 @@ export function SendScreen({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">{nickname ?? `@${recipient.handle}`}</span>
               <span className="block truncate text-[13px] text-sub">
-                {nickname ? `@${recipient.handle} · ` : ""}Splash user · ··
+                {nickname ? `@${recipient.handle} · ` : ""}Splashz user · ··
                 {recipient.address.slice(-4)}
               </span>
             </span>
@@ -454,7 +454,7 @@ export function SendScreen({
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.16, ease: EASE.signature }}
                   >
-                    <Chip tone="blue">Splash user</Chip>
+                    <Chip tone="blue">Splashz user</Chip>
                   </motion.span>
                 ) : handleNow.length >= 3 && lookup.state === "missing" ? (
                   <motion.span key="no" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[12px] font-semibold text-red">
@@ -555,7 +555,7 @@ export function SendScreen({
               <Avatar handle={built.to.handle} size="md" />
               <div className="min-w-0">
                 <p className="text-[17px] font-bold">@{built.to.handle}</p>
-                <p className="text-[13px] text-sub">Splash user · ··{built.to.address.slice(-4)}</p>
+                <p className="text-[13px] text-sub">Splashz user · ··{built.to.address.slice(-4)}</p>
               </div>
             </>
           }

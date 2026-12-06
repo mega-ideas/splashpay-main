@@ -51,7 +51,7 @@ export function PrintCodes({ appUrl, tables, demo }: { appUrl: string; tables: n
           {target
             ? target.example
               ? `Example sheet for ${target.name}. Yours appears here once you've sent your shop's details.`
-              : `${tables} table ${tables === 1 ? "code" : "codes"} and 1 takeaway code for ${target.name}. Each opens your menu at that table inside Splash Pay.`
+              : `${tables} table ${tables === 1 ? "code" : "codes"} and 1 takeaway code for ${target.name}. Each opens your menu at that table inside Splashz.`
             : "There's no shop to print codes for yet. Send your shop's details first."}
         </p>
         {target ? (
@@ -79,7 +79,7 @@ export function PrintCodes({ appUrl, tables, demo }: { appUrl: string; tables: n
                   data-href={tableLink(appUrl, target.slug, t)}
                   dangerouslySetInnerHTML={svg[t] ? { __html: svg[t] } : undefined}
                 />
-                <span className="text-[12px]">Scan to order and pay · Splash Pay</span>
+                <span className="text-[12px]">Scan to order and pay · Splashz</span>
               </li>
             );
           })}

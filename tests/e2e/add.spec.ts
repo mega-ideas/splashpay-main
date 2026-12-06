@@ -29,10 +29,10 @@ function dep(over: Record<string, unknown>) {
 
 const deposits = (items: unknown[]) => ({ items, scanError: null, checkWindowMs: 300000, screening: "US Treasury OFAC sanctions list" });
 
-test("signed out: asks to sign in and says Splash never holds your money", async ({ page }) => {
+test("signed out: asks to sign in and says Splashz never holds your money", async ({ page }) => {
   await page.goto("/add");
   await expect(page.getByText("Sign in to add money")).toBeVisible();
-  await expect(page.getByText("Splash never holds your money.")).toBeVisible();
+  await expect(page.getByText("Splashz never holds your money.")).toBeVisible();
   await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
 });
 
@@ -88,7 +88,7 @@ test("a known source shows only the wait, not the question", async ({ page }) =>
   await fakeApi(page, { "/api/deposits": deposits([dep({ sourceKind: "splash_user", needsSource: false })]) });
   await page.goto("/add");
   const row = page.getByRole("listitem", { name: "RM 83.80 USDC, Checking" });
-  await expect(row.getByText(/Splash can use it once the check is done \(about 5 minutes\)/)).toBeVisible();
+  await expect(row.getByText(/Splashz can use it once the check is done \(about 5 minutes\)/)).toBeVisible();
   await expect(row.getByText("Where did this come from?")).toHaveCount(0);
 });
 
@@ -169,8 +169,8 @@ test("ways to add: Hata and BLOX guides, a friend, card coming soon", async ({ p
 
   await ways.getByRole("button", { name: /MYRC from BLOX/ }).click();
   const blox = sheet(page, "MYRC from BLOX");
-  await expect(blox.getByText("Withdraw MYRC on the Solana network to your Splash address below.")).toBeVisible();
-  await expect(blox.getByText(/Splash doesn't connect to it/)).toBeVisible();
+  await expect(blox.getByText("Withdraw MYRC on the Solana network to your Splashz address below.")).toBeVisible();
+  await expect(blox.getByText(/Splashz doesn't connect to it/)).toBeVisible();
 });
 
 test("?guide=blox opens the BLOX guide straight away (from Link wallet)", async ({ page }) => {

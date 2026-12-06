@@ -114,7 +114,7 @@ export function BuyOptions({
       )}
 
       <p className="text-[12px] text-faint">
-        You&apos;ll leave Splash. Splash doesn&apos;t sell crypto and takes no fee; {stock ? "Jupiter sets its" : jupiterUrl ? "Jupiter and the exchanges set their" : "the exchange sets its"} own fees.
+        You&apos;ll leave Splashz. Splashz doesn&apos;t sell crypto and takes no fee; {stock ? "Jupiter sets its" : jupiterUrl ? "Jupiter and the exchanges set their" : "the exchange sets its"} own fees.
       </p>
     </GlassCard>
   );

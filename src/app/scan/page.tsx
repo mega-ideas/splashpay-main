@@ -17,7 +17,7 @@ import { cn } from "@/lib/cn";
 // jsQR a few times a second. A paste box and a photo picker always work.
 
 const AIM = "Point at a shop, café table or friend's QR";
-const READS = ["Splash Menus", "Solana Pay", "DuitNow (soon)"];
+const READS = ["Splashz Menus", "Solana Pay", "DuitNow (soon)"];
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<Array<{ rawValue: string }>> };
 type DetectorCtor = new (o: { formats: string[] }) => Detector;
@@ -26,12 +26,12 @@ type DetectorCtor = new (o: { formats: string[] }) => Detector;
 function describe(r: ScanResult, names: Record<string, string>): { title: string; sub: string } {
   if (r.kind === "menu") {
     const t = parseMenuPath(r.path);
-    return { title: t ? `${names[t.shop] ?? t.shop} · ${tableLabel(t.table)}` : "Splash Menus", sub: "Splash Menus · open the menu and order" };
+    return { title: t ? `${names[t.shop] ?? t.shop} · ${tableLabel(t.table)}` : "Splashz Menus", sub: "Splashz Menus · open the menu and order" };
   }
   if (r.kind === "duitnow") return { title: "DuitNow QR", sub: "DuitNow QR · coming soon" };
   if (r.kind === "solana-pay") return { title: "Solana Pay request", sub: "Solana Pay · coming soon" };
   if (r.kind === "solana-address") return { title: "Solana address", sub: "Sending to addresses · coming soon" };
-  return { title: "Other QR code", sub: "Splash can't read this one" };
+  return { title: "Other QR code", sub: "Splashz can't read this one" };
 }
 
 export default function ScanPage() {
@@ -55,7 +55,7 @@ export default function ScanPage() {
   function handle(raw: string) {
     const dest = scanDestination(classifyScan(raw));
     if (dest) router.push(dest);
-    else setMessage("That QR isn't a Splash table QR.");
+    else setMessage("That QR isn't a Splashz table QR.");
   }
 
   function gotCodes(codes: string[]) {
@@ -157,7 +157,7 @@ export default function ScanPage() {
   const shopCount = shops.data?.count ?? null;
 
   return (
-    <main data-theme="dark" className="fixed inset-0 z-10 flex flex-col bg-[#0b0806] text-[#f7efe4]">
+    <main data-theme="dark" className="fixed inset-0 z-10 flex flex-col bg-[#050507] text-white">
       {tab === "scan" ? (
         <video ref={video} className="absolute inset-0 h-full w-full object-cover opacity-80" playsInline muted aria-hidden="true" />
       ) : null}
@@ -194,7 +194,7 @@ export default function ScanPage() {
               <p className="tabular font-mono text-[13px] text-sub">
                 {wallet.address.slice(0, 6)}…{wallet.address.slice(-6)}
               </p>
-              <p className="text-[14px] text-sub">Friends scan this to pay you. Splash never holds your money.</p>
+              <p className="text-[14px] text-sub">Friends scan this to pay you. Splashz never holds your money.</p>
               <Link href="/receive" className="btn-secondary press inline-flex min-h-11 items-center rounded-full px-5 font-semibold">
                 Copy address on Receive
               </Link>
@@ -222,7 +222,7 @@ export default function ScanPage() {
                 aria-hidden="true"
               />
             </div>
-            <ul aria-label="Splash reads" className="flex flex-wrap justify-center gap-2 px-4">
+            <ul aria-label="Splashz reads" className="flex flex-wrap justify-center gap-2 px-4">
               {READS.map((r) => (
                 <li key={r} className="glass rounded-full px-3 py-1 text-[12px] font-semibold" style={{ borderRadius: 999 }}>
                   {r}
@@ -316,9 +316,9 @@ export default function ScanPage() {
                 <Storefront size={20} weight="fill" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-bold">Shops on Splash</span>
+                <span className="block text-[15px] font-bold">Shops on Splashz</span>
                 <span className="block text-[13px] text-sub">
-                  {shopCount === null ? "See where you can pay with Splash" : `${shopCount} shop${shopCount === 1 ? " has" : "s have"} joined Splash Menus`}
+                  {shopCount === null ? "See where you can pay with Splashz" : `${shopCount} shop${shopCount === 1 ? " has" : "s have"} joined Splashz Menus`}
                 </span>
               </span>
               <CaretRight size={16} aria-hidden="true" />

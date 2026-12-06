@@ -6,7 +6,7 @@ type Variant = "primary" | "secondary" | "ghost";
 type Size = "md" | "lg";
 
 const base =
-  "press inline-flex items-center justify-center gap-2 rounded-full font-semibold select-none disabled:opacity-45 disabled:pointer-events-none";
+  "press inline-flex items-center justify-center gap-2 rounded-[min(var(--radius-btn),999px)] font-semibold select-none disabled:opacity-45 disabled:pointer-events-none";
 const sizes: Record<Size, string> = {
   md: "min-h-11 px-5 text-[15px]",
   lg: "min-h-14 px-6 text-[17px] w-full",

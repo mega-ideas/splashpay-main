@@ -350,7 +350,7 @@ export function MenuScreen({
               </div>
               <PillButton onClick={prepare} disabled={!shop.live || preparing} className="min-h-14 px-6 text-[17px]">
                 <Scan size={20} weight="bold" style={{ color: "var(--gold-text)" }} />
-                {preparing ? "Getting a quote…" : "Pay with Splash"}
+                {preparing ? "Getting a quote…" : "Pay with Splashz"}
               </PillButton>
             </div>
           </motion.div>
@@ -421,7 +421,7 @@ export function MenuScreen({
               : []),
             { label: "Rate", value: `${rateLine(paySym, BigInt(q.payRateMicro))} · CoinGecko${q.stale ? " (last good)" : ""}` },
             { label: "Network fee", value: networkFeeLabel() },
-            { label: "Splash fee", value: "RM 0.00" },
+            { label: "Splashz fee", value: "RM 0.00" },
             { label: "Order", value: `#${String(checkout.orderSeq).padStart(4, "0")} · ${where}` },
             { label: "Payment ID", value: checkout.memo },
             ...q.checks.map((c) => ({ label: c.label, value: `${c.ok ? "✓" : "✗"} ${c.detail}` })),

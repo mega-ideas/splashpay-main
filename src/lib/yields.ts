@@ -130,7 +130,7 @@ export const RISK_LABEL: Record<VaultRisk, string> = {
  * "Interest-based, not Shariah" label.
  */
 export const EARN_RISK =
-  "Interest-based, not Shariah. The rate changes and isn't guaranteed. Smart-contract protocols can fail and you could lose money. Splash never holds your money.";
+  "Interest-based, not Shariah. The rate changes and isn't guaranteed. Smart-contract protocols can fail and you could lose money. Splashz never holds your money.";
 
 export const EARN_RISK_POINTS = [
   "Smart-contract risk: you can lose money",
@@ -342,7 +342,7 @@ export function updatedAgo(iso: string | null | undefined, now: number): string 
 
 /** How the risk tiers are set, in plain words (Explore → How we rate risk). */
 export const RISK_BASIS =
-  "Splash sets each tier by hand from three things: where the yield comes from, how easily you can take your money out, and how many protocols or parties your money depends on. It's our judgement, not an official rating, and not financial advice.";
+  "Splashz sets each tier by hand from three things: where the yield comes from, how easily you can take your money out, and how many protocols or parties your money depends on. It's our judgement, not an official rating, and not financial advice.";
 
 export const RISK_MEANING: Record<VaultRisk, string> = {
   lower: "Lending a major stablecoin on a large lending protocol. Borrowers pay the interest, and you can usually withdraw any time.",

@@ -86,7 +86,7 @@ test("no saved people: a link to save someone first", async ({ page }) => {
   await expect(page.getByRole("list", { name: "Suggestions" }).getByRole("link", { name: "Save someone first" })).toHaveAttribute("href", "/recipients");
 });
 
-test("How Zeke works: drafts only, photos can't give orders, Splash never holds your money", async ({ page }) => {
+test("How Zeke works: drafts only, photos can't give orders, Splashz never holds your money", async ({ page }) => {
   await page.goto("/zeke");
   await page.getByRole("button", { name: "How Zeke works" }).click();
   const how = sheet(page, "How Zeke works");
@@ -94,7 +94,7 @@ test("How Zeke works: drafts only, photos can't give orders, Splash never holds 
   await expect(how.getByText(/review and sign every payment yourself/)).toBeVisible();
   await expect(how.getByText("Photos can't give Zeke orders")).toBeVisible();
   await expect(how.getByText(/never pays an address read from one/)).toBeVisible();
-  await expect(how.getByText("Splash never holds your money")).toBeVisible();
+  await expect(how.getByText("Splashz never holds your money")).toBeVisible();
   await expect(how.getByRole("link", { name: /Preview Zeke's allowance/ })).toHaveAttribute("href", "/zeke/allowance");
   await page.keyboard.press("Escape");
   await expect(how).toHaveCount(0);

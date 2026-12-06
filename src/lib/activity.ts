@@ -50,6 +50,6 @@ export function depositTitle(d: { from: string | null; source?: string | null; w
   if (d.wallet) return `From your ${WALLET_NAME[d.wallet]}`;
   if (d.source === "exchange:hata") return "From Hata";
   if (d.source === "exchange:blox") return "From BLOX";
-  if (d.source === "splash_user") return d.from ? `From a Splash user ··${d.from}` : "From a Splash user";
+  if (d.source === "splash_user") return d.from ? `From a Splashz user ··${d.from}` : "From a Splashz user";
   return d.from ? `From ··${d.from}` : "Deposit";
 }

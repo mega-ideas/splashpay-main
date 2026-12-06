@@ -28,14 +28,14 @@ export default function Page() {
   return (
     <SubPage title="Verify once" back="/me" action={<SoonChip />}>
       <GlassCard strong className="p-5">
-        <p className="text-[16px]">Opening Splash needs no ID. You verify once, the first time your money moves through a Malaysian bank.</p>
+        <p className="text-[16px]">Opening Splashz needs no ID. You verify once, the first time your money moves through a Malaysian bank.</p>
         <dl className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-2xl p-3" style={{ background: "var(--surface)" }}>
             <dt className="flex items-center gap-1.5 text-[13px] font-semibold text-sub">
               <UserCircle size={16} weight="fill" aria-hidden="true" /> Without ID
             </dt>
             <dd className="mt-1 text-[17px] font-bold">Up to {cap} a day</dd>
-            <dd className="mt-0.5 text-[13px] text-sub">Send, Splash Menus shops, Earn</dd>
+            <dd className="mt-0.5 text-[13px] text-sub">Send, Splashz Menus shops, Earn</dd>
           </div>
           <div className="rounded-2xl p-3" style={{ background: "var(--surface)" }}>
             <dt className="flex items-center gap-1.5 text-[13px] font-semibold text-sub">
@@ -73,7 +73,7 @@ export default function Page() {
       <GlassCard className="flex items-start gap-3 p-4">
         <LockSimple size={20} weight="fill" className="mt-0.5 shrink-0 text-teal" aria-hidden="true" />
         <p className="text-[14px]">
-          When it opens, your details go straight to our licensed payments partner, who checks them. Splash won&apos;t keep copies of your ID. Nothing is collected on this
+          When it opens, your details go straight to our licensed payments partner, who checks them. Splashz won&apos;t keep copies of your ID. Nothing is collected on this
           screen today.
         </p>
       </GlassCard>

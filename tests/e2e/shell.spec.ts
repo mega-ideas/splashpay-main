@@ -47,10 +47,10 @@ const SCREENS = [
 test("home, signed out: honest copy, no fake balance", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Welcome", { exact: true })).toBeVisible();
-  await expect(page.getByText("Splash never holds your money. It stays in your own wallet.")).toBeVisible();
+  await expect(page.getByText("Splashz never holds your money. It stays in your own wallet.")).toBeVisible();
   await expect(page.getByText("Sign-in is unavailable right now.")).toBeVisible();
   await expect(page.getByText("Judge mode · devnet")).toBeVisible();
-  await expect(page.getByText("Price data by CoinGecko · Splash never holds your money")).toBeVisible();
+  await expect(page.getByText("Price data by CoinGecko · Splashz never holds your money")).toBeVisible();
   await expect(page.getByText("Wallet balance").first()).toBeVisible();
 });
 
@@ -121,7 +121,7 @@ test("the theme follows the phone setting", async ({ page }, info) => {
 
 test("the card screen says Coming soon", async ({ page }) => {
   await page.goto("/card");
-  await expect(page.getByText("Splash Card is coming soon")).toBeVisible();
+  await expect(page.getByText("Splashz Card is coming soon")).toBeVisible();
   await expect(page.getByText(/Issued by a licensed partner/)).toBeVisible();
 });
 

@@ -103,13 +103,13 @@ test("the demo shop's menu is labelled and builds a cart", async ({ page }) => {
 
   await page.getByRole("button", { name: "One less Kopi O" }).click();
   await page.getByRole("button", { name: "One less Roti bakar kaya" }).click();
-  await expect(page.getByRole("button", { name: "Pay with Splash" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pay with Splashz" })).toHaveCount(0);
 });
 
 test("signed out, Pay says sign-in isn't set up instead of pretending", async ({ page }) => {
   await page.goto(MENU);
   await page.getByRole("button", { name: "Add Teh tarik" }).click();
-  await page.getByRole("button", { name: "Pay with Splash" }).click();
+  await page.getByRole("button", { name: "Pay with Splashz" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Sign-in isn't set up on this server yet.");
 });
 
@@ -135,7 +135,7 @@ test("review step, then the approve sheet with the bill, the checks and a passed
   await page.getByRole("button", { name: "Add Kopi O" }).click();
   await page.getByRole("button", { name: "Add Kopi O" }).click();
   await page.getByRole("button", { name: "Add Roti bakar kaya" }).click();
-  await page.getByRole("button", { name: "Pay with Splash" }).click();
+  await page.getByRole("button", { name: "Pay with Splashz" }).click();
 
   // The review: order lines, pay-with choices, checks.
   await expect(page.getByRole("heading", { name: "Pay Kopi Corner" })).toBeVisible();
@@ -208,7 +208,7 @@ test("not enough money: the token is disabled and Add money shows", async ({ pag
   });
   await page.goto(MENU);
   await page.getByRole("button", { name: "Add Teh tarik" }).click();
-  await page.getByRole("button", { name: "Pay with Splash" }).click();
+  await page.getByRole("button", { name: "Pay with Splashz" }).click();
   await expect(page.getByRole("radio", { name: /USDC/ })).toContainText("Not enough");
   await expect(page.getByRole("radio", { name: /USDC/ })).toBeDisabled();
   await expect(page.getByText("Not enough money for this order")).toBeVisible();
@@ -224,7 +224,7 @@ test("a failed test run blocks paying and says no money moved", async ({ page })
   });
   await page.goto(MENU);
   await page.getByRole("button", { name: "Add Teh tarik" }).click();
-  await page.getByRole("button", { name: "Pay with Splash" }).click();
+  await page.getByRole("button", { name: "Pay with Splashz" }).click();
   await page.getByRole("button", { name: "Pay RM 4.00" }).click();
 
   const s = sheet(page, "Pay Kopi Corner");
@@ -239,7 +239,7 @@ test("a server refusal shows its reason on the menu", async ({ page }) => {
   await fakeApi(page, { "/api/orders/quote": (route) => json(route, { error: "Orders are capped at RM 200 for now." }, 400) });
   await page.goto(MENU);
   await page.getByRole("button", { name: "Add Nasi lemak ayam" }).click();
-  await page.getByRole("button", { name: "Pay with Splash" }).click();
+  await page.getByRole("button", { name: "Pay with Splashz" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Orders are capped at RM 200 for now.");
 });
 
@@ -260,7 +260,7 @@ test("café owner view: demo feed, today's takings and Move to Earn", async ({ p
   await expect(page.getByRole("note").filter({ hasText: "Demo shop by Move Labs" })).toBeVisible();
   await expect(page.getByText(/Owner view · (live|updating every 3 s)/)).toBeVisible();
   await expect(page.getByText(/Today's takings · \d+ orders?/)).toBeVisible();
-  await expect(page.getByText("In your own wallet · arrives in seconds · no Splash payment fees")).toBeVisible();
+  await expect(page.getByText("In your own wallet · arrives in seconds · no Splashz payment fees")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
   await expect(page.getByText("At closing: move USDC to Earn")).toBeVisible();
   await expect(page.getByText(/Interest-based, not Shariah · withdraw any time/)).toBeVisible();

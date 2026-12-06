@@ -19,7 +19,7 @@ export function BuySheet({ open, onClose, symbol }: { open: boolean; onClose: ()
         <div>
           <h3 className="text-[20px] font-bold leading-tight tracking-tight">{title}</h3>
           <p className="mt-1.5 text-[14px] text-sub">
-            Splash Pay doesn&apos;t sell crypto. These exchanges are registered with the Securities Commission Malaysia. Check that the one you pick
+            Splashz doesn&apos;t sell crypto. These exchanges are registered with the Securities Commission Malaysia. Check that the one you pick
             lists {symbol}.
           </p>
         </div>
@@ -49,7 +49,7 @@ export function BuySheet({ open, onClose, symbol }: { open: boolean; onClose: ()
         </ul>
 
         <p className="text-[13px] text-sub">
-          You&apos;ll leave Splash. The exchange is the seller and sets its own fees; Splash takes no fee. Then send it to your Splash wallet.{" "}
+          You&apos;ll leave Splashz. The exchange is the seller and sets its own fees; Splashz takes no fee. Then send it to your Splashz wallet.{" "}
           <Link href="/receive" className="font-semibold text-teal underline-offset-2 hover:underline">
             Show my address
           </Link>

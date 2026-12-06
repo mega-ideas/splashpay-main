@@ -122,7 +122,7 @@ function BalanceCard({ address }: { address: string }) {
         <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
           <span className="flex items-center gap-1.5 text-[13px] text-sub">
             <ShieldCheck size={16} weight="fill" className="text-gold" aria-hidden="true" />
-            Your keys · Splash never holds it
+            Your keys · Splashz never holds it
           </span>
           <Link href="/assets" className="press -my-2 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-teal">
             Assets
@@ -140,7 +140,7 @@ function SignedOutCard({ configured, onLogin }: { configured: boolean; onLogin: 
     <GlassCard strong className="p-5">
       <p className="text-[15px] text-sub">Wallet balance</p>
       <p className="mt-3 text-[26px] font-semibold leading-tight tracking-tight">Pay cafés in stablecoins.</p>
-      <p className="mt-1.5 text-[14px] text-sub">Splash never holds your money. It stays in your own wallet.</p>
+      <p className="mt-1.5 text-[14px] text-sub">Splashz never holds your money. It stays in your own wallet.</p>
       {configured ? (
         <PillButton className="mt-4" onClick={onLogin}>
           Sign in
@@ -176,7 +176,7 @@ function Activity({ address }: { address: string }) {
                   </Orb>
                   <Link href={`/receipt/${o.id}`} className="min-w-0 flex-1">
                     <p className="truncate text-[16px] font-semibold">{o.shop.name}</p>
-                    <p className="text-[13px] text-sub">Splash Menus · {time(it.at)}</p>
+                    <p className="text-[13px] text-sub">Splashz Menus · {time(it.at)}</p>
                   </Link>
                   <span className="tabular text-[17px] font-semibold">−{formatRinggit(o.totalSen, { bare: true })}</span>
                 </li>
@@ -318,7 +318,7 @@ export function HomeScreen() {
           <Storefront size={20} weight="fill" />
         </Orb>
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-semibold">Shops on Splash</span>
+          <span className="block text-[16px] font-semibold">Shops on Splashz</span>
           <ShopsCount />
         </span>
         <CaretRight size={18} weight="bold" className="text-sub" aria-hidden="true" />
@@ -339,7 +339,7 @@ export function HomeScreen() {
       ) : null}
 
       <p data-rise className="px-1 text-center text-[12px] text-faint">
-        Price data by CoinGecko · Splash never holds your money
+        Price data by CoinGecko · Splashz never holds your money
       </p>
     </RiseIn>
   );

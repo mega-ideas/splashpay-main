@@ -58,7 +58,7 @@ function SplashUserForm({ address }: { address: string }) {
         const r = await fetch(`/api/handles/${encodeURIComponent(h)}`, { signal: ctrl.signal });
         const body = (await r.json().catch(() => ({}))) as { handle?: string; address?: string; error?: string };
         if (!r.ok || !body.handle || !body.address) {
-          setLookup({ state: "missing", handle: h, reason: body.error ?? "No Splash user with that handle." });
+          setLookup({ state: "missing", handle: h, reason: body.error ?? "No Splashz user with that handle." });
           return;
         }
         const found = { handle: body.handle, address: body.address };
@@ -125,7 +125,7 @@ function SplashUserForm({ address }: { address: string }) {
           <CheckCircle size={26} weight="fill" />
         </Orb>
         <h2 className="text-[20px] font-bold">{saved.nickname ? `${saved.nickname} (@${saved.handle}) is saved` : `@${saved.handle} is saved`}</h2>
-        <p className="text-[15px] text-sub">Pinned to the wallet ending {tail(saved.address)}. If their handle ever points somewhere else, Splash will warn you.</p>
+        <p className="text-[15px] text-sub">Pinned to the wallet ending {tail(saved.address)}. If their handle ever points somewhere else, Splashz will warn you.</p>
         <PillLink href={`/send?to=${encodeURIComponent(saved.handle)}`}>Send to @{saved.handle}</PillLink>
         <PillLink href="/recipients" variant="ghost">
           Back to recipients
@@ -143,14 +143,14 @@ function SplashUserForm({ address }: { address: string }) {
             value={input}
             onChange={(e) => setInput(normalizeHandle(e.target.value))}
             placeholder="handle"
-            aria-label="Splash @handle"
+            aria-label="Splashz @handle"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
             className="min-h-14 flex-1 bg-transparent text-[18px] outline-none"
           />
         </label>
-        <p className="px-1 text-[13px] text-sub">Splash to Splash is free and arrives in seconds.</p>
+        <p className="px-1 text-[13px] text-sub">Splashz to Splashz is free and arrives in seconds.</p>
       </div>
 
       {current?.state === "looking" ? <p className="px-1 text-[14px] text-sub">Looking up @{h}…</p> : null}
@@ -165,7 +165,7 @@ function SplashUserForm({ address }: { address: string }) {
           <HandleAvatar handle={found.handle} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[16px] font-semibold">@{found.handle}</span>
-            <span className="block text-[13px] text-sub">Splash user · wallet {tail(found.address)}</span>
+            <span className="block text-[13px] text-sub">Splashz user · wallet {tail(found.address)}</span>
           </span>
         </GlassCard>
       ) : null}
@@ -248,7 +248,7 @@ export function AddRecipientScreen() {
           <UserPlus size={26} weight="fill" />
         </Orb>
         <h2 className="text-[20px] font-bold">Sign in to add a recipient</h2>
-        <p className="text-[15px] text-sub">Save Splash users by their @handle so sending is one tap.</p>
+        <p className="text-[15px] text-sub">Save Splashz users by their @handle so sending is one tap.</p>
         {wallet.configured ? (
           <PillButton onClick={wallet.login}>Sign in</PillButton>
         ) : (
@@ -264,7 +264,7 @@ export function AddRecipientScreen() {
         {(
           [
             ["bank", "Malaysian bank"],
-            ["user", "Splash user"],
+            ["user", "Splashz user"],
           ] as const
         ).map(([id, label]) => (
           <button

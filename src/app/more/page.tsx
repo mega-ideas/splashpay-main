@@ -79,7 +79,7 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
       { label: "Security", href: "/me/security", tone: "green", Icon: ShieldCheck },
       { label: "Appearance", href: "/me/appearance", tone: "ink", Icon: Palette },
       { label: "Verify once", href: "/me/verify", soon: true, tone: "blue", Icon: IdentificationCard },
-      { label: "Splash Card", href: "/card", soon: true, tone: "ink", Icon: CreditCard },
+      { label: "Splashz Card", href: "/card", soon: true, tone: "ink", Icon: CreditCard },
       { label: "Zeke's allowance", href: "/zeke/allowance", soon: true, tone: "violet", Icon: HandCoins },
     ],
   },
@@ -133,7 +133,7 @@ export default function Page() {
         </section>
       ))}
       <p data-rise className="px-1 text-center text-[13px] text-sub">
-        Splash never holds your money.
+        Splashz never holds your money.
       </p>
     </SubPage>
   );

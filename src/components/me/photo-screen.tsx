@@ -88,7 +88,7 @@ export function PhotoScreen() {
           Stays on this phone
         </p>
         <p className="text-[14px] text-sub">
-          Your photo is shrunk and saved in this browser only. It&apos;s never uploaded to Splash or anyone else, so other people don&apos;t see it and it won&apos;t follow you
+          Your photo is shrunk and saved in this browser only. It&apos;s never uploaded to Splashz or anyone else, so other people don&apos;t see it and it won&apos;t follow you
           to another device.
         </p>
       </GlassCard>

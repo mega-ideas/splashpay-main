@@ -61,7 +61,7 @@ test("sending from an exchange points to the Hata and BLOX guides", async ({ pag
 
 test("a malformed or unknown code says so", async ({ page }) => {
   await page.goto("/add/link?code=bad");
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("That link isn't valid. Start again in Splash.");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("That link isn't valid. Start again in Splashz.");
   await page.goto(`/add/link?code=${"x".repeat(32)}`);
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("That link isn't valid. Start again from Splash.");
 });

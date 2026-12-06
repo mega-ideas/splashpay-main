@@ -55,7 +55,7 @@ const en = {
   uploadNotSaved: (h: string) => `Zeke only pays people you've sent to before from a photo or file. To pay @${h}, type their @handle instead.`,
   notSaved: (name: string) =>
     `${titleCase(name)} isn't someone you've sent to before. Type their @handle to pay someone new; you'll check their wallet before anything moves.`,
-  unknownHandle: (h: string) => `No Splash user is @${h}.`,
+  unknownHandle: (h: string) => `No Splashz user is @${h}.`,
   pickPerson: "Pick someone from your saved people.",
   pickAmount: "Pick an amount.",
   // Replies the screen itself gives.
@@ -80,7 +80,7 @@ const en = {
   sendingStale: "Solana still hasn't seen this payment. If Solscan doesn't show it either, nothing moved and you can cancel the draft.",
   viewSolscan: "View on Solscan",
   seeReceipt: "See receipt",
-  shareText: (amount: string, handle: string) => `Paid ${amount} to @${handle} with Splash Pay`,
+  shareText: (amount: string, handle: string) => `Paid ${amount} to @${handle} with Splashz`,
   copied: "Receipt link copied",
   // Results Zeke posts in the chat.
   paidResult: (amount: string, handle: string, token: string | null) => `Paid ${amount} to @${handle}${token ? ` · ${token}` : ""}`,
@@ -135,7 +135,7 @@ const ms: typeof en = {
   uploadNotSaved: (h: string) => `Daripada gambar atau fail, Zeke hanya membayar orang yang pernah anda hantar wang. Untuk membayar @${h}, taip @handle mereka.`,
   notSaved: (name: string) =>
     `${titleCase(name)} belum pernah menerima wang daripada anda. Taip @handle mereka untuk membayar orang baharu; anda akan menyemak dompet mereka sebelum wang dihantar.`,
-  unknownHandle: (h: string) => `Tiada pengguna Splash dengan @${h}.`,
+  unknownHandle: (h: string) => `Tiada pengguna Splashz dengan @${h}.`,
   pickPerson: "Pilih seseorang daripada senarai simpanan anda.",
   pickAmount: "Pilih jumlah.",
   expired: "Draf itu sudah tamat tempoh. Minta sekali lagi dan saya akan sediakan draf baharu.",
@@ -158,7 +158,7 @@ const ms: typeof en = {
   sendingStale: "Solana masih belum nampak bayaran ini. Jika Solscan juga tidak menunjukkannya, tiada wang bergerak dan anda boleh membatalkan draf ini.",
   viewSolscan: "Lihat di Solscan",
   seeReceipt: "Lihat resit",
-  shareText: (amount: string, handle: string) => `${amount} dibayar kepada @${handle} dengan Splash Pay`,
+  shareText: (amount: string, handle: string) => `${amount} dibayar kepada @${handle} dengan Splashz`,
   copied: "Pautan resit disalin",
   paidResult: (amount: string, handle: string, token: string | null) => `${amount} dibayar kepada @${handle}${token ? ` · ${token}` : ""}`,
   cancelledResult: (amount: string, handle: string) => `Draf ${amount} kepada @${handle} dibatalkan. Tiada wang bergerak.`,

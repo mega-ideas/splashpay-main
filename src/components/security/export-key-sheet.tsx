@@ -9,7 +9,7 @@ import { useSplashWallet } from "@/components/wallet/wallet-provider";
 
 export const EXPORT_WARNINGS = [
   "Anyone with this key can take all your money.",
-  "Splash will never ask you for it. No one from Splash will.",
+  "Splashz will never ask you for it. No one from Splashz will.",
   "Only use it to move your wallet into Phantom or another wallet you trust.",
 ] as const;
 
@@ -56,7 +56,7 @@ export function ExportKeySheet({ open, onClose }: { open: boolean; onClose: () =
         </Orb>
         <div>
           <p className="text-[20px] font-bold leading-tight">Export private key</p>
-          <p className="text-[14px] text-sub">It opens in a secure window that Splash can&apos;t read.</p>
+          <p className="text-[14px] text-sub">It opens in a secure window that Splashz can&apos;t read.</p>
         </div>
       </div>
       <ol aria-label="Before you export" className="mt-4 flex flex-col gap-2">

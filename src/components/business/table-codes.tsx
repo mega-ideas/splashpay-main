@@ -89,8 +89,8 @@ export function TableCodes({
         <section data-rise aria-labelledby="codes-heading" className="flex flex-col gap-2">
           <h2 id="codes-heading" className="px-1 text-[14px] text-sub">
             {shop
-              ? `Your codes for ${shop.label}. Each code opens your menu at that table inside Splash Pay.${shop.live === false ? " They start working once your shop is approved and live." : ""}`
-              : "Example: real codes for Demo shop by Move Labs. Each code opens the menu at that table inside Splash Pay. Yours appear here once you've sent your details."}
+              ? `Your codes for ${shop.label}. Each code opens your menu at that table inside Splashz.${shop.live === false ? " They start working once your shop is approved and live." : ""}`
+              : "Example: real codes for Demo shop by Move Labs. Each code opens the menu at that table inside Splashz. Yours appear here once you've sent your details."}
           </h2>
           <ul aria-label="Table QR codes" className="grid grid-cols-2 gap-3">
             {[...Array.from({ length: tables }, (_, i) => String(i + 1)), TAKEAWAY_TABLE].map((t) => {
@@ -105,7 +105,7 @@ export function TableCodes({
                     data-href={tableLink(appUrl, target.slug, t)}
                     dangerouslySetInnerHTML={codes[t] ? { __html: codes[t] } : undefined}
                   />
-                  <span className="text-[13px] font-semibold">Splash Pay · {name}</span>
+                  <span className="text-[13px] font-semibold">Splashz · {name}</span>
                 </li>
               );
             })}
@@ -113,7 +113,7 @@ export function TableCodes({
         </section>
       ) : (
         <p data-rise className="px-1 text-[14px] text-sub">
-          Each code opens your menu at that table inside Splash Pay. Yours appear here once you&apos;ve sent your details.
+          Each code opens your menu at that table inside Splashz. Yours appear here once you&apos;ve sent your details.
         </p>
       )}
 

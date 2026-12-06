@@ -34,10 +34,10 @@ test("signed out: asks to sign in, says it isn't set up here", async ({ page }) 
 test("recipients: contacts open Send prefilled; exchanges need a signature; banks are coming soon", async ({ page }) => {
   await signIn(page);
   await page.goto("/recipients");
-  const contacts = page.getByRole("list", { name: "Splash contacts" });
+  const contacts = page.getByRole("list", { name: "Splashz contacts" });
   const aisyah = contacts.getByRole("link", { name: "Send to @aisyah" });
   await expect(aisyah).toHaveAttribute("href", "/send?to=aisyah");
-  await expect(contacts).toContainText(`Sent before · Splash user · ··${AISYAH_WALLET.slice(-4)}`);
+  await expect(contacts).toContainText(`Sent before · Splashz user · ··${AISYAH_WALLET.slice(-4)}`);
 
   await expect(page.getByRole("link", { name: /Add recipient/ })).toHaveAttribute("href", "/recipients/new");
   await expect(page.getByText("Pay a bank account by DuitNow")).toBeVisible();
@@ -69,7 +69,7 @@ test("with a proven wallet: saved contacts and my exchange accounts load without
   });
   await page.goto("/recipients");
   await expect(page.getByRole("link", { name: "Send to @ravi_k" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Splash contacts" })).toContainText("Saved · Splash user");
+  await expect(page.getByRole("list", { name: "Splashz contacts" })).toContainText("Saved · Splashz user");
   expect(proofHeader).toBeTruthy();
 
   const mine = page.getByRole("list", { name: "My exchange accounts" });
@@ -98,7 +98,7 @@ test("a nickname is the main line, the @handle under it; Rename saves with the p
   await page.goto("/recipients");
   const row = page.getByRole("link", { name: "Send to @ravi_k" });
   await expect(row).toContainText("Ravi");
-  await expect(row).toContainText("@ravi_k · Saved · Splash user");
+  await expect(row).toContainText("@ravi_k · Saved · Splashz user");
 
   await page.getByRole("button", { name: "Rename @ravi_k" }).click();
   const s = page.getByRole("dialog", { name: "Name @ravi_k" });
@@ -130,15 +130,15 @@ test("add recipient: lookup, first-time warning, tick, and the test wallet can't
     },
   });
   await page.goto("/recipients/new");
-  await expect(page.getByRole("tab", { name: "Splash user" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Splashz user" })).toHaveAttribute("aria-selected", "true");
 
-  const input = page.getByRole("textbox", { name: "Splash @handle" });
+  const input = page.getByRole("textbox", { name: "Splashz @handle" });
   await input.fill("nobody");
   await expect(page.getByText(/Not found/)).toBeVisible();
 
   await input.fill("@Ravi_K");
   await expect(input).toHaveValue("ravi_k");
-  await expect(page.getByText(`Splash user · wallet ··${RAVI_WALLET.slice(-4)}`)).toBeVisible();
+  await expect(page.getByText(`Splashz user · wallet ··${RAVI_WALLET.slice(-4)}`)).toBeVisible();
   await expect(page.getByText(`First time with @ravi_k. Ask them to confirm their wallet ends in ··${RAVI_WALLET.slice(-4)} before you save.`)).toBeVisible();
   const url = new URL(checkUrl);
   expect(url.searchParams.get("wallet")).toBe(E2E_WALLET);
@@ -166,7 +166,7 @@ test("add recipient: saves with the proof and offers Send", async ({ page }) => 
     },
   });
   await page.goto("/recipients/new");
-  await page.getByRole("textbox", { name: "Splash @handle" }).fill("ravi_k");
+  await page.getByRole("textbox", { name: "Splashz @handle" }).fill("ravi_k");
   await page.getByRole("checkbox", { name: "I checked it's really them" }).check();
   await page.getByRole("button", { name: "Save recipient" }).click();
   await expect(page.getByRole("heading", { name: "@ravi_k is saved" })).toBeVisible();
@@ -188,7 +188,7 @@ test("add recipient: an optional nickname goes with the save", async ({ page }) 
     },
   });
   await page.goto("/recipients/new");
-  await page.getByRole("textbox", { name: "Splash @handle" }).fill("ravi_k");
+  await page.getByRole("textbox", { name: "Splashz @handle" }).fill("ravi_k");
   await page.getByRole("textbox", { name: "Nickname (optional)" }).fill("  Abang Ravi ");
   await page.getByRole("checkbox", { name: "I checked it's really them" }).check();
   await page.getByRole("button", { name: "Save recipient" }).click();
@@ -203,7 +203,7 @@ test("add recipient: a lookalike of someone you know gets a red warning", async 
     "/api/contacts/check": assessment({ handle: "a1syah", lookalike: { handle: "aisyah", address: AISYAH_WALLET } }),
   });
   await page.goto("/recipients/new");
-  await page.getByRole("textbox", { name: "Splash @handle" }).fill("a1syah");
+  await page.getByRole("textbox", { name: "Splashz @handle" }).fill("a1syah");
   await expect(page.getByText(/This looks like @aisyah/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Save recipient" })).toBeDisabled();
 });
@@ -219,9 +219,9 @@ test("add recipient: someone already known needs no tick; yourself can't be adde
         : json(route, assessment({ handle: "aisyah", address: AISYAH_WALLET, firstTime: false })),
   });
   await page.goto("/recipients/new");
-  const input = page.getByRole("textbox", { name: "Splash @handle" });
+  const input = page.getByRole("textbox", { name: "Splashz @handle" });
   await input.fill("aisyah");
-  await expect(page.getByText(`Splash user · wallet ··${AISYAH_WALLET.slice(-4)}`)).toBeVisible();
+  await expect(page.getByText(`Splashz user · wallet ··${AISYAH_WALLET.slice(-4)}`)).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save recipient" })).toBeEnabled();
 

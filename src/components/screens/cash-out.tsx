@@ -139,7 +139,7 @@ function AddressSheet({
       ) : null}
       <p className="mt-3 flex items-start gap-2 px-1 text-[13px] text-sub">
         <ShieldCheck size={18} weight="fill" className="mt-0.5 shrink-0 text-green" />
-        Your first send to a new address is capped at RM 20. {ex.name} does its own ID checks; Splash sends it no ID data.
+        Your first send to a new address is capped at RM 20. {ex.name} does its own ID checks; Splashz sends it no ID data.
       </p>
       <PillButton size="lg" className="mt-4" disabled={!valid || busy} onClick={save}>
         {busy ? "Checking address…" : "Save address"}

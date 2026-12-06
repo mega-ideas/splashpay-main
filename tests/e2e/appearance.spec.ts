@@ -44,11 +44,12 @@ test("reduced motion shows everything at once", async ({ page }) => {
   await expect(items.last()).toHaveCSS("opacity", "1");
 });
 
-test("surfaces are calm and solid: no blur, no page glow", async ({ page }) => {
+test("cards are solid with no blur; the page has the soft accent glow at the top", async ({ page }) => {
   await page.goto("/");
   const card = page.locator(".glass").first();
   await expect(card).toBeVisible();
   expect(await card.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe("none");
   expect(await card.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe("none");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toMatch(/^radial-gradient/);
   await expect(page.locator(".aurora")).toHaveCount(0);
 });

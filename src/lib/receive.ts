@@ -25,5 +25,5 @@ export function solanaPayRequestUrl(p: { address: string; amount: string; mint: 
   if (!ADDRESS_RE.test(p.address)) throw new Error("bad recipient");
   if (!ADDRESS_RE.test(p.mint)) throw new Error("bad mint");
   if (!/^\d+(\.\d+)?$/.test(p.amount)) throw new Error("bad amount");
-  return `solana:${p.address}?amount=${p.amount}&spl-token=${p.mint}&label=${encodeURIComponent(p.label ?? "Splash")}`;
+  return `solana:${p.address}?amount=${p.amount}&spl-token=${p.mint}&label=${encodeURIComponent(p.label ?? "Splashz")}`;
 }

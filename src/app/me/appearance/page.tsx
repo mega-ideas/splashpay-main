@@ -12,8 +12,8 @@ import { useHydrated } from "@/lib/client/storage";
 
 const OPTIONS = [
   { value: "system", label: "System", hint: "Follows your phone", Icon: Desktop, tone: "teal" as const },
-  { value: "light", label: "Light", hint: "Off-white", Icon: Sun, tone: "gold" as const },
-  { value: "dark", label: "Dark", hint: "Kopi Night", Icon: Moon, tone: "ink" as const },
+  { value: "light", label: "Light", hint: "White", Icon: Sun, tone: "gold" as const },
+  { value: "dark", label: "Dark", hint: "Black", Icon: Moon, tone: "ink" as const },
 ];
 
 export default function AppearancePage() {

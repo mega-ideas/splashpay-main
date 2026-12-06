@@ -20,7 +20,7 @@ export function checkLinkSignature(
   p: { address: string; account: string; nonce: string; issuedAt: string; signature: string },
   now = Date.now(),
 ): LinkCheck {
-  if (p.address === p.account) return { ok: false, reason: "That's your Splash wallet already. Link a different wallet." };
+  if (p.address === p.account) return { ok: false, reason: "That's your Splashz wallet already. Link a different wallet." };
   const t = Date.parse(p.issuedAt);
   if (!Number.isFinite(t) || t > now + 60_000 || now - t > LINK_TTL_MS) return { ok: false, reason: "That signature is too old. Try linking again." };
   if (!verifySignedMessage(p.address, linkMessage(p), p.signature)) return { ok: false, reason: "The signature doesn't match that wallet." };

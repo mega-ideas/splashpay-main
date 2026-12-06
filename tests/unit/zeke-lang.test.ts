@@ -84,7 +84,7 @@ describe("draft rules answer in the request's language", () => {
       reason: ZEKE_TEXT.ms.notSaved("bob"),
       lang: "ms",
     });
-    expect(await planDraft({ source: "typed", text: "hantar rm5 kepada @nobody" }, ctx())).toMatchObject({ code: "unknown_handle", reason: "Tiada pengguna Splash dengan @nobody.", lang: "ms" });
+    expect(await planDraft({ source: "typed", text: "hantar rm5 kepada @nobody" }, ctx())).toMatchObject({ code: "unknown_handle", reason: "Tiada pengguna Splashz dengan @nobody.", lang: "ms" });
   });
 
   it("an upload follows the language the person last wrote in", async () => {

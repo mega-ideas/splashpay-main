@@ -151,7 +151,7 @@ export function SecurityScreen() {
         <div>
           <p className="text-[16px] font-bold">Your wallet is yours · no seed phrase</p>
           <p className="mt-0.5 text-[14px] text-sub">
-            Splash never holds your money. Your sign-in is your recovery, so keep two.
+            Splashz never holds your money. Your sign-in is your recovery, so keep two.
           </p>
         </div>
       </GlassCard>
@@ -239,7 +239,7 @@ export function SecurityScreen() {
             <CaretRight size={16} className="text-sub" aria-hidden="true" />
           </button>
         </GlassCard>
-        <p className="px-1 text-[12px] text-sub">Splash will never ask for your private key.</p>
+        <p className="px-1 text-[12px] text-sub">Splashz will never ask for your private key.</p>
       </section>
 
       <Link data-rise href="/me/appearance" className="glass press flex min-h-16 items-center gap-3 p-3">

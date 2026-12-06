@@ -48,7 +48,7 @@ export async function adminFetch<T>(url: string, proof: string, body?: unknown):
     }
     return r.ok ? { ok: true, status: r.status, data, error: null } : { ok: false, status: r.status, data: null, error: data.error ?? `Request failed (${r.status})` };
   } catch {
-    return { ok: false, status: 0, data: null, error: "Couldn't reach Splash. Check your connection." };
+    return { ok: false, status: 0, data: null, error: "Couldn't reach Splashz. Check your connection." };
   }
 }
 
@@ -59,7 +59,7 @@ export function Refused({ res }: { res: AdminResult<unknown> }) {
   if (res.status === 403) {
     return (
       <GlassCard className="flex flex-col gap-3 p-5">
-        <p className="text-[17px] font-semibold">This wallet isn&apos;t a Splash admin</p>
+        <p className="text-[17px] font-semibold">This wallet isn&apos;t a Splashz admin</p>
         <p className="text-[14px] text-sub">
           Signed in as <span className="tabular break-all font-mono text-ink">{wallet}</span>. Ask Sebastian or Sky to add it to ADMIN_WALLETS.
         </p>

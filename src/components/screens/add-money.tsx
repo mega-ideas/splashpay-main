@@ -116,7 +116,7 @@ function CopyButton({ text, label = "Copy address" }: { text: string; label?: st
 function AddressCard({ address }: { address: string }) {
   const [svg, setSvg] = useState<string | null>(null);
   useEffect(() => {
-    QRCode.toString(address, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#12313b", light: "#ffffff" } })
+    QRCode.toString(address, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0B0F17", light: "#ffffff" } })
       .then(setSvg)
       .catch(() => setSvg(null));
   }, [address]);
@@ -130,7 +130,7 @@ function AddressCard({ address }: { address: string }) {
         dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
       />
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] text-sub">Your Splash wallet</p>
+        <p className="text-[13px] text-sub">Your Splashz wallet</p>
         <p className="tabular mt-0.5 break-all font-mono text-[13px] leading-snug">{address}</p>
         <p className="mt-1 text-[12px] text-sub">
           {symbols} on Solana{MAINNET ? "" : " devnet"} only
@@ -220,21 +220,21 @@ function DepositRow({ d, first, onDeclared }: { d: DepositView; first: boolean; 
       {waiting && !d.needsSource ? (
         <p className="mt-2 pl-[56px] text-[13px] text-sub">
           {d.state === "checking"
-            ? "It's in your wallet. Splash can use it once the check is done (about 5 minutes)."
-            : "The check is taking longer than usual. It's still in your wallet; Splash keeps trying."}
+            ? "It's in your wallet. Splashz can use it once the check is done (about 5 minutes)."
+            : "The check is taking longer than usual. It's still in your wallet; Splashz keeps trying."}
         </p>
       ) : null}
 
       {d.state === "rejected" ? (
         <p className="mt-2 pl-[56px] text-[13px] text-sub">
-          Splash can&apos;t use this deposit in Splash. It&apos;s still in your own wallet. Appeals need documents; there are no automatic refunds.
+          Splashz can&apos;t use this deposit in Splashz. It&apos;s still in your own wallet. Appeals need documents; there are no automatic refunds.
         </p>
       ) : null}
 
       {d.needsSource && d.state !== "rejected" ? (
         <div className="mt-2 pl-[56px]">
           <p className="text-[13px] font-semibold">Where did this come from?</p>
-          <p className="text-[12px] text-sub">It&apos;s in your wallet now. Splash uses it once it knows the source and the check is clear.</p>
+          <p className="text-[12px] text-sub">It&apos;s in your wallet now. Splashz uses it once it knows the source and the check is clear.</p>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Where this deposit came from">
             {SOURCES.map((s) => (
               <button
@@ -457,13 +457,13 @@ function GuideSheet({ guide, onClose, address }: { guide: Guide; onClose: () => 
     ? [
         "In Hata, choose Withdraw, then USDC or USDT.",
         "Pick the Solana network. Other networks won't arrive.",
-        "Paste your Splash address below and send.",
-        "When it lands, tap “My Hata” on the deposit so Splash knows where it came from.",
+        "Paste your Splashz address below and send.",
+        "When it lands, tap “My Hata” on the deposit so Splashz knows where it came from.",
       ]
     : [
         "In BLOX, buy MYRC with ringgit.",
-        "Withdraw MYRC on the Solana network to your Splash address below.",
-        "When it lands, tap “My BLOX” on the deposit so Splash knows where it came from.",
+        "Withdraw MYRC on the Solana network to your Splashz address below.",
+        "When it lands, tap “My BLOX” on the deposit so Splashz knows where it came from.",
       ];
   return (
     <Sheet open={guide !== null} onClose={onClose} title={hata ? "Add from Hata" : "MYRC from BLOX"}>
@@ -473,7 +473,7 @@ function GuideSheet({ guide, onClose, address }: { guide: Guide; onClose: () => 
         </Orb>
         <div>
           <p className="text-[17px] font-bold">{hata ? "Add from Hata" : "MYRC from BLOX"}</p>
-          <p className="text-[13px] text-sub">You do this in the {hata ? "Hata" : "BLOX"} app. Splash doesn&apos;t connect to it.</p>
+          <p className="text-[13px] text-sub">You do this in the {hata ? "Hata" : "BLOX"} app. Splashz doesn&apos;t connect to it.</p>
         </div>
       </div>
       {!MAINNET ? (
@@ -492,7 +492,7 @@ function GuideSheet({ guide, onClose, address }: { guide: Guide; onClose: () => 
         ))}
       </ol>
       <div className="mt-4 rounded-2xl p-3" style={{ background: "var(--chip-neutral-bg)" }}>
-        <p className="text-[12px] text-sub">Your Splash address</p>
+        <p className="text-[12px] text-sub">Your Splashz address</p>
         <p className="tabular break-all font-mono text-[13px]">{address}</p>
         <div className="mt-2">
           <CopyButton text={address} />
@@ -611,7 +611,7 @@ function CheckedFirst() {
           ))}
         </ul>
         <p className="mt-3 text-[13px] text-sub">
-          <b className="text-ink">Splash never holds your money.</b> What you add lands in your own wallet straight away; the check only decides when Splash uses it.
+          <b className="text-ink">Splashz never holds your money.</b> What you add lands in your own wallet straight away; the check only decides when Splashz uses it.
         </p>
       </GlassCard>
     </section>
@@ -628,7 +628,7 @@ export function AddMoney({ initialGuide = null }: { initialGuide?: Guide }) {
     return (
       <GlassCard strong className="p-5">
         <p className="text-[17px] font-semibold">Sign in to add money</p>
-        <p className="mt-1 text-[14px] text-sub">Money you add goes to your own wallet. Splash never holds your money.</p>
+        <p className="mt-1 text-[14px] text-sub">Money you add goes to your own wallet. Splashz never holds your money.</p>
         {wallet.configured ? (
           <PillButton className="mt-3" onClick={wallet.login}>
             Sign in

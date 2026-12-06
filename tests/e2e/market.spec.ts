@@ -169,7 +169,7 @@ test("market lists: top coins in RM, attribution, segments from CoinGecko catego
   await expect(page.getByRole("link", { name: /NVIDIA xStock/ })).toContainText("NVDAX · xStocks");
 
   await page.getByRole("tab", { name: "Stablecoins" }).click();
-  await expect(page.getByText(/^Peg checks run before every Splash payment/)).toBeVisible();
+  await expect(page.getByText(/^Peg checks run before every Splashz payment/)).toBeVisible();
   // MYRC stays in RM: its peg is RM 1.
   await expect(page.getByRole("link", { name: /MYRC/ })).toContainText("RM 0.9980");
   await expect(page.getByRole("link", { name: /Tether/ })).toContainText("On peg");
@@ -434,7 +434,7 @@ test("Buy on Jupiter and Hata: links out in new tabs, honest copy, no logos", as
   await expect(hata).toHaveAttribute("href", /^https:\/\//);
   await expect(hata).toHaveAttribute("target", "_blank");
   await expect(buy.getByText("Registered with the Securities Commission Malaysia. SOL listed as of 5 Dec 2026.")).toBeVisible();
-  await expect(buy.getByText(/^You'll leave Splash\. Splash doesn't sell crypto and takes no fee; Jupiter and the exchanges set their own fees\.$/)).toBeVisible();
+  await expect(buy.getByText(/^You'll leave Splashz\. Splashz doesn't sell crypto and takes no fee; Jupiter and the exchanges set their own fees\.$/)).toBeVisible();
   await expect(buy.locator("img")).toHaveCount(0);
 });
 
@@ -449,13 +449,13 @@ test("no Solana mint from CoinGecko: no Jupiter button, Hata and the exchange li
   await expect(buy.getByText(/the exchange sets its own fees\.$/)).toBeVisible();
 });
 
-test("More exchanges opens SC-registered exchanges in new tabs; Splash isn't the seller", async ({ page }) => {
+test("More exchanges opens SC-registered exchanges in new tabs; Splashz isn't the seller", async ({ page }) => {
   await fakeMarket(page);
   await page.goto("/market/solana");
   await page.getByRole("button", { name: "More exchanges" }).click();
   const s = sheet(page, "Buy SOL on a regulated exchange");
   await expect(s).toBeVisible();
-  await expect(s.getByText(/Splash Pay doesn't sell crypto\. These exchanges are registered with the Securities Commission Malaysia\./)).toBeVisible();
+  await expect(s.getByText(/Splashz doesn't sell crypto\. These exchanges are registered with the Securities Commission Malaysia\./)).toBeVisible();
   for (const [name, href] of [
     ["Hata", "https://hata.io/home"],
     ["Luno Malaysia", "https://www.luno.com/en/my"],
@@ -468,7 +468,7 @@ test("More exchanges opens SC-registered exchanges in new tabs; Splash isn't the
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);
   }
-  await expect(s.getByText(/You'll leave Splash\..*Splash takes no fee\./)).toBeVisible();
+  await expect(s.getByText(/You'll leave Splashz\..*Splashz takes no fee\./)).toBeVisible();
   await expect(s.getByText(/List as of 5 Dec 2026/)).toBeVisible();
   await expect(s.getByRole("link", { name: "Show my address" })).toHaveAttribute("href", "/receive");
   // No logos: badges are text.
@@ -481,9 +481,9 @@ test("perps is a warning and a link out, only after the risk box is ticked", asy
   await fakeMarket(page);
   await page.goto("/market/solana");
   await page.getByRole("button", { name: "Trade perps" }).click();
-  const s = sheet(page, "You're leaving Splash Pay");
+  const s = sheet(page, "You're leaving Splashz");
   await expect(s).toBeVisible();
-  await expect(s.getByText(/Jupiter Perps.*an external app\. Splash doesn't run, check or protect these trades\./)).toBeVisible();
+  await expect(s.getByText(/Jupiter Perps.*an external app\. Splashz doesn't run, check or protect these trades\./)).toBeVisible();
   await expect(s.getByText("Leverage can wipe out your whole deposit in minutes.")).toBeVisible();
   await expect(s.getByRole("button", { name: "Continue" })).toBeDisabled();
   await s.getByRole("checkbox", { name: /I understand how perpetual futures work/ }).check();

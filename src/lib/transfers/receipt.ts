@@ -71,5 +71,5 @@ export function seesItLine(toHandle: string | null | undefined, role: "sender" |
 /** Share text: no handles, so a forwarded link doesn't name anyone. */
 export function shareText(p: { rm: string | null; token: string; sent: boolean }): string {
   const what = p.rm ? `${p.rm} (${p.token})` : p.token;
-  return `${p.sent ? "Sent" : "Received"} ${what} with Splash Pay, on Solana.`;
+  return `${p.sent ? "Sent" : "Received"} ${what} with Splashz, on Solana.`;
 }

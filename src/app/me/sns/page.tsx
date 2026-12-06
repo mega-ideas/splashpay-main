@@ -11,7 +11,7 @@ const SNS_URL = "https://www.sns.id/";
 
 const POINTS = [
   { Icon: Tag, text: "A .sns name is a readable name, like yourname.sns, that points to a Solana wallet address." },
-  { Icon: Storefront, text: "Names are sold on sns.id, an outside site. Splash Pay doesn't sell names and takes no part in the purchase." },
+  { Icon: Storefront, text: "Names are sold on sns.id, an outside site. Splashz doesn't sell names and takes no part in the purchase." },
   { Icon: Wallet, text: "You pay on sns.id with a wallet you connect there. Check the price and the name before you approve anything." },
 ];
 
@@ -34,7 +34,7 @@ export default function Page() {
         <p role="note" className="flex w-full items-start gap-2.5 rounded-2xl px-3.5 py-3 text-[14px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
           <SignOut size={20} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>
-            <strong>You&apos;re leaving Splash</strong> · sns.id is a separate site. You pay for the name there, from your own wallet.
+            <strong>You&apos;re leaving Splashz</strong> · sns.id is a separate site. You pay for the name there, from your own wallet.
           </span>
         </p>
         <a
@@ -44,7 +44,7 @@ export default function Page() {
           className="press btn-primary mt-1 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full px-6 text-[17px] font-semibold"
         >
           Open sns.id <ArrowSquareOut size={20} weight="bold" aria-hidden="true" />
-          <span className="sr-only">(opens a new tab, outside Splash)</span>
+          <span className="sr-only">(opens a new tab, outside Splashz)</span>
         </a>
         <p className="text-[13px] text-sub">Opens in a new tab.</p>
       </GlassCard>

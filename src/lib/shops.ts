@@ -82,7 +82,7 @@ export function escapeLike(s: string): string {
 
 /** "1 shop accepts Splash Pay", "3 shops accept Splash Pay in Petaling Jaya". */
 export function shopCountLine(count: number, near: string | null): string {
-  const head = count === 1 ? "1 shop accepts Splash Pay" : `${count} shops accept Splash Pay`;
+  const head = count === 1 ? "1 shop accepts Splashz" : `${count} shops accept Splashz`;
   return near ? `${head} in ${near}` : head;
 }
 

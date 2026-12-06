@@ -85,7 +85,7 @@ export function SentReceipt({
     const url = shareUrl ? new URL(shareUrl, window.location.origin).toString() : undefined;
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: "Splash receipt", text, url });
+        await navigator.share({ title: "Splashz receipt", text, url });
         return;
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
@@ -106,7 +106,7 @@ export function SentReceipt({
         {confirmed ? (
           <SuccessTick tone="blue" />
         ) : (
-          <span className="orb orb-gold h-24 w-24">
+          <span className="orb orb-gold orb-round h-24 w-24">
             <HourglassMedium size={36} weight="fill" />
           </span>
         )}

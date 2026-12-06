@@ -56,7 +56,7 @@ test("send to @handle: lookup, keypad, first-time check, and the test wallet can
   await page.getByRole("list", { name: "People you've sent to" }).getByRole("button", { name: "@aisyah" }).click();
   const card = page.getByRole("region", { name: "To", exact: true });
   await expect(card).toContainText("@aisyah");
-  await expect(card).toContainText(`Splash user · ··${AISYAH_WALLET.slice(-4)}`);
+  await expect(card).toContainText(`Splashz user · ··${AISYAH_WALLET.slice(-4)}`);
   await expect(card.getByRole("link", { name: "Change" })).toHaveAttribute("href", "/recipients");
 
   await typeAmount(page, ["1", "0"]);
@@ -93,7 +93,7 @@ test("a repeat recipient needs no tick", async ({ page }) => {
   });
   await page.goto("/send");
   await page.getByRole("textbox", { name: "Send to @handle" }).fill("aisyah");
-  await expect(page.getByText("Splash user", { exact: true })).toBeVisible();
+  await expect(page.getByText("Splashz user", { exact: true })).toBeVisible();
   await typeAmount(page, ["1", "0"]);
   await page.getByRole("button", { name: "Review" }).click();
   const s = sheet(page, "Send");
@@ -106,7 +106,7 @@ test("more than the balance can't be reviewed", async ({ page }) => {
   await fakeApi(page, { "/api/handles/*": (route) => json(route, found("aisyah", AISYAH_WALLET)) });
   await page.goto("/send");
   await page.getByRole("textbox", { name: "Send to @handle" }).fill("aisyah");
-  await expect(page.getByText("Splash user", { exact: true })).toBeVisible();
+  await expect(page.getByText("Splashz user", { exact: true })).toBeVisible();
   await typeAmount(page, ["5", "0", "0"]);
   await expect(page.getByText("More than your 25.00 USDC")).toBeVisible();
   await expect(page.getByRole("button", { name: "Review" })).toBeDisabled();
@@ -144,11 +144,11 @@ test("bad prefill values are dropped, not guessed", async ({ page }) => {
   await expect(page.getByText(/USDC available/)).toBeVisible();
 });
 
-test("send to: Splash user now, a bank account by DuitNow is coming soon", async ({ page }) => {
+test("send to: Splashz user now, a bank account by DuitNow is coming soon", async ({ page }) => {
   await signIn(page);
   await page.goto("/send");
   const choice = page.getByRole("radiogroup", { name: "Send to" });
-  await expect(choice.getByRole("radio", { name: /Splash user to Splash user/ })).toHaveAttribute("aria-checked", "true");
+  await expect(choice.getByRole("radio", { name: /Splashz user to Splashz user/ })).toHaveAttribute("aria-checked", "true");
   const bank = choice.getByRole("radio", { name: /Malaysian bank account/ });
   await expect(bank).toHaveAttribute("aria-disabled", "true");
   await expect(bank).toContainText("Coming soon");

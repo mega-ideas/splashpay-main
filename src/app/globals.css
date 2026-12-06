@@ -1,25 +1,29 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Calm solid. Every colour is a token; components never use hex.
-   Plain ground, solid surfaces with a hairline border, flat tinted icons,
-   no glow, no blur, no gloss. Light is the default; [data-theme="dark"] is
-   Kopi Night (espresso ground, cream text).
+   Splashz white fintech (D45). Every colour is a token; components never
+   use hex. White cards on a light grey page with a soft accent glow at the
+   top, flat icon tiles, one accent colour, big amounts with small dimmed
+   decimals. Light is Clean (the default); [data-theme="dark"] is near-black
+   with the same blue glow.
 
    Class names (.glass, .orb, .glass-sheet) are kept so every screen picks up
-   the new look; they now draw solid, flat surfaces.
+   the look; they draw solid white surfaces and flat tiles.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  --bg-base: #f4f5f3;
+  --bg-base: #f3f4f7;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(96, 150, 255, 0.42), transparent 72%);
   --surface: #ffffff;
-  --surface-2: #f8f9f7; /* inset rows, inputs, quiet panels */
-  --border: rgba(18, 49, 59, 0.1);
-  --shadow: 0 1px 2px rgba(18, 49, 59, 0.04);
+  --surface-2: #f4f5f8; /* inset rows, inputs, quiet panels */
+  --tile: #f1f2f5; /* flat icon tiles */
+  --well-strong: #eceef2; /* chips, segmented controls */
+  --border: rgba(16, 24, 40, 0.06);
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 16px rgba(16, 24, 40, 0.05);
   --sheet: #ffffff;
-  --scrim: rgba(18, 49, 59, 0.32);
+  --scrim: rgba(10, 14, 22, 0.26);
   --solid: #ffffff;
 
   /* Legacy names some screens still read; they map to solid surfaces. */
@@ -27,19 +31,19 @@
   --glass-strong: var(--surface-2);
   --glass-border: var(--border);
 
-  --text: #12313b;
-  --text-sub: #56676d;
-  --text-faint: rgba(18, 49, 59, 0.5);
-  --line: rgba(18, 49, 59, 0.09);
+  --text: #0b0f17;
+  --text-sub: #5f6672; /* 5.9:1 on white */
+  --text-faint: rgba(11, 15, 23, 0.42);
+  --line: #eef0f3;
 
-  --btn-primary: #12313b;
+  --btn-primary: #2463eb;
   --btn-primary-text: #ffffff;
-  --btn-secondary: #ffffff;
+  --btn-secondary: #eceef2;
 
   --teal-text: #0d6370;
-  --gold-text: #8a5f10;
-  --green-text: #157a50;
-  --red-text: #b8322e;
+  --gold-text: #9a6b14;
+  --green-text: #15803d;
+  --red-text: #dc2626;
   --blue-text: #1f55c9;
   --violet-text: #5b3fd0;
   --pink-text: #a8326c;
@@ -53,12 +57,30 @@
   --chip-violet-bg: rgba(91, 63, 208, 0.09);
   --chip-pink-bg: rgba(201, 61, 130, 0.09);
 
-  /* The one solid accent: the Scan button and the gold call to action. */
-  --accent: #e2b04a;
-  --accent-text: #1b140f;
+  /* The one accent: links, the Zeke button, action icons, focus. */
+  --accent: #2463eb;
+  --accent-text: #ffffff;
+  --accent-soft: #eaf1ff;
 
-  --radius-card: 20px;
-  --radius-sheet: 28px;
+  /* Floating nav pill and its sliding indicator. */
+  --nav-bg: rgba(255, 255, 255, 0.88);
+  --nav-ind: #f0f1f4;
+
+  --radius-card: 24px;
+  --radius-sheet: 34px;
+  --radius-tile: 12px;
+  --radius-btn: 28px;
+
+  /* Card art (concept, D51). */
+  --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(147, 197, 253, 0.95), rgba(147, 197, 253, 0) 60%),
+    radial-gradient(80% 90% at 0% 100%, rgba(45, 212, 191, 0.8), rgba(20, 184, 166, 0) 65%),
+    linear-gradient(135deg, #1e40af 0%, #2563eb 48%, #0e7490 100%);
+  --card-shadow: 0 22px 40px rgba(37, 99, 235, 0.26);
+
+  /* Big amounts. */
+  --font-num: var(--font-geist-sans);
+  --num-weight: 400;
+  --num-tracking: -0.035em;
 
   --ease-signature: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
@@ -71,28 +93,31 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-base: #14100d; /* espresso */
-  --surface: #1e1814;
-  --surface-2: #19140f;
-  --border: rgba(255, 255, 255, 0.08);
+  --bg-base: #050507;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(46, 110, 255, 0.45), transparent 72%);
+  --surface: #151518;
+  --surface-2: #1c1c20;
+  --tile: #232328;
+  --well-strong: #27272c;
+  --border: rgba(255, 255, 255, 0.06);
   --shadow: none;
-  --sheet: #221b16;
-  --scrim: rgba(0, 0, 0, 0.6);
-  --solid: #1e1814;
+  --sheet: #131316;
+  --scrim: rgba(0, 0, 0, 0.5);
+  --solid: #151518;
 
-  --text: #f7efe4; /* cream */
-  --text-sub: rgba(247, 239, 228, 0.66);
-  --text-faint: rgba(247, 239, 228, 0.44);
-  --line: rgba(255, 255, 255, 0.08);
+  --text: #ffffff;
+  --text-sub: #8e8e96;
+  --text-faint: rgba(255, 255, 255, 0.4);
+  --line: #222227;
 
-  --btn-primary: #f7efe4;
-  --btn-primary-text: #1b140f;
-  --btn-secondary: #1e1814;
+  --btn-primary: #2563eb; /* 5.2:1 with white text */
+  --btn-primary-text: #ffffff;
+  --btn-secondary: #27272c;
 
   --teal-text: #6fcfc9;
-  --gold-text: #f0c978;
-  --green-text: #6fd9a6;
-  --red-text: #ff9c8f;
+  --gold-text: #f4c96b;
+  --green-text: #34d07a;
+  --red-text: #ff6b6b;
   --blue-text: #9dbcff;
   --violet-text: #c3b6ff;
   --pink-text: #f59cc6;
@@ -106,8 +131,12 @@
   --chip-violet-bg: rgba(195, 182, 255, 0.12);
   --chip-pink-bg: rgba(245, 156, 198, 0.12);
 
-  --accent: #e2b04a;
-  --accent-text: #1b140f;
+  --accent: #4c8dff;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(76, 141, 255, 0.16);
+
+  --nav-bg: rgba(28, 28, 32, 0.9);
+  --nav-ind: #2a2a30;
 }
 
 /* Tailwind v4 theme bridge: utilities read the same tokens. */
@@ -128,8 +157,10 @@
   --color-pink: var(--pink-text);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-accent: var(--accent);
   --radius-card: var(--radius-card);
   --radius-sheet: var(--radius-sheet);
+  --radius-tile: var(--radius-tile);
 }
 
 /* ------------------------------------------------------------------ base */
@@ -143,7 +174,8 @@ html {
 body {
   min-height: 100dvh;
   color: var(--text);
-  background: var(--bg-base);
+  /* The soft accent glow sits behind the top of every screen. */
+  background: var(--page-glow) no-repeat top / 100% 420px, var(--bg-base);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -169,36 +201,46 @@ body {
 }
 
 .glass-strong {
-  background: var(--surface-2);
+  background: var(--surface);
 }
 
 .glass-sheet {
   background: var(--sheet);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-sheet);
   box-shadow: 0 -8px 24px -12px rgba(0, 0, 0, 0.18);
 }
 
 /* ------------------------------------------------------------------ orbs */
-/* Flat icon circles: a soft tint with the icon in the tone's text colour. */
+/* Flat rounded-square icon tiles. Every tone shares the same grey tile; the
+   meaning (received in green, rejected in red, checking in gold) comes from
+   the icon colour, not a tinted blob. Big sizes are circles (Orb component). */
 
 .orb {
   position: relative;
   display: inline-grid;
   place-items: center;
-  border-radius: 999px;
+  background: var(--tile);
+  color: var(--text);
+  border-radius: var(--radius-tile);
 }
 
-.orb-gold { background: var(--chip-gold-bg); color: var(--gold-text); }
-.orb-teal { background: var(--chip-teal-bg); color: var(--teal-text); }
-.orb-blue { background: var(--chip-blue-bg); color: var(--blue-text); }
-.orb-green { background: var(--chip-green-bg); color: var(--green-text); }
-.orb-red { background: var(--chip-red-bg); color: var(--red-text); }
-.orb-violet { background: var(--chip-violet-bg); color: var(--violet-text); }
-.orb-pink { background: var(--chip-pink-bg); color: var(--pink-text); }
-.orb-ink { background: var(--chip-neutral-bg); color: var(--text); }
+.orb-gold { background: var(--tile); color: var(--gold-text); }
+.orb-teal { background: var(--tile); color: var(--teal-text); }
+.orb-blue { background: var(--tile); color: var(--blue-text); }
+.orb-green { background: var(--tile); color: var(--green-text); }
+.orb-red { background: var(--tile); color: var(--red-text); }
+.orb-violet { background: var(--tile); color: var(--violet-text); }
+.orb-pink { background: var(--tile); color: var(--pink-text); }
+.orb-ink { background: var(--tile); color: var(--text); }
 
-/* The Scan button: the one solid accent circle. */
+/* Home money actions: a white circle with the icon in the accent. */
+.orb-action { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+
+/* Circles: big icons, avatars and status marks (same specificity as .orb, later wins). */
+.orb-round { border-radius: 999px; }
+
+/* Solid accent circle. */
 .orb-accent { background: var(--accent); color: var(--accent-text); }
 
 /* ---------------------------------------------------------------- buttons */
@@ -211,7 +253,7 @@ body {
 .btn-secondary {
   background: var(--btn-secondary);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 0;
 }
 
 .press {
@@ -225,14 +267,15 @@ body {
 /* ---------------------------------------------------------------- amounts */
 
 .amount {
-  font-weight: 400;
-  letter-spacing: -0.03em;
+  font-family: var(--font-num), ui-sans-serif, system-ui, sans-serif;
+  font-weight: var(--num-weight);
+  letter-spacing: var(--num-tracking);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 .amount .cents {
-  font-size: 0.55em;
-  opacity: 0.6;
+  font-size: 0.56em;
+  color: var(--text-sub);
   letter-spacing: -0.02em;
 }
 
@@ -280,7 +323,7 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--teal-text);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

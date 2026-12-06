@@ -84,9 +84,9 @@ describe("near", () => {
 
 describe("copy", () => {
   it("states the true count", () => {
-    expect(shopCountLine(0, null)).toBe("0 shops accept Splash Pay");
-    expect(shopCountLine(1, null)).toBe("1 shop accepts Splash Pay");
-    expect(shopCountLine(12, "Petaling Jaya")).toBe("12 shops accept Splash Pay in Petaling Jaya");
+    expect(shopCountLine(0, null)).toBe("0 shops accept Splashz");
+    expect(shopCountLine(1, null)).toBe("1 shop accepts Splashz");
+    expect(shopCountLine(12, "Petaling Jaya")).toBe("12 shops accept Splashz in Petaling Jaya");
   });
 
   it("labels categories", () => {

@@ -76,7 +76,7 @@ function Address({ a }: { a: string }) {
 }
 
 function proofText(p: Detail["settlementProof"]): { tone: "teal" | "gold"; text: string } {
-  if (p.kind === "owner-splash-wallet") return { tone: "teal", text: "The owner's own Splash wallet (proven by signature)" };
+  if (p.kind === "owner-splash-wallet") return { tone: "teal", text: "The owner's own Splashz wallet (proven by signature)" };
   if (p.kind === "owner-linked-wallet") return { tone: "teal", text: `A ${p.wallet.replace("_", " ")} wallet the owner linked by signing` };
   return { tone: "gold", text: "Not proven by the owner in the app (added by script). Check it with them." };
 }
@@ -177,7 +177,7 @@ export function AdminShop({ id }: { id: string }) {
       <dl data-rise aria-label="What the owner sent" className="glass flex flex-col divide-y divide-line">
         <Row k="Shop page">/shops/{d.slug}</Row>
         <Row k="SSM registration number">{d.ssmNo ?? "Not given"}</Row>
-        <Row k="Owner (Splash wallet)">{d.ownerWallet ? <Address a={d.ownerWallet} /> : "No owner account (added by script)"}</Row>
+        <Row k="Owner (Splashz wallet)">{d.ownerWallet ? <Address a={d.ownerWallet} /> : "No owner account (added by script)"}</Row>
         <Row k="Takings go to">
           <Address a={d.settlementWallet} />
           <span className="mt-1 block">
@@ -263,7 +263,7 @@ export function AdminShop({ id }: { id: string }) {
                 </PillButton>
               </div>
               {d.status === "approved" && onchain.youAreProgramAdmin && !onchain.ready ? (
-                <p className="text-[13px] text-sub">You sign it in your own wallet, which pays about 0.06 SOL of account rent. Splash&apos;s server signs nothing.</p>
+                <p className="text-[13px] text-sub">You sign it in your own wallet, which pays about 0.06 SOL of account rent. Splashz&apos;s server signs nothing.</p>
               ) : null}
               {sent ? (
                 <a href={solscanTx(sent)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold">

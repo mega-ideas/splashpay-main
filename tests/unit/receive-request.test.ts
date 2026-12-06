@@ -22,8 +22,8 @@ describe("Request amount (Solana Pay)", () => {
     expect(requestAmount(".5", 6)).toBeNull();
   });
 
-  it("builds solana:<address>?amount=&spl-token=&label=Splash", () => {
-    expect(solanaPayRequestUrl({ address: ME, amount: "12.5", mint: USDC })).toBe(`solana:${ME}?amount=12.5&spl-token=${USDC}&label=Splash`);
+  it("builds solana:<address>?amount=&spl-token=&label=Splashz", () => {
+    expect(solanaPayRequestUrl({ address: ME, amount: "12.5", mint: USDC })).toBe(`solana:${ME}?amount=12.5&spl-token=${USDC}&label=Splashz`);
     expect(() => solanaPayRequestUrl({ address: "nope", amount: "1", mint: USDC })).toThrow();
     expect(() => solanaPayRequestUrl({ address: ME, amount: "1&x=y", mint: USDC })).toThrow();
   });

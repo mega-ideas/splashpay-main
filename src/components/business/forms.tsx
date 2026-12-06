@@ -86,7 +86,7 @@ export function LockedNotice({ app }: { app: MyApplication }) {
         <Chip tone={app.status === "live" ? "teal" : "gold"}>{OWNER_STATUS[app.status].label}</Chip>
         <span className="truncate text-[15px] font-semibold">{app.name}</span>
       </div>
-      <p className="text-[14px] text-sub">Your shop is approved, so its details are locked. To change them, ask Splash.</p>
+      <p className="text-[14px] text-sub">Your shop is approved, so its details are locked. To change them, ask Splashz.</p>
       <PillLink href="/business/shop/ready" variant="secondary" className="self-start">
         See your shop
       </PillLink>
@@ -104,7 +104,7 @@ export function RejectedNotice({ app }: { app: MyApplication }) {
       </div>
       {app.rejectReason ? (
         <p className="text-[15px]">
-          <span className="text-sub">Splash says: </span>
+          <span className="text-sub">Splashz says: </span>
           <span className="font-semibold">{app.rejectReason}</span>
         </p>
       ) : null}
@@ -116,7 +116,7 @@ export function RejectedNotice({ app }: { app: MyApplication }) {
 // ------------------------------------------------------------ step 1: details
 
 function walletLabel(o: SettlementOption): string {
-  if (o.kind === "splash") return "Your Splash wallet";
+  if (o.kind === "splash") return "Your Splashz wallet";
   if (o.kind === "phantom") return "Phantom (linked)";
   if (o.kind === "metamask") return "MetaMask (linked)";
   if (o.kind === "binance_web3") return "Binance Web3 Wallet (linked)";
@@ -159,7 +159,7 @@ function SettlementPicker({ options, chosen, onChoose }: { options: SettlementOp
         </div>
       </GlassCard>
       <p className="px-1 text-[13px] text-sub">
-        Only wallets you&apos;ve proven are yours are offered. Splash never holds your money: customers pay straight into this wallet.
+        Only wallets you&apos;ve proven are yours are offered. Splashz never holds your money: customers pay straight into this wallet.
       </p>
       <PillLink href="/add/link" variant="secondary" className="self-start">
         <LinkSimple size={18} weight="bold" />
@@ -184,7 +184,7 @@ export function DetailsForm() {
         <p data-rise className="px-1 text-[14px] text-sub">
           {app
             ? "Sent for review. Your changes are saved when you continue."
-            : "When you continue, your details go to Splash for review. You can build your menu while we check."}
+            : "When you continue, your details go to Splashz for review. You can build your menu while we check."}
         </p>
       )}
       <GlassCard className="flex flex-col gap-4 p-5">
@@ -211,7 +211,7 @@ export function DetailsForm() {
         <Field
           label="Area"
           placeholder="e.g. SS2, Petaling Jaya"
-          hint="Shown in Shops on Splash, so people nearby find you."
+          hint="Shown in Shops on Splashz, so people nearby find you."
           value={draft.city}
           maxLength={80}
           onChange={(city) => update({ city })}
@@ -220,7 +220,7 @@ export function DetailsForm() {
           label="SSM registration number"
           optional
           placeholder="e.g. 202401012345"
-          hint="Your business's number, not a personal ID. A Splash admin checks it before your shop is listed."
+          hint="Your business's number, not a personal ID. A Splashz admin checks it before your shop is listed."
           inputMode="numeric"
           value={draft.ssmNo}
           maxLength={14}
@@ -455,7 +455,7 @@ export function TablesNote() {
   if (app && !ownerCanEdit(app.status)) return null;
   return (
     <p data-rise className="px-1 text-[14px] text-sub">
-      {app ? "Finish saves your menu and shows where your shop stands." : "Finish sends your shop to Splash for review."}
+      {app ? "Finish saves your menu and shows where your shop stands." : "Finish sends your shop to Splashz for review."}
     </p>
   );
 }

@@ -24,7 +24,7 @@ test("the card is issued by a licensed partner", async ({ page }) => {
   await expect(page.getByText(/Issued by a licensed partner/)).toBeVisible();
 });
 
-test("security says Splash never holds your money", async ({ page }) => {
+test("security says Splashz never holds your money", async ({ page }) => {
   await page.goto("/me/security");
-  await expect(page.getByText(/Splash never holds your money\./)).toBeVisible();
+  await expect(page.getByText(/Splashz never holds your money\./)).toBeVisible();
 });

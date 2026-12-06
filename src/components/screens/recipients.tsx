@@ -194,7 +194,7 @@ export function RecipientsScreen({ carry = {} }: { carry?: { rm?: string; token?
           <UsersThree size={26} weight="fill" />
         </Orb>
         <h2 className="text-[20px] font-bold">Sign in to see your recipients</h2>
-        <p className="text-[15px] text-sub">Splash users you send to, and your own exchange accounts for cashing out.</p>
+        <p className="text-[15px] text-sub">Splashz users you send to, and your own exchange accounts for cashing out.</p>
         {wallet.configured ? (
           <PillButton onClick={wallet.login}>Sign in</PillButton>
         ) : (
@@ -214,14 +214,14 @@ export function RecipientsScreen({ carry = {} }: { carry?: { rm?: string; token?
         </Orb>
         <span className="flex-1">
           <span className="block text-[16px] font-semibold">Add recipient</span>
-          <span className="block text-[13px] text-sub">A Splash user, by their @handle</span>
+          <span className="block text-[13px] text-sub">A Splashz user, by their @handle</span>
         </span>
         <CaretRight size={16} className="text-sub" aria-hidden="true" />
       </Link>
 
       <section data-rise className="flex flex-col gap-2" aria-labelledby="splash-users">
         <h2 id="splash-users" className="px-1 text-[15px] font-semibold text-sub">
-          Splash users · free, arrives in seconds
+          Splashz users · free, arrives in seconds
         </h2>
         <GlassCard rise={false} className="px-4 py-1">
           {contacts.error && !contacts.items ? (
@@ -231,7 +231,7 @@ export function RecipientsScreen({ carry = {} }: { carry?: { rm?: string; token?
           ) : contacts.items.length === 0 ? (
             <p className="py-4 text-[14px] text-sub">No one yet. Add someone by their @handle, or send to them once and they&apos;ll show here.</p>
           ) : (
-            <ul aria-label="Splash contacts">
+            <ul aria-label="Splashz contacts">
               {contacts.items.map((c, i) => (
                 <li key={c.address} className={cn("flex items-center gap-2", i > 0 && "border-t border-line")}>
                   <Link
@@ -244,7 +244,7 @@ export function RecipientsScreen({ carry = {} }: { carry?: { rm?: string; token?
                       <span className="block truncate text-[16px] font-semibold">{c.nickname ?? `@${c.handle}`}</span>
                       <span className="block truncate text-[13px] text-sub">
                         {c.nickname ? `@${c.handle} · ` : ""}
-                        {c.saved ? "Saved" : "Sent before"} · Splash user · ··{c.address.slice(-4)}
+                        {c.saved ? "Saved" : "Sent before"} · Splashz user · ··{c.address.slice(-4)}
                       </span>
                     </span>
                   </Link>

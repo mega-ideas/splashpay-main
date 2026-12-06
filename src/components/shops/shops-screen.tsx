@@ -88,8 +88,8 @@ export function ShopsScreen({ near }: { near: string | null }) {
           <Orb tone="gold" size="lg">
             <Storefront size={28} weight="fill" />
           </Orb>
-          <p className="text-[18px] font-bold">{near ? `No shops on Splash in ${near} yet` : "No shops on Splash yet"}</p>
-          <p className="text-[14px] text-sub">Shops appear here once they join and a Splash admin approves them.</p>
+          <p className="text-[18px] font-bold">{near ? `No shops on Splashz in ${near} yet` : "No shops on Splashz yet"}</p>
+          <p className="text-[14px] text-sub">Shops appear here once they join and a Splashz admin approves them.</p>
           {near ? (
             <PillLink variant="secondary" href="/shops">
               Show all shops
@@ -122,8 +122,8 @@ export function ShopsScreen({ near }: { near: string | null }) {
         <p className="mt-1 text-[13px] text-sub">Send them a link. Setting up takes about 10 minutes.</p>
         <ShareLinkButton
           url={`${publicConfig.appUrl.replace(/\/+$/, "")}/business`}
-          title="Splash for business"
-          text="Take Splash Pay at your shop. Setting up takes about 10 minutes."
+          title="Splashz for business"
+          text="Take Splashz at your shop. Setting up takes about 10 minutes."
           label="Invite a shop"
           variant="primary"
           className="mt-3"
@@ -131,7 +131,7 @@ export function ShopsScreen({ near }: { near: string | null }) {
       </section>
 
       <p data-rise className="px-1 text-center text-[12px] text-faint">
-        Splash never holds your money. Shops are paid straight to their own wallet.{" "}
+        Splashz never holds your money. Shops are paid straight to their own wallet.{" "}
         <Link href="/scan" className="font-semibold text-teal underline-offset-2 hover:underline">
           Scan a table QR
         </Link>

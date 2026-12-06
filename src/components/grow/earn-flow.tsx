@@ -293,7 +293,7 @@ export function EarnActions({
           amountSen={rate ? usdBaseToSen(BigInt(built.amountBase), rate) : 0n}
           summary={`${usdc(built.amountBase)} USDC ${built.kind === "deposit" ? "from your wallet" : "back to your wallet"}`}
           rows={[
-            { label: built.kind === "deposit" ? "From" : "To", value: "Your Splash wallet" },
+            { label: built.kind === "deposit" ? "From" : "To", value: "Your Splashz wallet" },
             { label: "Vault", value: "Jupiter Lend USDC" },
             { label: "Network fee", value: networkFeeLabel() },
           ]}

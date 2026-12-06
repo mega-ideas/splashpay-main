@@ -585,7 +585,7 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
       const url = `${location.origin}${receipt}`;
       const shareText = say.shareText(amountText, b.to.handle);
       if (navigator.share) {
-        await navigator.share({ title: "Splash receipt", text: shareText, url }).catch(() => {});
+        await navigator.share({ title: "Splashz receipt", text: shareText, url }).catch(() => {});
       } else {
         await navigator.clipboard?.writeText(`${shareText} ${url}`).catch(() => {});
         setCopied(true);
@@ -818,7 +818,7 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
             </>
           }
           amountSen={BigInt(built.amountSen)}
-          summary="Free between Splash users · arrives in seconds"
+          summary="Free between Splashz users · arrives in seconds"
           rows={[
             { label: "To", value: `@${built.to.handle}${built.firstTime ? "" : " · sent before"}` },
             { label: "From", value: `Your wallet · ${formatUnits(BigInt(built.amountBase), built.decimals, 2)} ${built.symbol}` },

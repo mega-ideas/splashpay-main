@@ -145,7 +145,7 @@ function InfoVault({ v }: { v: VaultInfo }) {
       </GlassCard>
 
       <GlassCard className="flex items-center gap-3 p-4">
-        <p className="flex-1 text-[14px]">You can&apos;t put money into this vault from Splash yet. It&apos;s here so you can compare.</p>
+        <p className="flex-1 text-[14px]">You can&apos;t put money into this vault from Splashz yet. It&apos;s here so you can compare.</p>
         <SoonChip />
       </GlassCard>
       {/* data-rise on a wrapper: the rise sets opacity inline, which would hide the disabled look. */}

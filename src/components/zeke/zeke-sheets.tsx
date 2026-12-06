@@ -364,7 +364,7 @@ export function UploadSheet({
               <QrCode size={22} weight="fill" />
             </Orb>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold">A friend&apos;s Splash QR</span>
+              <span className="block text-[15px] font-semibold">A friend&apos;s Splashz QR</span>
               <span className="block text-[13px] text-sub">Zeke sets up the transfer</span>
             </span>
             <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
@@ -391,7 +391,7 @@ export function UploadSheet({
 const HOW_ROWS = [
   { Icon: ShieldCheck, title: "Zeke only drafts", body: "You review and sign every payment yourself. Nothing moves until you approve it." },
   { Icon: Images, title: "Photos can't give Zeke orders", body: "Zeke only reads names, amounts and dates from a photo, and it never pays an address read from one." },
-  { Icon: Wallet, title: "Splash never holds your money", body: "It stays in your own wallet, and every payment is signed by you." },
+  { Icon: Wallet, title: "Splashz never holds your money", body: "It stays in your own wallet, and every payment is signed by you." },
   { Icon: Translate, title: "English or Bahasa Melayu", body: "Write to Zeke in either, and it answers in the same language. Amounts are in ringgit." },
 ];
 

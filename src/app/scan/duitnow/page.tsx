@@ -18,7 +18,7 @@ export default function DuitNowPage() {
           body="We'll support DuitNow QR through a licensed payments partner. No payment was made."
         >
           <Link href="/scan" className="btn-secondary press mt-1 inline-flex min-h-11 items-center rounded-full px-5 font-semibold">
-            Scan a Splash table QR instead
+            Scan a Splashz table QR instead
           </Link>
         </ComingSoon>
       </div>
@@ -28,7 +28,7 @@ export default function DuitNowPage() {
             <Storefront size={20} weight="fill" />
           </Orb>
           <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-bold">Shops on Splash Menus work today</span>
+            <span className="block text-[16px] font-bold">Shops on Splashz Menus work today</span>
             <span className="block text-[13px] text-sub">Pay them in MYRC or USDC from your own wallet</span>
           </span>
           <CaretRight size={16} aria-hidden="true" />

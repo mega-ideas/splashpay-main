@@ -11,7 +11,7 @@ test("signed out: asks to sign in, says it isn't set up here", async ({ page }) 
   await page.goto("/me");
   await expect(page.getByRole("heading", { name: "Sign in to see your profile" })).toBeVisible();
   await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
-  await expect(page.getByText(/Splash never holds your money/)).toBeVisible();
+  await expect(page.getByText(/Splashz never holds your money/)).toBeVisible();
 });
 
 test("signed in: handle, wallet, links to security, appearance and verify", async ({ page }) => {
@@ -35,15 +35,15 @@ test("signed in: handle, wallet, links to security, appearance and verify", asyn
   await expect(account.getByRole("link", { name: /Security/ })).toHaveAttribute("href", "/me/security");
   await expect(account.getByRole("link", { name: /Appearance/ })).toHaveAttribute("href", "/me/appearance");
   await expect(account.getByRole("link", { name: /Verify once/ })).toHaveAttribute("href", "/me/verify");
-  await expect(account.getByRole("link", { name: /Splash for business/ })).toHaveAttribute("href", "/business");
-  await expect(account.getByRole("link", { name: /Splash for business/ }).getByText("New", { exact: true })).toBeVisible();
+  await expect(account.getByRole("link", { name: /Splashz for business/ })).toHaveAttribute("href", "/business");
+  await expect(account.getByRole("link", { name: /Splashz for business/ }).getByText("New", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Change profile photo" })).toHaveAttribute("href", "/me/photo");
   await expect(page.getByRole("link", { name: "Find my name" })).toHaveAttribute("href", "/me/sns");
   await expect(page.getByText("Get your .sns name")).toBeVisible();
   await expect(page.getByText("Friends pay sky.sns instead of a 44-character address")).toBeVisible();
   await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
   await expect(page.getByRole("link", { name: "More" })).toHaveAttribute("href", "/more");
-  await expect(page.getByText("Splash never holds your money. Your wallet and keys are yours.")).toBeVisible();
+  await expect(page.getByText("Splashz never holds your money. Your wallet and keys are yours.")).toBeVisible();
 });
 
 test("display name: shown big with @handle · address under it; Edit name opens a checked sheet", async ({ page }) => {
@@ -106,7 +106,7 @@ test("change photo: downscaled and kept on the device, never uploaded", async ({
     if (r.method() !== "GET") sent.push(`${r.method()} ${r.url()}`);
   });
   await page.goto("/me/photo");
-  await expect(page.getByText(/never uploaded to Splash or anyone else/)).toBeVisible();
+  await expect(page.getByText(/never uploaded to Splashz or anyone else/)).toBeVisible();
   await expect(page.getByRole("img", { name: "Your initials" })).toBeVisible();
 
   await page.getByLabel("Choose from library").setInputFiles({ name: "me.txt", mimeType: "text/plain", buffer: Buffer.from("hi") });
@@ -132,15 +132,15 @@ test("change photo: downscaled and kept on the device, never uploaded", async ({
   await expect(page.getByText("Use an NFT from my wallet")).toBeVisible();
 });
 
-test(".sns: a link out to sns.id in a new tab; Splash sells no names", async ({ page }) => {
+test(".sns: a link out to sns.id in a new tab; Splashz sells no names", async ({ page }) => {
   await page.goto("/me/sns");
   const out = page.getByRole("link", { name: /Open sns\.id/ });
   await expect(out).toHaveAttribute("href", "https://www.sns.id/");
   await expect(out).toHaveAttribute("target", "_blank");
   await expect(out).toHaveAttribute("rel", /noopener/);
-  await expect(page.getByText(/Splash Pay doesn't sell names/)).toBeVisible();
+  await expect(page.getByText(/Splashz doesn't sell names/)).toBeVisible();
   // The outside-site banner sits above the button.
-  await expect(page.getByRole("note").filter({ hasText: "You're leaving Splash" })).toContainText("sns.id is a separate site");
+  await expect(page.getByRole("note").filter({ hasText: "You're leaving Splashz" })).toContainText("sns.id is a separate site");
   // Checking your wallet for a name isn't built: labelled, no button.
   await expect(page.getByText("Bought a name?")).toBeVisible();
   await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();

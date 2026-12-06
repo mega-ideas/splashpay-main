@@ -22,8 +22,8 @@ export default async function SolanaPayPage({ searchParams }: { searchParams: Pr
           title={address ? "Sending to a Solana address is coming soon" : "Paying a Solana Pay request is coming soon"}
           body={
             address
-              ? "That QR is a Solana address. For now you can send to a Splash @handle. No payment was made."
-              : "That QR is a Solana Pay request. Splash can't pay these yet. No payment was made."
+              ? "That QR is a Solana address. For now you can send to a Splashz @handle. No payment was made."
+              : "That QR is a Solana Pay request. Splashz can't pay these yet. No payment was made."
           }
         >
           <Link href="/send" className="btn-secondary press mt-1 inline-flex min-h-11 items-center rounded-full px-5 font-semibold">
@@ -37,7 +37,7 @@ export default async function SolanaPayPage({ searchParams }: { searchParams: Pr
             <Storefront size={20} weight="fill" />
           </Orb>
           <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-bold">Shops on Splash Menus work today</span>
+            <span className="block text-[16px] font-bold">Shops on Splashz Menus work today</span>
             <span className="block text-[13px] text-sub">Scan their table QR to order and pay</span>
           </span>
           <CaretRight size={16} aria-hidden="true" />

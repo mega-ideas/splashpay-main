@@ -13,15 +13,15 @@ const WHY: Array<{ tone: OrbTone; Icon: typeof Coins; title: string; body: strin
   { tone: "green", Icon: Plant, title: "Move takings to Earn", body: "One tap at closing" },
   // Only while Splash's cut really is zero: every shop is registered with SPLASH_FEE_BPS and every intent carries a zero fee.
   SPLASH_FEE_BPS === 0
-    ? { tone: "blue", Icon: ArrowsClockwise, title: "No Splash payment fees", body: "Network fees paid by Splash" }
-    : { tone: "blue", Icon: ArrowsClockwise, title: "Network fees paid by Splash", body: "Your customers pay in the app" },
+    ? { tone: "blue", Icon: ArrowsClockwise, title: "No Splashz payment fees", body: "Network fees paid by Splashz" }
+    : { tone: "blue", Icon: ArrowsClockwise, title: "Network fees paid by Splashz", body: "Your customers pay in the app" },
 ];
 
 export default function ShopStartPage() {
   return (
     <SetupFrame slug="start" nextLabel="Start">
       <GlassCard className="p-5">
-        <h2 className="text-[20px] font-bold leading-tight">Get paid by Splash Pay customers</h2>
+        <h2 className="text-[20px] font-bold leading-tight">Get paid by Splashz customers</h2>
         <p className="mt-1 text-[15px] text-sub">Your menu on every table. Customers scan, order and pay in the app.</p>
       </GlassCard>
 

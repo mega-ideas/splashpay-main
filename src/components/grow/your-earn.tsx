@@ -47,7 +47,7 @@ export function YourEarnScreen() {
           {!address ? (
             <>
               <p className="text-[16px] font-bold">Sign in to see your Earn</p>
-              <p className="mt-1 text-[14px] text-sub">Your position is read from your own wallet. Splash never holds your money.</p>
+              <p className="mt-1 text-[14px] text-sub">Your position is read from your own wallet. Splashz never holds your money.</p>
               {/* For developers: this shows when the Privy app id env var isn't set on the deployment. */}
               {!wallet.configured ? <p className="mt-2 text-[13px] text-sub">{EARN_BLOCK_TEXT["no-signin"]}</p> : null}
             </>
