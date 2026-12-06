@@ -3,7 +3,7 @@ import { Amount } from "@/components/glass/amount";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
-import { CardArt } from "@/components/card/card-art";
+import { CardDesigner } from "@/components/card/card-designer";
 import { TabHeader } from "@/components/shell/tab-header";
 
 export const metadata = { title: "Card" };
@@ -35,9 +35,7 @@ export default function Page() {
         Concept with sample data. Splashz Card isn&apos;t available.
       </p>
 
-      <div data-rise>
-        <CardArt />
-      </div>
+      <CardDesigner />
 
       <div data-rise className="grid grid-cols-2 gap-2.5">
         <GlassCard rise={false} className="p-3.5">

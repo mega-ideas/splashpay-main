@@ -4,8 +4,9 @@ import { useRef } from "react";
 import { useReducedMotion } from "motion/react";
 import { ContactlessPayment } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
+import type { CardColor } from "@/lib/prefs";
 
-export type CardColor = "clean" | "electric" | "lime" | "midnight" | "coral";
+export type { CardColor };
 
 /**
  * The Splashz Card art: a concept with sample data (D51). Nothing here is a
@@ -13,11 +14,12 @@ export type CardColor = "clean" | "electric" | "lime" | "midnight" | "coral";
  * placeholders. The diagonal sheen follows the pointer with a small tilt
  * (±8°); under reduced motion the card stays flat and still.
  *
- * `color` picks a card-colour token (the gradients arrive with "Design your
- * card"); until then the card follows the theme's --card-bg. The NFT slot on
- * the right middle is left empty for now.
+ * `color` picks a "Design your card" colour (D57); without one the card
+ * follows the theme's --card-bg. `nftImageUrl` is the Helius CDN copy of an
+ * NFT from the user's own wallet (D58), shown on the right middle with no
+ * name, text or link.
  */
-export function CardArt({ color, nftImageUrl: _nftImageUrl = null, className }: { color?: CardColor; nftImageUrl?: string | null; className?: string }) {
+export function CardArt({ color, nftImageUrl = null, className }: { color?: CardColor | null; nftImageUrl?: string | null; className?: string }) {
   const reduce = useReducedMotion();
   const card = useRef<HTMLDivElement>(null);
   const background = color ? `var(--card-${color}, var(--card-bg))` : "var(--card-bg)";
@@ -80,7 +82,20 @@ export function CardArt({ color, nftImageUrl: _nftImageUrl = null, className }: 
           style={{ background: "linear-gradient(135deg,#E5E7EB,#9CA3AF)", boxShadow: "inset 0 0 0 1px rgba(0,0,0,.15)" }}
         />
         <ContactlessPayment size={24} className="absolute left-[70px] top-[41%] translate-y-[3px] opacity-80" aria-hidden="true" />
-        {/* Right middle: NFT slot ("Design your card", phase 6). Empty for now. */}
+        {nftImageUrl ? (
+          // The browser loads the CDN copy directly; our server never fetches it.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={nftImageUrl}
+            alt=""
+            aria-hidden="true"
+            data-card-nft
+            referrerPolicy="no-referrer"
+            decoding="async"
+            className="absolute right-5 top-1/2 aspect-square h-[30%] -translate-y-1/2 rounded-[12px] object-cover"
+            style={{ boxShadow: "0 0 0 2px rgba(255,255,255,.3)" }}
+          />
+        ) : null}
         <span aria-hidden="true" className="tabular absolute bottom-[18px] left-5 text-[15px] font-medium tracking-[.12em]">
           •••• 4821
         </span>

@@ -77,6 +77,16 @@
     linear-gradient(135deg, #1e40af 0%, #2563eb 48%, #0e7490 100%);
   --card-shadow: 0 22px 40px rgba(37, 99, 235, 0.26);
 
+  /* "Design your card" colours (D57): the same in every theme. Electric has
+     no cyan on purpose. */
+  --card-clean: radial-gradient(70% 90% at 92% 0%, rgba(147, 197, 253, 0.95), rgba(147, 197, 253, 0) 60%),
+    radial-gradient(80% 90% at 0% 100%, rgba(45, 212, 191, 0.8), rgba(20, 184, 166, 0) 65%),
+    linear-gradient(135deg, #1e40af 0%, #2563eb 48%, #0e7490 100%);
+  --card-electric: radial-gradient(70% 90% at 95% 0%, rgba(255, 95, 210, 0.8), transparent 60%), linear-gradient(135deg, #3a2bff, #7a3cff);
+  --card-lime: radial-gradient(70% 90% at 92% 0%, rgba(198, 243, 106, 0.9), transparent 58%), linear-gradient(135deg, #134236, #0c2f27);
+  --card-midnight: radial-gradient(80% 90% at 90% 0%, rgba(139, 139, 255, 0.7), transparent 60%), linear-gradient(135deg, #17181f, #2a2c3a);
+  --card-coral: radial-gradient(70% 90% at 92% 0%, rgba(255, 179, 107, 0.9), transparent 60%), linear-gradient(135deg, #ff5a4e, #c2304f 55%, #2b1e1a);
+
   /* Midnight's Home hero (D56); none in every other theme. */
   --hero-bg: none;
 
