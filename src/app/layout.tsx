@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Inter, Manrope, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { InAppBrowserNotice } from "@/components/shell/in-app-browser-notice";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -45,7 +46,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <Providers>
-          <div className="app-frame">{children}</div>
+          <div className="app-frame">
+            <InAppBrowserNotice />
+            {children}
+          </div>
         </Providers>
       </body>
     </html>
