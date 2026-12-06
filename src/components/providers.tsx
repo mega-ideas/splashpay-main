@@ -5,6 +5,7 @@ import { MotionConfig } from "motion/react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { WalletProvider } from "@/components/wallet/wallet-provider";
+import { PrefsSync } from "@/components/theme/prefs-sync";
 
 gsap.registerPlugin(useGSAP);
 
@@ -14,7 +15,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     // next-themes inline script sets the attribute before paint (no flash).
     <ThemeProvider attribute="data-theme" defaultTheme="system" enableSystem disableTransitionOnChange>
       <MotionConfig reducedMotion="user">
-        <WalletProvider>{children}</WalletProvider>
+        <WalletProvider>
+          <PrefsSync />
+          {children}
+        </WalletProvider>
       </MotionConfig>
     </ThemeProvider>
   );

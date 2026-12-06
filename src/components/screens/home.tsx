@@ -274,42 +274,45 @@ export function HomeScreen() {
 
   return (
     <RiseIn className="flex flex-col gap-4">
-      <header data-rise className="flex min-h-[52px] items-center gap-2">
-        <Link href="/me" aria-label="Me and settings" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5">
-          <span
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-bold"
-            style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
-            aria-hidden="true"
-          >
-            {initials}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[12.5px] text-sub">{greeting()}</span>
-            <span className="block truncate text-[16px] font-semibold tracking-tight">{name}</span>
-          </span>
-        </Link>
-        <NetworkChip />
-        <Link href="/recipients" aria-label="Recipients" className="group grid h-11 w-11 shrink-0 place-items-center rounded-full">
-          <span
-            className="grid h-[42px] w-[42px] place-items-center rounded-full transition-transform duration-150 group-active:scale-90"
-            style={{ background: "var(--surface)", boxShadow: "var(--shadow)" }}
-            aria-hidden="true"
-          >
-            <UsersThree size={20} />
-          </span>
-        </Link>
-        <ZekeButton />
-      </header>
+      {/* The hero: header, balance and actions. Midnight paints it (--hero-bg). */}
+      <div className="hero">
+        <header data-rise className="flex min-h-[52px] items-center gap-2">
+          <Link href="/me" aria-label="Me and settings" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5">
+            <span
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-bold"
+              style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+              aria-hidden="true"
+            >
+              {initials}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-[12.5px] text-sub">{greeting()}</span>
+              <span className="block truncate text-[16px] font-semibold tracking-tight">{name}</span>
+            </span>
+          </Link>
+          <NetworkChip />
+          <Link href="/recipients" aria-label="Recipients" className="group grid h-11 w-11 shrink-0 place-items-center rounded-full">
+            <span
+              className="grid h-[42px] w-[42px] place-items-center rounded-full transition-transform duration-150 group-active:scale-90"
+              style={{ background: "var(--surface)", boxShadow: "var(--shadow)" }}
+              aria-hidden="true"
+            >
+              <UsersThree size={20} />
+            </span>
+          </Link>
+          <ZekeButton />
+        </header>
 
-      <div data-rise>
-        {signedIn ? <BalanceCard address={wallet.address!} /> : <SignedOutCard configured={wallet.configured} onLogin={wallet.login} />}
+        <div data-rise>
+          {signedIn ? <BalanceCard address={wallet.address!} /> : <SignedOutCard configured={wallet.configured} onLogin={wallet.login} />}
+        </div>
+
+        <nav data-rise aria-label="Money actions" className="mb-0.5 mt-1.5 grid grid-cols-4 gap-2">
+          {ACTIONS.map((action, index) => (
+            <MoneyActionLink key={action.href} {...action} index={index} />
+          ))}
+        </nav>
       </div>
-
-      <nav data-rise aria-label="Money actions" className="mb-0.5 mt-1.5 grid grid-cols-4 gap-2">
-        {ACTIONS.map((action, index) => (
-          <MoneyActionLink key={action.href} {...action} index={index} />
-        ))}
-      </nav>
 
       <div data-rise className="flex h-[54px] items-center gap-1.5 px-[5px]" style={{ borderRadius: 27, background: "var(--surface)", boxShadow: "var(--shadow)" }}>
         <Link href="/zeke" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5 pl-1">

@@ -224,7 +224,7 @@ test("More: every section, live links only, stubs labelled", async ({ page }) =>
     ["Business", "/business"],
     ["Me", "/me"],
     ["Security", "/me/security"],
-    ["Appearance", "/me/appearance"],
+    ["Theme", "/me/theme"],
     ["Verify once, coming soon", "/me/verify"],
     ["Splashz Card, coming soon", "/card"],
     ["Zeke's allowance, coming soon", "/zeke/allowance"],

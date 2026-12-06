@@ -59,8 +59,8 @@ test("devices: only this device, named from the browser; nothing invented", asyn
   await expect(devices.getByText(/iPhone/)).toHaveCount(0);
 });
 
-test("appearance is one tap away", async ({ page }) => {
+test("theme and appearance are one tap away", async ({ page }) => {
   await page.goto("/me/security");
-  await page.getByRole("link", { name: "Appearance" }).click();
-  await expect(page).toHaveURL(/\/me\/appearance$/);
+  await page.getByRole("link", { name: "Theme" }).click();
+  await expect(page).toHaveURL(/\/me\/theme$/);
 });

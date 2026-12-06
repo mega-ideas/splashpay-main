@@ -267,6 +267,23 @@ export const savedContacts = pgTable(
   (t) => [uniqueIndex("saved_contacts_user_address").on(t.userId, t.address)],
 );
 
+// Per-user look and the card design (D56-D58). Device-local copies live in
+// localStorage; this row follows the user to a new phone. Nothing here is money.
+export const userPrefs = pgTable("user_prefs", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  theme: text("theme", { enum: ["clean", "lime", "midnight", "coral"] }).notNull().default("clean"),
+  appearance: text("appearance", { enum: ["system", "light", "dark"] }).notNull().default("system"),
+  floatingZeke: boolean("floating_zeke").notNull().default(false),
+  cardColor: text("card_color", { enum: ["clean", "electric", "lime", "midnight", "coral"] }),
+  cardNftAssetId: text("card_nft_asset_id"),
+  cardNftImageUrl: text("card_nft_image_url"),
+  cardNftCheckedAt: timestamp("card_nft_checked_at", { withTimezone: true }),
+  cardWaitlistAt: timestamp("card_waitlist_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Shop = typeof shops.$inferSelect;
 export type MenuItem = typeof menuItems.$inferSelect;
 export type Order = typeof orders.$inferSelect;

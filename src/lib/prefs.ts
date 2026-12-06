@@ -1,0 +1,66 @@
+// The user's look and card design (D56-D58), shared by the server route and
+// the client. Nothing here is money.
+
+export const PALETTES = ["clean", "lime", "midnight", "coral"] as const;
+export type Palette = (typeof PALETTES)[number];
+
+export const APPEARANCES = ["system", "light", "dark"] as const;
+export type Appearance = (typeof APPEARANCES)[number];
+
+export const CARD_COLORS = ["clean", "electric", "lime", "midnight", "coral"] as const;
+export type CardColor = (typeof CARD_COLORS)[number];
+
+/** localStorage key the boot script reads before paint. */
+export const PALETTE_KEY = "splashz-theme";
+export const DEFAULT_PALETTE: Palette = "clean";
+
+export const isPalette = (v: unknown): v is Palette => typeof v === "string" && (PALETTES as readonly string[]).includes(v);
+export const isAppearance = (v: unknown): v is Appearance => typeof v === "string" && (APPEARANCES as readonly string[]).includes(v);
+export const isCardColor = (v: unknown): v is CardColor => typeof v === "string" && (CARD_COLORS as readonly string[]).includes(v);
+
+export interface Prefs {
+  theme: Palette;
+  appearance: Appearance;
+  floatingZeke: boolean;
+  cardColor: CardColor | null;
+  cardNftAssetId: string | null;
+  cardNftImageUrl: string | null;
+  cardNftCheckedAt: string | null;
+  cardWaitlistAt: string | null;
+}
+
+export const DEFAULT_PREFS: Prefs = {
+  theme: "clean",
+  appearance: "system",
+  floatingZeke: false,
+  cardColor: null,
+  cardNftAssetId: null,
+  cardNftImageUrl: null,
+  cardNftCheckedAt: null,
+  cardWaitlistAt: null,
+};
+
+/** Names shown in Profile → Theme. Never another brand's name. */
+export const PALETTE_LABEL: Record<Palette, string> = { clean: "Clean", lime: "Lime", midnight: "Midnight", coral: "Coral" };
+
+/** Swatch colours for the theme list: page colour and accent dot. */
+export const PALETTE_SWATCH: Record<Palette, { page: string; accent: string }> = {
+  clean: { page: "#F3F4F7", accent: "#2463EB" },
+  lime: { page: "#EFF3EA", accent: "#C6F36A" },
+  midnight: { page: "#10121A", accent: "#5B5BF7" },
+  coral: { page: "#F6F3F1", accent: "#FF5A4E" },
+};
+
+/**
+ * A card image URL we'll render: https only, from the DAS CDN the NFT route
+ * returned. Anything else is dropped.
+ */
+export function isSafeImageUrl(v: unknown): v is string {
+  if (typeof v !== "string" || v.length > 2048) return false;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}

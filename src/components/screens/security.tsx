@@ -242,11 +242,11 @@ export function SecurityScreen() {
         <p className="px-1 text-[12px] text-sub">Splashz will never ask for your private key.</p>
       </section>
 
-      <Link data-rise href="/me/appearance" className="glass press flex min-h-16 items-center gap-3 p-3">
+      <Link data-rise href="/me/theme" className="glass press flex min-h-16 items-center gap-3 p-3">
         <Orb tone="gold" size="md">
           <PaintBrush size={20} weight="fill" />
         </Orb>
-        <span className="flex-1 text-[16px] font-semibold">Appearance</span>
+        <span className="flex-1 text-[16px] font-semibold">Theme</span>
         <CaretRight size={16} className="text-sub" aria-hidden="true" />
       </Link>
 

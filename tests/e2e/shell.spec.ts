@@ -14,7 +14,7 @@ const SCREENS = [
   "/add/link",
   "/card",
   "/me/security",
-  "/me/appearance",
+  "/me/theme",
   "/m/kopi-corner/t/7",
   "/shop/kopi-corner",
   "/scan",
@@ -167,7 +167,7 @@ for (const path of SCREENS) {
 test("touch targets are at least 44 px", async ({ page }) => {
   await signIn(page);
   const small: string[] = [];
-  for (const path of ["/", "/send", "/cash-out", "/grow", "/me/appearance", "/m/kopi-corner/t/7"]) {
+  for (const path of ["/", "/send", "/cash-out", "/grow", "/me/theme", "/m/kopi-corner/t/7"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle").catch(() => {});
     const found = await page.evaluate(() =>

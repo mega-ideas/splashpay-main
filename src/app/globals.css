@@ -77,6 +77,9 @@
     linear-gradient(135deg, #1e40af 0%, #2563eb 48%, #0e7490 100%);
   --card-shadow: 0 22px 40px rgba(37, 99, 235, 0.26);
 
+  /* Midnight's Home hero (D56); none in every other theme. */
+  --hero-bg: none;
+
   /* Big amounts. */
   --font-num: var(--font-geist-sans);
   --num-weight: 400;
@@ -88,6 +91,78 @@
   --dur-quick: 160ms;
   --dur-standard: 280ms;
   --dur-slow: 480ms;
+}
+
+/* --------------------------------------------------------------- themes (D56)
+   Profile → Theme sets data-palette on <html>, apart from light/dark. Theme
+   blocks hold tokens only. The light blocks sit before [data-theme="dark"],
+   so dark keeps its own surfaces and text; the dark variants after it change
+   only accent, button and glow. */
+
+[data-palette="lime"] {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-inter);
+  --num-weight: 700;
+  --num-tracking: -0.045em;
+  --radius-card: 26px;
+  --radius-btn: 999px;
+  --radius-tile: 14px;
+  --bg-base: #eff3ea;
+  --text: #0c2f27;
+  --text-sub: #5f6672;
+  --accent: #0c2f27;
+  --accent-text: #ffffff;
+  --accent-soft: #e6f7cc;
+  --btn-primary: #c6f36a;
+  --btn-primary-text: #0c2f27;
+  --page-glow: none;
+  --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(198, 243, 106, 0.9), transparent 58%), linear-gradient(135deg, #134236, #0c2f27);
+  --card-shadow: 0 22px 40px rgba(12, 47, 39, 0.28);
+}
+
+[data-palette="midnight"] {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-manrope);
+  --num-weight: 700;
+  --num-tracking: -0.04em;
+  --radius-card: 20px;
+  --radius-btn: 999px;
+  --radius-tile: 12px;
+  --bg-base: #f4f5f7;
+  --text: #0e1013;
+  --text-sub: #5f6672;
+  --accent: #5b5bf7;
+  --accent-text: #ffffff;
+  --accent-soft: #eeeefe;
+  --btn-primary: #0e1013;
+  --btn-primary-text: #ffffff;
+  --page-glow: none;
+  --card-bg: radial-gradient(80% 90% at 90% 0%, rgba(139, 139, 255, 0.7), transparent 60%), linear-gradient(135deg, #17181f, #2a2c3a);
+  --card-shadow: 0 22px 40px rgba(23, 24, 31, 0.3);
+  --hero-bg: radial-gradient(90% 70% at 88% 0%, rgba(91, 91, 247, 0.8), transparent 60%),
+    radial-gradient(80% 60% at 0% 100%, rgba(34, 211, 238, 0.42), transparent 60%), linear-gradient(160deg, #10121a, #1b1d2b);
+}
+
+[data-palette="coral"] {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-jakarta);
+  --num-weight: 800;
+  --num-tracking: -0.04em;
+  --radius-card: 22px;
+  --radius-btn: 18px;
+  --radius-tile: 14px;
+  --bg-base: #f6f3f1;
+  --text: #2b1e1a;
+  --text-sub: #5f6672;
+  --accent: #c93a2f;
+  --accent-text: #ffffff;
+  --accent-soft: #ffedeb;
+  /* White on coral is 3.08:1, so the button text is dark. */
+  --btn-primary: #ff5a4e;
+  --btn-primary-text: #2b1e1a;
+  --page-glow: radial-gradient(90% 26% at 50% -6%, rgba(255, 90, 78, 0.2), transparent 70%);
+  --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(255, 179, 107, 0.9), transparent 60%), linear-gradient(135deg, #ff5a4e, #c2304f 55%, #2b1e1a);
+  --card-shadow: 0 22px 40px rgba(201, 58, 47, 0.28);
 }
 
 [data-theme="dark"] {
@@ -137,6 +212,63 @@
 
   --nav-bg: rgba(28, 28, 32, 0.9);
   --nav-ind: #2a2a30;
+}
+
+/* Dark variants: base dark tokens, the theme's accent, button and glow. */
+[data-theme="dark"][data-palette="lime"] {
+  --accent: #c6f36a;
+  --accent-text: #0c2f27;
+  --accent-soft: rgba(198, 243, 106, 0.14);
+  --btn-primary: #c6f36a;
+  --btn-primary-text: #0c2f27;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(198, 243, 106, 0.45), transparent 72%);
+}
+
+[data-theme="dark"][data-palette="midnight"] {
+  --accent: #8b8bff;
+  --accent-text: #0e1013;
+  --accent-soft: rgba(139, 139, 255, 0.16);
+  --btn-primary: #ffffff;
+  --btn-primary-text: #0e1013;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(139, 139, 255, 0.45), transparent 72%);
+}
+
+[data-theme="dark"][data-palette="coral"] {
+  --accent: #ff6b5e;
+  --accent-text: #2b1e1a;
+  --accent-soft: rgba(255, 107, 94, 0.16);
+  --btn-primary: #ff6b5e;
+  --btn-primary-text: #2b1e1a;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(255, 107, 94, 0.45), transparent 72%);
+}
+
+/* Home hero: a plain column everywhere; Midnight paints it dark, edge to
+   edge and under the status bar, with 30px bottom corners. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+[data-palette="midnight"] .hero {
+  margin: calc(-14px - env(safe-area-inset-top)) -16px 0;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 22px;
+  border-radius: 0 0 30px 30px;
+  background: var(--hero-bg);
+  color: #ffffff;
+  --text: #ffffff;
+  --text-sub: rgba(255, 255, 255, 0.68);
+  --surface: rgba(255, 255, 255, 0.14);
+  --well-strong: rgba(255, 255, 255, 0.14);
+  --shadow: none;
+  --accent: #ffffff;
+  --accent-text: #0e1013;
+}
+[data-palette="midnight"] .hero .orb-action,
+[data-palette="midnight"] .hero .orb-round {
+  color: #ffffff;
+}
+[data-palette="midnight"] .hero .orb-round {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* Tailwind v4 theme bridge: utilities read the same tokens. */

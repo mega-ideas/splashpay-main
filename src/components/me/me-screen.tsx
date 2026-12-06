@@ -121,8 +121,8 @@ export function MeScreen() {
           <p className="text-[13px] text-sub">Sign-in isn&apos;t set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID).</p>
         )}
         <div className="mt-1 flex flex-wrap gap-2">
-          <PillLink href="/me/appearance" variant="secondary">
-            Appearance
+          <PillLink href="/me/theme" variant="secondary">
+            Theme
           </PillLink>
           <PillLink href="/more" variant="secondary">
             More
@@ -215,9 +215,9 @@ export function MeScreen() {
 
       <GlassCard className="px-4">
         <nav aria-label="Account">
-          <Row first href="/business" tone="gold" icon={<Briefcase size={20} weight="fill" />} title="Splashz for business" hint="Take orders and payments at your shop" badge={<TagChip tone="green">New</TagChip>} />
+          <Row first href="/me/theme" tone="ink" icon={<Palette size={20} weight="fill" />} title="Theme" hint="Clean, Lime, Midnight or Coral · light or dark" />
+          <Row href="/business" tone="gold" icon={<Briefcase size={20} weight="fill" />} title="Splashz for business" hint="Take orders and payments at your shop" badge={<TagChip tone="green">New</TagChip>} />
           <Row href="/me/security" tone="teal" icon={<ShieldCheck size={20} weight="fill" />} title="Security" hint="Sign-in methods, export key, backup" />
-          <Row href="/me/appearance" tone="ink" icon={<Palette size={20} weight="fill" />} title="Appearance" hint="System, Light or Dark" />
           <Row href="/me/verify" tone="blue" icon={<IdentificationCard size={20} weight="fill" />} title="Verify once" hint="Not needed to use Splashz today" badge={<SoonChip label="Soon" />} />
           <Row tone="pink" icon={<Gift size={20} weight="fill" />} title="Invite friends" hint="Rewards" badge={<SoonChip label="Soon" />} />
         </nav>

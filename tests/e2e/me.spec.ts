@@ -33,7 +33,7 @@ test("signed in: handle, wallet, links to security, appearance and verify", asyn
   await expect(page.getByRole("link", { name: /Your keys/ })).toHaveAttribute("href", "/me/security");
   const account = page.getByRole("navigation", { name: "Account" });
   await expect(account.getByRole("link", { name: /Security/ })).toHaveAttribute("href", "/me/security");
-  await expect(account.getByRole("link", { name: /Appearance/ })).toHaveAttribute("href", "/me/appearance");
+  await expect(account.getByRole("link", { name: /Theme/ })).toHaveAttribute("href", "/me/theme");
   await expect(account.getByRole("link", { name: /Verify once/ })).toHaveAttribute("href", "/me/verify");
   await expect(account.getByRole("link", { name: /Splashz for business/ })).toHaveAttribute("href", "/business");
   await expect(account.getByRole("link", { name: /Splashz for business/ }).getByText("New", { exact: true })).toBeVisible();

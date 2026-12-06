@@ -77,7 +77,7 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
     items: [
       { label: "Me", href: "/me", tone: "teal", Icon: UserCircle },
       { label: "Security", href: "/me/security", tone: "green", Icon: ShieldCheck },
-      { label: "Appearance", href: "/me/appearance", tone: "ink", Icon: Palette },
+      { label: "Theme", href: "/me/theme", tone: "ink", Icon: Palette },
       { label: "Verify once", href: "/me/verify", soon: true, tone: "blue", Icon: IdentificationCard },
       { label: "Splashz Card", href: "/card", soon: true, tone: "ink", Icon: CreditCard },
       { label: "Zeke's allowance", href: "/zeke/allowance", soon: true, tone: "violet", Icon: HandCoins },

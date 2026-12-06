@@ -1,4 +1,5 @@
 import { test, expect, signIn, fakeApi, json, MYR_PER_USDC, NOW } from "./fixtures/api";
+import { checkout, review } from "./fixtures/checkout";
 import { DEVNET_USDC, E2E_SHOP_WALLET, E2E_WALLET } from "./fixtures/addresses";
 import { amount, sheet } from "./fixtures/ui";
 import type { Page } from "@playwright/test";
@@ -23,62 +24,6 @@ async function signInForCheckout(page: Page) {
 // test database.
 
 const MENU = "/m/kopi-corner/t/7";
-const usdc = { symbol: "USDC", mint: DEVNET_USDC, decimals: 6, tokenProgram: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", peg: "USD", name: "US dollar stablecoin (devnet)", badge: "var(--orb-blue)" };
-
-const shopWallet = { ok: true, wallet: E2E_SHOP_WALLET, detail: "Shop wallet matches Splash Menus listing" };
-
-function usdcQuote(totalSen: number) {
-  // RM 12.50 / 4.19 = 2.983293 USDC.
-  const base = String((BigInt(totalSen) * 10n ** 6n * 10n ** 8n) / BigInt(MYR_PER_USDC) / 100n);
-  return {
-    ok: true,
-    totalSen,
-    myrPerUsdc: MYR_PER_USDC,
-    source: "CoinGecko",
-    asOf: NOW(),
-    stale: false,
-    settle: { token: usdc, amountBase: base },
-    pay: { token: usdc, estimateBase: base },
-    payRateMicro: "4190000",
-    swap: false,
-    checks: [
-      { ok: true, group: "price", label: "Price", detail: "Rate: 1 USDC = RM 4.19" },
-      { ok: true, group: "price", label: "USDC peg", detail: "0.01% from US$1" },
-      { ok: true, group: "liquidity", label: "Swap", detail: "No swap needed" },
-    ],
-  };
-}
-
-function review(totalSen: number, lines: Array<{ itemId: string; name: string; qty: number; unitSen: number }> = []) {
-  return {
-    shop: { slug: "kopi-corner", name: "Kopi Corner", isDemo: true, table: "7" },
-    lines: lines.map((l) => ({ ...l, lineSen: l.unitSen * l.qty })),
-    totalSen,
-    options: [
-      { symbol: "MYRC", available: false, reason: "Not on devnet", quote: null },
-      { symbol: "USDC", available: true, reason: null, quote: usdcQuote(totalSen) },
-    ],
-    shopWallet,
-  };
-}
-
-function checkout(totalSen: number, simulation: { ok: boolean; error: string | null } = { ok: true, error: null }) {
-  const quote = usdcQuote(totalSen);
-  return {
-    orderId: "ord_e2e_1",
-    orderSeq: 42,
-    memo: "SPL-ord_e2e_1",
-    shop: { slug: "kopi-corner", name: "Kopi Corner", isDemo: true, table: "7" },
-    lines: [],
-    quote,
-    route: null,
-    payAmountBase: quote.pay.estimateBase,
-    shopWallet,
-    transaction: { wire: "AAAA", simulation: { ...simulation, unitsConsumed: 41000, logs: [] }, lastValidBlockHeight: "1" },
-    expiresAt: new Date(Date.now() + 120_000).toISOString(),
-  };
-}
-
 test("the demo shop's menu is labelled and builds a cart", async ({ page }) => {
   await page.goto(MENU);
   await expect(page.getByRole("note").filter({ hasText: "Demo shop by Move Labs" })).toBeVisible();

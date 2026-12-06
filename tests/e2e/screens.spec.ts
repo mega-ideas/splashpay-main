@@ -2,7 +2,8 @@ import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
-import { test, expect, signIn } from "./fixtures/api";
+import { test, expect, signIn, signInWithCachedProof, fakeApi, json } from "./fixtures/api";
+import { checkout, review } from "./fixtures/checkout";
 
 // Screenshots for side-by-side design review (run with `--grep @screens`).
 // Each project (light, dark) saves the app's main screens and, when the
@@ -18,7 +19,8 @@ const PREVIEW = path.resolve("private", "splashz-preview.html");
 test.use({ reducedMotion: "reduce" });
 
 async function settle(page: Page) {
-  await page.waitForLoadState("networkidle").catch(() => {});
+  // Signed-in screens poll (deposits, orders), so network idle may never come.
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
   // Fonts and the last data fetches paint after network idle.
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
@@ -43,6 +45,37 @@ test.describe("design screenshots", { tag: "@screens" }, () => {
       mkdirSync(dir, { recursive: true });
       await page.screenshot({ path: path.join(dir, `${name}.png`) });
       await page.screenshot({ path: path.join(dir, `${name}-full.png`), fullPage: true });
+    });
+  }
+
+  // Each theme (D56) in this project's light or dark: Home, the approve sheet
+  // and Card. Saved as theme-<palette>-<screen>.png.
+  for (const palette of ["clean", "lime", "midnight", "coral"]) {
+    test(`theme: ${palette}`, async ({ page }, info) => {
+      await page.addInitScript((v) => localStorage.setItem("splashz-theme", v), palette);
+      await signInWithCachedProof(page);
+      await fakeApi(page, {
+        "/api/orders/quote": (route) => json(route, review(350, [{ itemId: "a", name: "Kopi O", qty: 1, unitSen: 350 }])),
+        "/api/orders": (route) => json(route, checkout(350), 201),
+      });
+      const dir = OUT(info.project.name);
+      mkdirSync(dir, { recursive: true });
+
+      await page.goto("/");
+      await settle(page);
+      await page.screenshot({ path: path.join(dir, `theme-${palette}-home.png`) });
+
+      await page.goto("/card");
+      await settle(page);
+      await page.screenshot({ path: path.join(dir, `theme-${palette}-card.png`) });
+
+      await page.goto("/m/kopi-corner/t/7");
+      await page.getByRole("button", { name: "Add Kopi O" }).click();
+      await page.getByRole("button", { name: "Pay with Splashz" }).click();
+      await page.getByRole("button", { name: "Pay RM 3.50" }).click();
+      await expect(page.getByRole("dialog", { name: "Pay Kopi Corner" })).toBeVisible();
+      await settle(page);
+      await page.screenshot({ path: path.join(dir, `theme-${palette}-approve.png`) });
     });
   }
 
