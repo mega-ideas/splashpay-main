@@ -96,6 +96,8 @@ interface Row {
   Icon: typeof Coffee;
   href: string | null;
   external: boolean;
+  /** A second target on the row: the amount opens it (a café order's receipt). */
+  receipt?: string;
 }
 
 /** The activity items that moved this token, as display rows. */
@@ -108,14 +110,16 @@ export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
       out.push({
         key: it.order.id,
         title: it.order.shop.name,
-        sub: `Splashz Menus · ${time(it.at)}`,
+        sub: `${it.order.shop.isDemo ? "Demo shop by Move Labs" : "Splashz Menus"} · ${time(it.at)}`,
         amount: `−${formatRinggit(it.order.totalSen)}`,
         incoming: false,
         chip: "Paid",
         tone: "gold",
         Icon: Coffee,
-        href: `/receipt/${it.order.id}`,
+        // The row opens the shop's page, to order again; the amount opens the receipt.
+        href: `/shops/${it.order.shop.slug}`,
         external: false,
+        receipt: `/receipt/${it.order.id}`,
       });
       continue;
     }
@@ -190,6 +194,26 @@ function ActivityList({ address, symbol }: { address: string; symbol: TokenSymbo
                 </>
               );
               const cls = "flex min-h-16 items-center gap-3 py-2.5";
+              if (r.receipt && r.href) {
+                // Two targets: the shop (order again) and the receipt (the amount).
+                return (
+                  <li key={r.key} className={cn("flex items-center gap-3", i > 0 && "border-t border-line")}>
+                    <Link href={r.href} aria-label={`Order again at ${r.title}`} className={cn(cls, "press min-w-0 flex-1")}>
+                      <Orb tone={r.tone} size="md">
+                        <r.Icon size={20} weight="fill" />
+                      </Orb>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[16px] font-semibold">{r.title}</span>
+                        <span className="block truncate text-[13px] text-sub">{r.sub}</span>
+                      </span>
+                    </Link>
+                    <Link href={r.receipt} aria-label={`Receipt, ${r.amount.replace("−", "")}`} className="press flex min-h-11 flex-col items-end justify-center gap-0.5">
+                      <span className="tabular text-[16px] font-semibold">{r.amount}</span>
+                      <span className="text-[12px] text-sub">{r.chip} · Receipt</span>
+                    </Link>
+                  </li>
+                );
+              }
               return (
                 <li key={r.key} className={cn(i > 0 && "border-t border-line")}>
                   {r.href ? (

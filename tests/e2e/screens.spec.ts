@@ -113,6 +113,16 @@ test.describe("design screenshots", { tag: "@screens" }, () => {
     await page.screenshot({ path: path.join(dir, "card-design-nft.png") });
   });
 
+  // The owner's print sheet: "Splashz accepted here" door sticker, then table codes.
+  test("print: door sticker and table codes", async ({ page }, info) => {
+    await page.goto("/business/shop/tables/print?tables=3");
+    await expect(page.getByRole("region", { name: "Door sticker" }).locator("svg")).toBeVisible();
+    await settle(page);
+    const dir = OUT(info.project.name);
+    mkdirSync(dir, { recursive: true });
+    await page.screenshot({ path: path.join(dir, "print-codes.png"), fullPage: true });
+  });
+
   test("preview: home, grow, card, market and the More sheet", async ({ page }, info) => {
     test.skip(!existsSync(PREVIEW), "private/splashz-preview.html isn't in this checkout");
     await page.goto(pathToFileURL(PREVIEW).href);

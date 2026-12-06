@@ -38,6 +38,7 @@ import { depositTitle, type ActivityItem } from "@/lib/activity";
 import { solscanTx } from "@/lib/config";
 import { isTransferId, receiptPath } from "@/lib/transfers/receipt";
 import { greetName, initialsOf } from "@/lib/greet";
+import { shopSubtitle, type ShopsResponse } from "@/lib/shops";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -178,11 +179,20 @@ function Activity({ address }: { address: string }) {
                   <Orb tone="gold" size="row">
                     <Coffee size={20} weight="fill" />
                   </Orb>
-                  <Link href={`/receipt/${o.id}`} className="min-w-0 flex-1">
-                    <p className="truncate text-[16px] font-semibold">{o.shop.name}</p>
-                    <p className="text-[13px] text-sub">Splashz Menus · {time(it.at)}</p>
+                  {/* The shop's page, to order again; the amount opens the receipt. */}
+                  <Link href={`/shops/${o.shop.slug}`} aria-label={`Order again at ${o.shop.name}`} className="press flex min-h-11 min-w-0 flex-1 flex-col justify-center">
+                    <span className="block truncate text-[16px] font-semibold">{o.shop.name}</span>
+                    <span className="block truncate text-[13px] text-sub">
+                      {o.shop.isDemo ? "Demo shop by Move Labs" : "Splashz Menus"} · {time(it.at)}
+                    </span>
                   </Link>
-                  <span className="tabular text-[16px] font-semibold">−{formatRinggit(o.totalSen, { bare: true })}</span>
+                  <Link
+                    href={`/receipt/${o.id}`}
+                    aria-label={`Receipt, ${formatRinggit(o.totalSen)}`}
+                    className="press -my-1 flex min-h-11 items-center tabular text-[16px] font-semibold"
+                  >
+                    −{formatRinggit(o.totalSen, { bare: true })}
+                  </Link>
                 </li>
               );
             }
@@ -254,13 +264,45 @@ function Activity({ address }: { address: string }) {
 }
 
 /** The real number of shops taking Splashz (spec 5.7c: never an invented count). */
-function ShopsCount() {
-  const { data } = useJson<{ count: number }>("/api/shops");
+/**
+ * "Shops on Splashz": the directory link with the true count and, once the
+ * directory answers, up to three real shops that open their own pages. With
+ * no shops it stays a single link. Nothing here is made up.
+ */
+function ShopsCard() {
+  const { data } = useJson<ShopsResponse>("/api/shops");
   const n = typeof data?.count === "number" ? data.count : null;
+  const preview = (data?.shops ?? []).slice(0, 3);
+  const head = (
+    <Link href="/shops" className="press flex items-center gap-3 p-4">
+      <Orb tone="red" size="md">
+        <Storefront size={20} weight="fill" />
+      </Orb>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16px] font-semibold">Shops on Splashz</span>
+        <span className="block text-[13px] text-sub">{n === null ? "Order at the table" : `${n} ${n === 1 ? "shop" : "shops"} · order at the table`}</span>
+      </span>
+      <CaretRight size={18} weight="bold" className="text-sub" aria-hidden="true" />
+    </Link>
+  );
+  if (preview.length === 0) return <div data-rise className="glass">{head}</div>;
   return (
-    <span className="block text-[13px] text-sub">
-      {n === null ? "Order at the table" : `${n} ${n === 1 ? "shop" : "shops"} · order at the table`}
-    </span>
+    <section data-rise aria-label="Shops on Splashz" className="glass">
+      {head}
+      <ul aria-label="Shops to try" className="px-4 pb-1">
+        {preview.map((shop) => (
+          <li key={shop.slug} className="border-t border-line">
+            <Link href={`/shops/${shop.slug}`} className="press flex min-h-14 items-center gap-3 py-2.5">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold">{shop.name}</span>
+                <span className="block truncate text-[13px] text-sub">{shop.isDemo ? `Demo shop by Move Labs · ${shopSubtitle(shop)}` : shopSubtitle(shop)}</span>
+              </span>
+              <CaretRight size={16} weight="bold" className="shrink-0 text-faint" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -329,16 +371,7 @@ export function HomeScreen() {
         </Link>
       </div>
 
-      <Link data-rise href="/shops" className="glass press flex items-center gap-3 p-4">
-        <Orb tone="red" size="md">
-          <Storefront size={20} weight="fill" />
-        </Orb>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-semibold">Shops on Splashz</span>
-          <ShopsCount />
-        </span>
-        <CaretRight size={18} weight="bold" className="text-sub" aria-hidden="true" />
-      </Link>
+      <ShopsCard />
 
       {signedIn ? (
         <section data-rise aria-labelledby="recent-activity" className="flex flex-col gap-2">
