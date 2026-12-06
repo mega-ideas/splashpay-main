@@ -538,8 +538,8 @@ export function SendScreen({
         </p>
       ) : null}
 
-      <div className="h-20" aria-hidden="true" />
-      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] px-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+      <div className="h-28" aria-hidden="true" />
+      <div className="cta-dock fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] px-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
         <PillButton size="lg" disabled={!canReview || busy} onClick={review}>
           {busy && !sheet ? "Preparing…" : "Review"}
         </PillButton>

@@ -73,7 +73,7 @@ export function CardArt({ color, nftImageUrl = null, className }: { color?: Card
         <span aria-hidden="true" className="absolute left-5 top-[17px] text-[23px] font-bold tracking-[-0.04em]">
           splashz
         </span>
-        <span aria-hidden="true" className="absolute right-5 top-[21px] text-[12px] font-semibold opacity-85">
+        <span aria-hidden="true" className="absolute right-4 top-[18px] rounded-full px-2 py-0.5 text-[12px] font-semibold text-white" style={{ background: "rgba(0,0,0,.45)" }}>
           Sample
         </span>
         <span

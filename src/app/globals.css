@@ -33,7 +33,7 @@
 
   --text: #0b0f17;
   --text-sub: #5f6672; /* 5.9:1 on white */
-  --text-faint: rgba(11, 15, 23, 0.42);
+  --text-faint: rgba(11, 15, 23, 0.58); /* 4.7:1: placeholders are text too */
   --line: #eef0f3;
 
   --btn-primary: #2463eb;
@@ -41,9 +41,9 @@
   --btn-secondary: #eceef2;
 
   --teal-text: #0d6370;
-  --gold-text: #9a6b14;
-  --green-text: #15803d;
-  --red-text: #dc2626;
+  --gold-text: #87600f; /* 5.0:1 on its chip */
+  --green-text: #117a3a; /* 4.8:1 on its chip */
+  --red-text: #c42323; /* 5.1:1 on its chip */
   --blue-text: #1f55c9;
   --violet-text: #5b3fd0;
   --pink-text: #a8326c;
@@ -192,7 +192,7 @@
 
   --text: #ffffff;
   --text-sub: #8e8e96;
-  --text-faint: rgba(255, 255, 255, 0.4);
+  --text-faint: rgba(255, 255, 255, 0.5); /* 5.3:1 */
   --line: #222227;
 
   --btn-primary: #2563eb; /* 5.2:1 with white text */
@@ -217,7 +217,7 @@
   --chip-pink-bg: rgba(245, 156, 198, 0.12);
 
   --accent: #4c8dff;
-  --accent-text: #ffffff;
+  --accent-text: #06122b; /* 5.8:1; white was 3.2:1 on this blue */
   --accent-soft: rgba(76, 141, 255, 0.16);
 
   --nav-bg: rgba(28, 28, 32, 0.9);
@@ -427,6 +427,14 @@ body {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* The bar a screen's main button sits on when it's fixed to the bottom
+   (Send, Cash out). Solid page colour with a short fade at the top, so the
+   list scrolling underneath never shows through the button. */
+.cta-dock {
+  padding-top: 28px;
+  background: linear-gradient(to bottom, transparent, var(--bg-base) 24px);
 }
 
 /* Items animated by GSAP start hidden only when motion is allowed. If the
