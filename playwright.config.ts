@@ -64,6 +64,10 @@ export default defineConfig({
   timeout: 45_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
+  // The test server runs one in-process database (PGlite). More than 4
+  // browsers at once queue on it and time out on a desktop; E2E_WORKERS
+  // overrides.
+  workers: Number(process.env.E2E_WORKERS ?? 4),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {

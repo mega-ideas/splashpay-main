@@ -54,7 +54,7 @@ export function BuySheet({ open, onClose, symbol }: { open: boolean; onClose: ()
             Show my address
           </Link>
         </p>
-        <p className="text-[12px] text-faint">
+        <p className="text-[12px] text-sub">
           List as of {EXCHANGES_CHECKED}, from the Securities Commission Malaysia. Check{" "}
           <a href={SC_LIST_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
             sc.com.my

@@ -143,6 +143,16 @@ test("reduced motion shows everything at once", async ({ page }) => {
   await expect(items.last()).toHaveCSS("opacity", "1");
 });
 
+test("a slow phone never sees a blank screen: with no app JS, items still show", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Hydration never happens: only the inline boot script runs.
+  await page.route("**/_next/static/chunks/**", (r) => r.abort());
+  await page.goto("/");
+  const items = page.locator("[data-rise]");
+  await expect(items.first()).toHaveCSS("opacity", "1", { timeout: 4000 });
+  await expect(items.last()).toHaveCSS("opacity", "1", { timeout: 4000 });
+});
+
 test("cards are solid with no blur; the page has the soft accent glow at the top", async ({ page }) => {
   await page.goto("/");
   const card = page.locator(".glass").first();
@@ -171,6 +181,8 @@ for (const p of PALETTES) {
       ["nav[aria-label='Money actions'] a span.text-\\[13px\\]", 4.5],
       ["#recent-activity", 4.5],
       [".glass p.text-sub, .glass p.text-\\[14px\\]", 4.5],
+      // The required "Price data by CoinGecko" credit at the foot of Home.
+      ["main p.text-center.text-\\[12px\\]", 4.5],
     ];
     const results = await page.evaluate((list) => {
       type RGBA = [number, number, number, number];

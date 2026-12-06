@@ -429,11 +429,20 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Items animated by GSAP start hidden only when motion is allowed, so
-   content never stays invisible if JS is slow or motion is off. */
+/* Items animated by GSAP start hidden only when motion is allowed. If the
+   page hasn't hydrated within 1.5 s (slow phone or network), they fade in by
+   themselves, so a screen is never left blank. RiseIn marks an item
+   data-risen when it takes over, which drops both rules. */
 @media (prefers-reduced-motion: no-preference) {
-  .js [data-rise] {
+  .js [data-rise]:not([data-risen]) {
     opacity: 0;
+    animation: rise-failsafe 240ms ease-out 1.5s forwards;
+  }
+}
+
+@keyframes rise-failsafe {
+  to {
+    opacity: 1;
   }
 }
 

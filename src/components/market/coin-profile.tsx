@@ -103,7 +103,7 @@ export function About({ name, profile }: { name: string; profile: CoinProfile | 
         <h2 id="about-heading" className="text-[17px] font-bold tracking-tight">
           About {name}
         </h2>
-        <span className="shrink-0 text-[12px] text-faint">From CoinGecko</span>
+        <span className="shrink-0 text-[12px] text-sub">From CoinGecko</span>
       </div>
 
       {profile === null ? (
@@ -219,7 +219,7 @@ export function ShariahCard({ shariah }: { shariah: CoinDetailResponse["shariah"
           <p className="text-[14px] text-sub">The SC Shariah Advisory Council hasn&apos;t ruled on this coin. That isn&apos;t a verdict either way.</p>
         </>
       )}
-      <p className="text-[12px] text-faint">
+      <p className="text-[12px] text-sub">
         Source:{" "}
         <a href={SC_DIGITAL_ASSETS_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
           sc.com.my

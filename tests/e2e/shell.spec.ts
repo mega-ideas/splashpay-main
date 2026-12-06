@@ -49,7 +49,13 @@ test("home, signed out: honest copy, no fake balance", async ({ page }) => {
   await expect(page.getByText("Welcome", { exact: true })).toBeVisible();
   await expect(page.getByText("Splashz never holds your money. It stays in your own wallet.")).toBeVisible();
   await expect(page.getByText("Sign-in is unavailable right now.")).toBeVisible();
-  await expect(page.getByText("Judge mode · devnet")).toBeVisible();
+  // One word on screen beside the greeting; the full label for screen readers.
+  const chip = page.getByTitle("Judge mode · devnet");
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveText("Judge mode · Devnet");
+  // The greeting isn't squeezed: "Welcome" shows in full.
+  const welcome = page.getByText("Welcome", { exact: true });
+  expect(await welcome.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(page.getByText("Price data by CoinGecko · Splashz never holds your money")).toBeVisible();
   await expect(page.getByText("Wallet balance").first()).toBeVisible();
 });

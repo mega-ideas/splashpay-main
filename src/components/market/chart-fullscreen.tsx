@@ -297,7 +297,7 @@ function IndicatorPanel({ prefs, onChange }: { prefs: ChartPrefs; onChange: (p: 
         <Toggle label="Magnet to close" note="The crosshair snaps to each close" on={prefs.magnet} onChange={(v) => onChange({ magnet: v })} />
         <Toggle label="Log scale" note="Equal steps for equal % moves" on={prefs.log} onChange={(v) => onChange({ log: v })} />
       </Group>
-      <p className="text-[12px] text-faint">Worked out on your phone from CoinGecko candles. For information only, not advice.</p>
+      <p className="text-[12px] text-sub">Worked out on your phone from CoinGecko candles. For information only, not advice.</p>
     </div>
   );
 }

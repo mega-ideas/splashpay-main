@@ -652,7 +652,7 @@ export function AddMoney({ initialGuide = null }: { initialGuide?: Guide }) {
       <PillLink href="/receive" variant="secondary" size="lg">
         <QrCode size={20} aria-hidden="true" /> Show my Solana address
       </PillLink>
-      <p className="flex items-center justify-center gap-1.5 px-1 text-center text-[12px] text-faint">
+      <p className="flex items-center justify-center gap-1.5 px-1 text-center text-[12px] text-sub">
         <ArrowsLeftRight size={14} /> Price data by CoinGecko
       </p>
       <GuideSheet guide={guide} onClose={() => setGuide(null)} address={address} />

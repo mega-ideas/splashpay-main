@@ -415,7 +415,7 @@ export function CandleReadout({
  */
 export function ChartAttribution() {
   return (
-    <p className="text-[12px] text-faint">
+    <p className="text-[12px] text-sub">
       Chart: TradingView Lightweight Charts™, Copyright (c) 2025 TradingView, Inc.{" "}
       <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
         tradingview.com

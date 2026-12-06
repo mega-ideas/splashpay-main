@@ -177,7 +177,7 @@ function CoinFilterChips({ value, onChange }: { value: CoinFilter; onChange: (f:
 /** Where the Coins list and its Shariah status come from. */
 function ListingsSource({ shariah }: { shariah: boolean }) {
   return (
-    <p className="px-1 text-[12px] text-faint">
+    <p className="px-1 text-[12px] text-sub">
       {shariah ? (
         <>
           Shariah status:{" "}

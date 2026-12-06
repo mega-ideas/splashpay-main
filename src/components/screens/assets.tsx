@@ -259,7 +259,7 @@ export function AssetsScreen() {
         </section>
       )}
 
-      <p data-rise className="px-1 text-center text-[12px] text-faint">
+      <p data-rise className="px-1 text-center text-[12px] text-sub">
         Price data by CoinGecko · Splashz never holds your money
       </p>
     </>

@@ -27,7 +27,7 @@ test("the card is a concept: sample data, no apply, borrow or get-card button, n
   await expect(page.getByRole("link", { name: /apply|borrow|get (the |a )?card/i })).toHaveCount(0);
   const text = await page.locator("main").innerText();
   expect(text).not.toMatch(/Splashz Credit|loan/i);
-  await expect(page.getByRole("switch", { name: /Repay from Earn/ })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("switch", { name: /Top up from Earn when low/ })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("security says Splashz never holds your money", async ({ page }) => {

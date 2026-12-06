@@ -10,7 +10,7 @@ export const metadata = { title: "Card" };
 
 // Sample figures for the concept (D51). Nothing is issued, lent or owed.
 const SAMPLE_SPENT_SEN = 46_670n;
-const SAMPLE_TO_REPAY_SEN = 9_240n;
+const SAMPLE_LIMIT_LEFT_SEN = 9_240n;
 
 function SampleChip() {
   return (
@@ -46,9 +46,9 @@ export default function Page() {
         </GlassCard>
         <GlassCard rise={false} className="p-3.5">
           <p className="flex items-center justify-between gap-1 text-[13px] font-medium text-sub">
-            To repay <SampleChip />
+            Limit left <SampleChip />
           </p>
-          <Amount sen={SAMPLE_TO_REPAY_SEN} className="mt-1.5 text-[30px] leading-[1.1]" />
+          <Amount sen={SAMPLE_LIMIT_LEFT_SEN} className="mt-1.5 text-[30px] leading-[1.1]" />
         </GlassCard>
       </div>
 
@@ -59,19 +59,19 @@ export default function Page() {
           </Orb>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 text-[15px] font-semibold">
-              Repay from Earn on 31 Dec
+              Top up from Earn when low
               <span className="rounded-[8px] px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: "var(--well-strong)", color: "var(--text-sub)" }}>
                 Concept
               </span>
             </span>
-            <span className="block text-[12.5px] text-sub">Optional. No minimum, repay any time</span>
+            <span className="block text-[12.5px] text-sub">Optional. It would spend from your own wallet</span>
           </span>
           {/* Off and disabled: a concept, nothing to switch on. */}
           <span
             role="switch"
             aria-checked="false"
             aria-disabled="true"
-            aria-label="Repay from Earn on 31 Dec (concept, off)"
+            aria-label="Top up from Earn when low (concept, off)"
             className="relative h-[30px] w-[50px] shrink-0 rounded-full opacity-60"
             style={{ background: "var(--well-strong)" }}
           >

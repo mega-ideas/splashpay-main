@@ -127,7 +127,7 @@ function BalanceCard({ address }: { address: string }) {
         <div className="mt-1 flex items-center justify-between">
           <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-sub">
             <ShieldCheck size={16} weight="fill" className="shrink-0 text-green" aria-hidden="true" />
-            Your keys · Splashz never holds it
+            Your keys · Splashz never holds your money
           </span>
           <Link href="/assets" className="press -my-1 flex min-h-11 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-accent">
             Assets
@@ -387,7 +387,7 @@ export function HomeScreen() {
         </section>
       ) : null}
 
-      <p data-rise className="px-1 text-center text-[12px] text-faint">
+      <p data-rise className="px-1 text-center text-[12px] text-sub">
         Price data by CoinGecko · Splashz never holds your money
       </p>
     </RiseIn>
