@@ -19,9 +19,15 @@ for (const path of PAGES) {
   });
 }
 
-test("the card is issued by a licensed partner", async ({ page }) => {
+test("the card is a concept: sample data, no apply, borrow or get-card button, no credit or loan", async ({ page }) => {
   await page.goto("/card");
-  await expect(page.getByText(/Issued by a licensed partner/)).toBeVisible();
+  await expect(page.getByText("Concept with sample data. Splashz Card isn't available.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Splashz is a non-custodial interface: it doesn't lend, set rates or hold your assets.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /apply|borrow|get (the |a )?card/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /apply|borrow|get (the |a )?card/i })).toHaveCount(0);
+  const text = await page.locator("main").innerText();
+  expect(text).not.toMatch(/Splashz Credit|loan/i);
+  await expect(page.getByRole("switch", { name: /Repay from Earn/ })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("security says Splashz never holds your money", async ({ page }) => {

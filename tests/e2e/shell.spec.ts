@@ -147,10 +147,11 @@ test("the theme follows the phone setting", async ({ page }, info) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", info.project.name);
 });
 
-test("the card screen says Coming soon", async ({ page }) => {
+test("the card screen is a concept with sample data", async ({ page }) => {
   await page.goto("/card");
-  await expect(page.getByText("Splashz Card is coming soon")).toBeVisible();
-  await expect(page.getByText(/Issued by a licensed partner/)).toBeVisible();
+  await expect(page.getByRole("note")).toHaveText("Concept with sample data. Splashz Card isn't available.");
+  await expect(page.getByRole("img", { name: "Splashz Card concept, sample card ending 4821" })).toBeVisible();
+  await expect(page.getByText("Splashz is a non-custodial interface: it doesn't lend, set rates or hold your assets.", { exact: true })).toBeVisible();
 });
 
 for (const path of SCREENS) {
