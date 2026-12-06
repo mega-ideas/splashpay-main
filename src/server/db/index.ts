@@ -19,6 +19,11 @@ async function connect(): Promise<DB> {
     const client = postgres(url, { max: 5, prepare: false });
     return drizzle(client, { schema }) as unknown as DB;
   }
+  // A hosted mainnet deploy must not fall back to a per-instance database in
+  // /tmp: orders would vanish between requests while real money moves.
+  if (process.env.VERCEL && process.env.NEXT_PUBLIC_SOLANA_CLUSTER === "mainnet-beta") {
+    throw new Error("DATABASE_URL is not set. Mainnet deploys need a real Postgres database.");
+  }
   // No DATABASE_URL: embedded Postgres (PGlite) in .data/, migrated and
   // seeded with the demo shop on first use. For local runs and judge mode.
   const { PGlite } = await import("@electric-sql/pglite");

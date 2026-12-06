@@ -30,6 +30,7 @@ const phone = {
 const serverEnv: Record<string, string> = {
   NEXT_PUBLIC_SOLANA_CLUSTER: "devnet",
   NEXT_PUBLIC_JUDGE_MODE: "true",
+  NEXT_PUBLIC_FEES_SPONSORED: "true",
   NEXT_PUBLIC_APP_URL: `http://localhost:${port}`,
   // Empty on purpose: process env wins over .env.local, so a developer's
   // Privy app id can't leak into the test build.

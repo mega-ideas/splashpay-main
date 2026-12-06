@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { createCheckout } from "@/server/orders";
 import { handle, json } from "@/server/http";
+import { requireWallet } from "@/server/wallet-auth";
+import { ApiError } from "@/server/errors";
+import { rateLimit } from "@/server/rate-limit";
 
 const Body = z.object({
   shop: z.string().regex(/^[a-z0-9-]{1,32}$/),
@@ -12,9 +15,15 @@ const Body = z.object({
   payWith: z.enum(["USDC", "MYRC"]).default("USDC"),
 });
 
+// Creating an order reserves an order number on the shop's on-chain ledger
+// and counts toward the payer's daily limit, so the caller must prove it's
+// the paying wallet (x-wallet-proof), and calls are rate limited per wallet.
 export async function POST(req: Request) {
   try {
     const body = Body.parse(await req.json());
+    const wallet = requireWallet(req);
+    if (wallet !== body.payer) throw new ApiError(403, "You can only pay from your own wallet.");
+    rateLimit("order", wallet);
     const checkout = await createCheckout({
       shopSlug: body.shop,
       table: body.table,

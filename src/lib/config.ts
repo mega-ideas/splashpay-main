@@ -8,9 +8,25 @@ function cluster(): Cluster {
   return v === "mainnet-beta" ? "mainnet-beta" : "devnet";
 }
 
+/**
+ * Judge mode is devnet only (spec 7): faucet money and an open demo shop.
+ * On mainnet it is always off, whatever NEXT_PUBLIC_JUDGE_MODE says, so a
+ * forgotten flag can't open the demo shop's feed to everyone.
+ */
+function judgeMode(): boolean {
+  return cluster() === "devnet" && process.env.NEXT_PUBLIC_JUDGE_MODE !== "false";
+}
+
 export const publicConfig = {
   cluster: cluster(),
-  judgeMode: process.env.NEXT_PUBLIC_JUDGE_MODE !== "false",
+  judgeMode: judgeMode(),
+  /**
+   * Network fees are paid through Privy's gas sponsorship. Only "true" turns
+   * it on: the dashboard needs TEE wallets, "Sponsor gas fees", Solana on the
+   * chain list and client-side sponsorship allowed. Off means the user's own
+   * SOL pays the fee and the screens say so.
+   */
+  feesSponsored: process.env.NEXT_PUBLIC_FEES_SPONSORED === "true",
   appUrl: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   privyAppId: process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "",
   privyClientId: process.env.NEXT_PUBLIC_PRIVY_CLIENT_ID ?? "",

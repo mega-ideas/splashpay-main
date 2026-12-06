@@ -22,6 +22,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "shop:add": "tsx scripts/add-shop.ts",
+    "mainnet:setup": "tsx scripts/mainnet-setup.ts",
     "program:build": "bash scripts/anchor.sh build",
     "program:test": "bash scripts/anchor.sh test",
     "check": "pnpm lint && pnpm typecheck && pnpm test"

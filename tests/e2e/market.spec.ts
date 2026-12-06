@@ -360,6 +360,8 @@ test("rupiah: the RM / US$ / Rp switch on the list and the coin page, Indonesian
   await expect(page.getByText("Rp 1.026.361", { exact: true })).toBeVisible();
   await expect.poll(() => asked).toContain("/api/market/solana?vs=idr");
   await expect.poll(() => asked).toContain("/api/market/solana/candles?vs=idr&range=7D");
+  // The click left the pointer where the list row was, which can be over the chart; move it off so the readout shows the latest candle.
+  await page.mouse.move(0, 0);
   await expect(page.getByTestId("chart-readout")).toContainText("Fri 4 Dec, 15:00 WIB");
   await expect(page.locator("[aria-labelledby=stats-heading]").getByText("Rp 611,04 T")).toBeVisible();
 

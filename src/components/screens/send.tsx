@@ -1,5 +1,6 @@
 "use client";
 
+import { networkFeeLabel } from "@/lib/fees";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -553,7 +554,7 @@ export function SendScreen({
               label: "Token",
               value: `${formatUnits(BigInt(built.amountBase), built.decimals, 2)} ${built.symbol}`,
             },
-            { label: "Network fee", value: "Paid by Splash" },
+            { label: "Network fee", value: networkFeeLabel() },
             ...(built.createsAccount
               ? [
                   {

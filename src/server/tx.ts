@@ -14,7 +14,10 @@ import {
   type Base64EncodedWireTransaction,
   type Instruction,
 } from "@solana/kit";
+import { getSetComputeUnitPriceInstruction } from "@solana-program/compute-budget";
 import { withRpc } from "@/server/solana";
+import { serverEnv } from "@/server/env";
+import { publicConfig } from "@/lib/config";
 
 // Every money movement is built here, on the server, and simulated before the
 // approve sheet shows (like a Solana Pay transaction request). The browser
@@ -105,41 +108,89 @@ export async function simulateWire(wire: Base64EncodedWireTransaction, opts: Sim
   };
 }
 
+/** Solana's hard limit for one serialized transaction. */
+export const MAX_TX_BYTES = 1232;
+
+/** The transaction doesn't fit in one packet (too many accounts or instructions). */
+export class TxTooLargeError extends Error {
+  constructor(readonly bytes: number) {
+    super(`Transaction is ${bytes} bytes; the limit is ${MAX_TX_BYTES}.`);
+  }
+}
+
+const COMPUTE_BUDGET = "ComputeBudget111111111111111111111111111111";
+const DEFAULT_PRIORITY_MICROLAMPORTS = 20_000n;
+
+/** Decoded size of a base64 wire transaction. */
+export function wireBytes(wire: string): number {
+  const pad = wire.endsWith("==") ? 2 : wire.endsWith("=") ? 1 : 0;
+  return (wire.length * 3) / 4 - pad;
+}
+
+/**
+ * On mainnet, add a compute-unit price so the transaction lands when the
+ * network is busy, unless the instructions already set one (Jupiter or the
+ * Lend API may). Devnet stays as it was.
+ */
+export function withPriorityFee(instructions: Instruction[], cluster = publicConfig.cluster, micro?: bigint): Instruction[] {
+  if (cluster !== "mainnet-beta") return instructions;
+  const hasPrice = instructions.some((ix) => ix.programAddress === COMPUTE_BUDGET && ix.data?.[0] === 3);
+  if (hasPrice) return instructions;
+  const env = serverEnv().PRIORITY_FEE_MICROLAMPORTS;
+  const price = micro ?? (env ? BigInt(env) : DEFAULT_PRIORITY_MICROLAMPORTS);
+  return [getSetComputeUnitPriceInstruction({ microLamports: price }), ...instructions];
+}
+
+/**
+ * The fee payer for the server's test run. With sponsored fees the user may
+ * hold no SOL, so the test run borrows a funded public address as fee payer
+ * (signatures aren't checked in a test run). The transaction the user signs
+ * still names the user; Privy's sponsorship pays its fee.
+ */
+export function simulationFeePayer(user: Address): Address {
+  const sim = serverEnv().SPONSOR_SIM_FEE_PAYER;
+  return publicConfig.feesSponsored && sim ? address(sim) : user;
+}
+
+type BuildInput = { payer: Address; instructions: Instruction[]; lookupTables?: string[] };
+
 /** Compile a v0 transaction for `payer`, compressed with lookup tables (not simulated). */
-async function compile(input: { payer: Address; instructions: Instruction[]; lookupTables?: string[] }) {
+async function compile(input: BuildInput) {
+  const instructions = withPriorityFee(input.instructions);
   const [alts, latest] = await Promise.all([
     loadLookupTables(input.lookupTables ?? []),
     withRpc((rpc) => rpc.getLatestBlockhash({ commitment: "confirmed" }).send()),
   ]);
-  const message = pipe(
-    createTransactionMessage({ version: 0 }),
-    (m) => setTransactionMessageFeePayer(input.payer, m),
-    (m) => setTransactionMessageLifetimeUsingBlockhash(latest.value, m),
-    (m) => appendTransactionMessageInstructions(input.instructions, m),
-  );
-  const compressed = Object.keys(alts).length ? compressTransactionMessageUsingAddressLookupTables(message, alts) : message;
-  return { wire: getBase64EncodedWireTransaction(compileTransaction(compressed)), lastValidBlockHeight: latest.value.lastValidBlockHeight.toString() };
+  const make = (feePayer: Address) => {
+    const message = pipe(
+      createTransactionMessage({ version: 0 }),
+      (m) => setTransactionMessageFeePayer(feePayer, m),
+      (m) => setTransactionMessageLifetimeUsingBlockhash(latest.value, m),
+      (m) => appendTransactionMessageInstructions(instructions, m),
+    );
+    const compressed = Object.keys(alts).length ? compressTransactionMessageUsingAddressLookupTables(message, alts) : message;
+    return getBase64EncodedWireTransaction(compileTransaction(compressed));
+  };
+  const wire = make(input.payer);
+  const bytes = wireBytes(wire);
+  if (bytes > MAX_TX_BYTES) throw new TxTooLargeError(bytes);
+  const simPayer = simulationFeePayer(input.payer);
+  const simWire = simPayer === input.payer ? wire : make(simPayer);
+  return { wire, simWire, lastValidBlockHeight: latest.value.lastValidBlockHeight.toString() };
 }
 
 /** Compile a v0 transaction for `payer`, compress with lookup tables, simulate. */
-export async function buildAndSimulate(input: {
-  payer: Address;
-  instructions: Instruction[];
-  lookupTables?: string[];
-}): Promise<BuiltTransaction> {
-  const { wire, lastValidBlockHeight } = await compile(input);
-  const { accounts: _accounts, ...simulation } = await simulateWire(wire);
+export async function buildAndSimulate(input: BuildInput): Promise<BuiltTransaction> {
+  const { wire, simWire, lastValidBlockHeight } = await compile(input);
+  const { accounts: _accounts, ...simulation } = await simulateWire(simWire);
   void _accounts;
   return { wire, simulation, lastValidBlockHeight };
 }
 
 /** Like buildAndSimulate, and also returns the simulated state of `watch` accounts (for amount checks). */
-export async function buildSimulateWatching(
-  input: { payer: Address; instructions: Instruction[]; lookupTables?: string[] },
-  watch: string[],
-): Promise<{ built: BuiltTransaction; accounts: Array<string | null> }> {
-  const { wire, lastValidBlockHeight } = await compile(input);
-  const { accounts, ...simulation } = await simulateWire(wire, { watch });
+export async function buildSimulateWatching(input: BuildInput, watch: string[]): Promise<{ built: BuiltTransaction; accounts: Array<string | null> }> {
+  const { wire, simWire, lastValidBlockHeight } = await compile(input);
+  const { accounts, ...simulation } = await simulateWire(simWire, { watch });
   return { built: { wire, simulation, lastValidBlockHeight }, accounts };
 }
 

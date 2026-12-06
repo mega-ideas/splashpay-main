@@ -1,5 +1,6 @@
 "use client";
 
+import { networkFeeLabel } from "@/lib/fees";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Export, Microphone, Paperclip, ShieldCheck, ShieldWarning, Sparkle } from "@phosphor-icons/react";
@@ -600,7 +601,7 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
           {[
             ["Paid with", `${formatUnits(BigInt(b.amountBase), b.decimals, 2)} ${b.symbol}`],
             ["To", `@${b.to.handle}`],
-            ["Network fee", "Paid by Splash"],
+            ["Network fee", networkFeeLabel()],
             ["Drafted by", "Zeke · approved by you"],
             ["Time", new Date(paid.at).toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })],
           ].map(([k, v], i) => (
@@ -816,7 +817,7 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
           rows={[
             { label: "To", value: `@${built.to.handle}${built.firstTime ? "" : " · sent before"}` },
             { label: "From", value: `Your wallet · ${formatUnits(BigInt(built.amountBase), built.decimals, 2)} ${built.symbol}` },
-            { label: "Network fee", value: "Paid by Splash" },
+            { label: "Network fee", value: networkFeeLabel() },
             ...(built.createsAccount ? [{ label: "One-time setup", value: `Opens their ${built.symbol} account (~0.002 SOL rent, yours)` }] : []),
           ]}
           details={[

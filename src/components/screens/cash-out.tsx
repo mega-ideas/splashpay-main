@@ -1,5 +1,6 @@
 "use client";
 
+import { networkFeeLabel } from "@/lib/fees";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Bank, CaretRight, ClipboardText, Coins, Money, Plus, ShieldCheck, WarningCircle } from "@phosphor-icons/react";
@@ -513,7 +514,7 @@ export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boole
             { label: "To", value: `My ${EXCHANGES[built.account.exchange].name} ··${built.account.last4}` },
             { label: "Token", value: `${formatUnits(BigInt(built.amountBase), built.decimals, 2)} ${built.symbol}` },
             { label: "Network", value: "Solana" },
-            { label: "Network fee", value: "Paid by Splash" },
+            { label: "Network fee", value: networkFeeLabel() },
             ...(built.account.memo ? [{ label: "Memo", value: built.account.memo }] : []),
             ...(built.createsAccount ? [{ label: "One-time setup", value: "Opens the deposit account (~0.002 SOL rent, yours)" }] : []),
           ]}

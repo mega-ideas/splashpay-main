@@ -11,7 +11,8 @@ import { buildAndSimulate, type BuiltTransaction } from "@/server/tx";
 import { publicConfig } from "@/lib/config";
 import { SPLASH_FEE_BPS, takesOrders, type ShopStatus } from "@/lib/shops";
 import { adminSort, allowedActions, nextStatus, rejectReasonSchema, type AdminAction } from "@/lib/shop-applications";
-import { configPda, shopIdFromSlug, shopPda } from "@/lib/solana/splash-pay";
+import { associatedTokenAddress, configPda, shopIdFromSlug, shopPda } from "@/lib/solana/splash-pay";
+import { settlementToken } from "@/lib/solana/tokens";
 import {
   decodeConfigAccount,
   decodeShopAccount,
@@ -196,12 +197,40 @@ async function readAccounts(addresses: Address[]): Promise<Array<Uint8Array | nu
   return res.value.map((a) => (a ? new Uint8Array(Buffer.from(a.data[0], "base64")) : null));
 }
 
-async function readOnchain(shop: Shop): Promise<{ pid: Address; pda: Address; programAdmin: string | null; onchain: OnchainShop | null }> {
+async function readOnchain(shop: Shop): Promise<{
+  pid: Address;
+  pda: Address;
+  programAdmin: string | null;
+  onchain: OnchainShop | null;
+  /** null when the shop has no valid settlement wallet to check. */
+  settleAccountExists: boolean | null;
+}> {
   const pid = programId();
-  const [cfg, pda] = await Promise.all([configPda(pid), shopPda(pid, shopIdFromSlug(shop.slug))]);
-  const [cfgData, shopData] = await readAccounts([cfg, pda]);
+  const settle = settlementToken(publicConfig.cluster);
+  const hasWallet = ADDRESS_RE.test(shop.walletAddress);
+  const [cfg, pda, ata] = await Promise.all([
+    configPda(pid),
+    shopPda(pid, shopIdFromSlug(shop.slug)),
+    hasWallet ? associatedTokenAddress(address(shop.walletAddress), address(settle.mint), address(settle.tokenProgram)) : null,
+  ]);
+  const [cfgData, shopData, ataData] = await readAccounts(ata ? [cfg, pda, ata] : [cfg, pda]);
   const config = cfgData ? decodeConfigAccount(cfgData) : null;
-  return { pid, pda, programAdmin: config?.admin ?? null, onchain: shopData ? decodeShopAccount(shopData) : null };
+  return {
+    pid,
+    pda,
+    programAdmin: config?.admin ?? null,
+    onchain: shopData ? decodeShopAccount(shopData) : null,
+    settleAccountExists: ata ? Boolean(ataData) : null,
+  };
+}
+
+function readinessWant(shop: Shop, settleAccountExists: boolean | null) {
+  return {
+    settlementWallet: shop.walletAddress,
+    isDemo: shop.isDemo,
+    settleAccountExists: settleAccountExists ?? undefined,
+    settleSymbol: settlementToken(publicConfig.cluster).symbol,
+  };
 }
 
 export async function onchainStatus(id: string, adminWallet: string): Promise<OnchainStatus> {
@@ -220,8 +249,8 @@ export async function onchainStatus(id: string, adminWallet: string): Promise<On
       problems: ["Payments aren't switched on here yet: NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID isn't set."],
     };
   }
-  const { pid, pda, programAdmin, onchain } = await readOnchain(shop);
-  const r = shopReadiness(onchain, { settlementWallet: shop.walletAddress, isDemo: shop.isDemo });
+  const { pid, pda, programAdmin, onchain, settleAccountExists } = await readOnchain(shop);
+  const r = shopReadiness(onchain, readinessWant(shop, settleAccountExists));
   const problems = [...r.problems];
   if (!programAdmin) problems.unshift("The program isn't initialised on this cluster yet (initialize).");
   return {
@@ -335,8 +364,8 @@ export async function act(
   }
   if (action === "golive") {
     if (!ADDRESS_RE.test(shop.walletAddress)) throw new ApiError(409, "This shop has no settlement wallet yet.");
-    const { pda, programAdmin, onchain } = await readOnchain(shop);
-    const r = shopReadiness(onchain, { settlementWallet: shop.walletAddress, isDemo: shop.isDemo });
+    const { pda, programAdmin, onchain, settleAccountExists } = await readOnchain(shop);
+    const r = shopReadiness(onchain, readinessWant(shop, settleAccountExists));
     if (!programAdmin) throw new ApiError(409, "The program isn't initialised on this cluster yet.");
     if (!r.ready) throw new ApiError(409, r.problems.join(" "));
     set.onchainShop = pda;

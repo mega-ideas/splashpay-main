@@ -120,10 +120,15 @@ export function formatMytDateTime(iso: string): string {
 export function shopListingCheck(
   onchain: { settlementWallet: string; status: "live" | "suspended" } | null,
   wallet: string,
+  /** Does the shop wallet's token account for the settle token exist? undefined = not checked. */
+  settleAccountExists?: boolean,
 ): { ok: boolean; detail: string } {
   if (!onchain) return { ok: false, detail: "This shop isn't on the Splash Menus listing yet" };
   if (onchain.settlementWallet !== wallet) return { ok: false, detail: "Shop wallet doesn't match its Splash Menus listing" };
   if (onchain.status !== "live") return { ok: false, detail: "This shop is paused on Splash Menus" };
+  // The pay instruction sends to the shop's own token account and never
+  // creates it (so the customer never pays the shop's rent).
+  if (settleAccountExists === false) return { ok: false, detail: "This shop's wallet can't receive payments yet" };
   return { ok: true, detail: "Shop wallet matches Splash Menus listing" };
 }
 

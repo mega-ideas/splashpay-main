@@ -315,6 +315,9 @@ export function TakingsScreen({
                   Move USDC to Earn
                 </PillLink>
               ) : null}
+              {walletUsdc > 0n ? null : (
+                <p className="mt-3 text-[13px]">Your takings are in MYRC. Earn takes USDC, so there&apos;s nothing to move yet.</p>
+              )}
               <p className="mt-2 text-[12px] text-sub">
                 {walletUsdc > 0n ? `${formatUnits(walletUsdc, usdc?.decimals ?? 6, 2)} USDC in the shop wallet · ` : ""}
                 Interest-based, not Shariah · withdraw any time

@@ -125,7 +125,7 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
         transaction: wire,
         wallet,
         chain: privyChain,
-        options: { sponsor: opts?.sponsor ?? true },
+        options: { sponsor: opts?.sponsor ?? publicConfig.feesSponsored },
       });
       return getBase58Decoder().decode(signature);
     },

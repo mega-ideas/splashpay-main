@@ -74,17 +74,7 @@ Every ringgit figure in the app comes from CoinGecko. All calls are made server-
 
 ## Going to mainnet
 
-Set these on the server (Vercel project settings, never in git):
-
-1. `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta` and `NEXT_PUBLIC_JUDGE_MODE=false`.
-2. `HELIUS_RPC_URL` and `FALLBACK_RPC_URL` (mainnet), plus `HELIUS_WEBHOOK_SECRET`.
-3. `DATABASE_URL` (Neon or Supabase), then run `pnpm db:migrate` once.
-4. `NEXT_PUBLIC_PRIVY_APP_ID` and `PRIVY_APP_SECRET`. In the Privy dashboard: switch the app to production, add the live domains (and `admin.splashz.xyz`) as allowed origins, and use your own Google OAuth credentials. Turn Apple on only after adding your own Apple credentials.
-5. `COINGECKO_API_KEY` and `JUPITER_API_KEY`.
-6. The program: deploy `programs/splash-pay` with the upgrade authority's own key, run `initialize` with the intent signer's public key and the fee account, then allowlist USDC and MYRC with `register_mint` (both need the freeze-authority acknowledgement). Then set `NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID` and `SPLASH_INTENT_SIGNER_SECRET`.
-7. Admins: `ADMIN_WALLETS` (public addresses) and `ADMIN_HOST=admin.splashz.xyz`, with that domain added to the Vercel project.
-8. Shops: a shop's on-chain id is its slug as UTF-8, zero-padded to 32 bytes. Register each approved shop (`register_shop`, then `open_ledger_page` for page 0) with that id, then press **Go live** in the admin area.
-9. Run the RM5 smoke test on every P0 flow and record the result above.
+Follow [docs/MAINNET_RUNBOOK.md](docs/MAINNET_RUNBOOK.md): server env, Privy fee sponsorship, the database, the on-chain setup (`pnpm mainnet:setup` prints unsigned transactions; the repo never reads a keypair) and the RM5 smoke test for every P0 flow.
 
 ## Carried over, not counted
 

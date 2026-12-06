@@ -1,5 +1,6 @@
 "use client";
 
+import { networkFeeLabel } from "@/lib/fees";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowDown, ArrowUp, Plant, Sparkle } from "@phosphor-icons/react";
@@ -276,7 +277,7 @@ export function EarnActions({
           rows={[
             { label: built.kind === "deposit" ? "From" : "To", value: "Your Splash wallet" },
             { label: "Vault", value: "Jupiter Lend USDC" },
-            { label: "Network fee", value: "Paid by Splash" },
+            { label: "Network fee", value: networkFeeLabel() },
           ]}
           details={[
             { label: "Amount (base units)", value: built.amountBase },

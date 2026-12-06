@@ -1,4 +1,6 @@
 import { rawRpc } from "@/server/solana";
+import { handle } from "@/server/http";
+import { clientKey, rateLimit } from "@/server/rate-limit";
 
 // The browser's RPC. Keeps the Helius key on the server and only forwards the
 // methods the app needs; everything else is refused.
@@ -24,6 +26,14 @@ const ALLOWED = new Set([
 const MAX_BODY = 64 * 1024;
 
 export async function POST(req: Request) {
+  // Browsers only: another site's page can't use our Helius quota.
+  const origin = req.headers.get("origin");
+  if (origin && origin !== new URL(req.url).origin) return Response.json({ error: "Cross-site requests aren't allowed" }, { status: 403 });
+  try {
+    rateLimit("rpc", clientKey(req));
+  } catch (e) {
+    return handle(e);
+  }
   const text = await req.text();
   if (text.length > MAX_BODY) return Response.json({ error: "Request too large" }, { status: 413 });
   let parsed: unknown;
@@ -33,7 +43,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "Bad JSON" }, { status: 400 });
   }
   const calls = Array.isArray(parsed) ? parsed : [parsed];
-  if (calls.length > 10) return Response.json({ error: "Batch too large" }, { status: 413 });
+  if (calls.length > 5) return Response.json({ error: "Batch too large" }, { status: 413 });
   for (const c of calls) {
     const method = (c as { method?: unknown })?.method;
     if (typeof method !== "string" || !ALLOWED.has(method)) {

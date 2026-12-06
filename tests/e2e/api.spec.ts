@@ -1,13 +1,29 @@
 import { test, expect } from "@playwright/test";
 import { E2E_WALLET } from "./fixtures/addresses";
+import { throwawayWallet, walletProof } from "./fixtures/keys";
 
 // The real server, no fakes: the guards that don't need the network.
 // Runs once (the light project); the theme doesn't matter here.
 test.beforeEach(({}, info) => test.skip(info.project.name !== "light", "API checks run once"));
 
-test("without the program id, checkout refuses honestly", async ({ request }) => {
+test("creating an order needs the paying wallet's signature", async ({ request }) => {
   const r = await request.post("/api/orders", {
     data: { shop: "kopi-corner", table: "7", payer: E2E_WALLET, items: [{ id: "shop_demo_kopi_corner_item_1", qty: 1 }] },
+  });
+  expect(r.status()).toBe(401);
+  const other = throwawayWallet();
+  const r2 = await request.post("/api/orders", {
+    data: { shop: "kopi-corner", table: "7", payer: E2E_WALLET, items: [{ id: "shop_demo_kopi_corner_item_1", qty: 1 }] },
+    headers: { "x-wallet-proof": walletProof(other) },
+  });
+  expect(r2.status()).toBe(403);
+});
+
+test("without the program id, checkout refuses honestly", async ({ request }) => {
+  const w = throwawayWallet();
+  const r = await request.post("/api/orders", {
+    data: { shop: "kopi-corner", table: "7", payer: w.address, items: [{ id: "shop_demo_kopi_corner_item_1", qty: 1 }] },
+    headers: { "x-wallet-proof": walletProof(w) },
   });
   expect(r.status()).toBe(503);
   expect((await r.json()).error).toContain("NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID");

@@ -1,6 +1,20 @@
 import { test, expect, signIn, fakeApi, json, MYR_PER_USDC, NOW } from "./fixtures/api";
 import { DEVNET_USDC, E2E_SHOP_WALLET, E2E_WALLET } from "./fixtures/addresses";
 import { amount, sheet } from "./fixtures/ui";
+import type { Page } from "@playwright/test";
+
+/**
+ * Sign in as the watch-only wallet with a wallet proof already cached for the
+ * session, as after a real first signature. The order routes are faked here,
+ * so the proof's signature is never checked.
+ */
+async function signInForCheckout(page: Page) {
+  await signIn(page);
+  await page.addInitScript((wallet) => {
+    const value = btoa(JSON.stringify({ wallet, issuedAt: new Date().toISOString(), signature: btoa("e2e") }));
+    sessionStorage.setItem(`splash-proof:${wallet}`, value);
+  }, E2E_WALLET);
+}
 
 // The hero flow on devnet: the demo shop's menu, a cart, the "Pay the café"
 // review, then the approve sheet. The server's quotes need CoinGecko and a
@@ -100,7 +114,7 @@ test("signed out, Pay says sign-in isn't set up instead of pretending", async ({
 });
 
 test("review step, then the approve sheet with the bill, the checks and a passed test run; the test wallet can't sign", async ({ page }) => {
-  await signIn(page);
+  await signInForCheckout(page);
   let quoted: Record<string, unknown> | null = null;
   let sent: Record<string, unknown> | null = null;
   await fakeApi(page, {
@@ -180,7 +194,7 @@ test("review step, then the approve sheet with the bill, the checks and a passed
 });
 
 test("not enough money: the token is disabled and Add money shows", async ({ page }) => {
-  await signIn(page);
+  await signInForCheckout(page);
   await fakeApi(page, {
     "/api/orders/quote": (route) => json(route, review(15000)),
     "/api/balances": {
@@ -203,7 +217,7 @@ test("not enough money: the token is disabled and Add money shows", async ({ pag
 });
 
 test("a failed test run blocks paying and says no money moved", async ({ page }) => {
-  await signIn(page);
+  await signInForCheckout(page);
   await fakeApi(page, {
     "/api/orders/quote": (route) => json(route, review(400)),
     "/api/orders": (route) => json(route, checkout(400, { ok: false, error: "Not enough money in your wallet" }), 201),
@@ -221,7 +235,7 @@ test("a failed test run blocks paying and says no money moved", async ({ page })
 });
 
 test("a server refusal shows its reason on the menu", async ({ page }) => {
-  await signIn(page);
+  await signInForCheckout(page);
   await fakeApi(page, { "/api/orders/quote": (route) => json(route, { error: "Orders are capped at RM 200 for now." }, 400) });
   await page.goto(MENU);
   await page.getByRole("button", { name: "Add Nasi lemak ayam" }).click();
@@ -279,6 +293,7 @@ test("café owner view: no USDC in the shop wallet, no Move button", async ({ pa
   await page.goto("/shop/kopi-corner");
   await expect(page.getByText("At closing: move USDC to Earn")).toBeVisible();
   await expect(page.getByRole("link", { name: "Move USDC to Earn" })).toHaveCount(0);
+  await expect(page.getByText("Your takings are in MYRC. Earn takes USDC, so there's nothing to move yet.")).toBeVisible();
 });
 
 test("café owner view: order rows show the pay token and time, and Mark served works", async ({ page }) => {

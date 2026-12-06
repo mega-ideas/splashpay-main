@@ -8,6 +8,7 @@ import { menuItems, orders, shops, type Order, type Shop } from "@/server/db/sch
 import { checkoutQuote, routeAgrees, PayTokenUnavailableError, type CheckoutQuote } from "@/server/quote";
 import { quoteExactOut, swapInstructions } from "@/server/jupiter";
 import { buildCheckoutTransaction, type BuiltTransaction } from "@/server/checkout-tx";
+import { TxTooLargeError } from "@/server/tx";
 import { signIntent } from "@/server/intent-signer";
 import { withRpc } from "@/server/solana";
 import { publicConfig } from "@/lib/config";
@@ -15,6 +16,7 @@ import { priceCart, transition, effectiveStatus, CartError, type CartLine, type 
 import { verifyPayment, VERIFY_MESSAGES, type ObservedTransaction } from "@/lib/orders/verify";
 import { PAY_SYMBOLS, payerSpent, shopListingCheck, type PaySymbol } from "@/lib/orders/pay";
 import { decodeShopAccount } from "@/lib/solana/shop-admin";
+import { settlementToken } from "@/lib/solana/tokens";
 import { PriceUnavailableError } from "@/server/coingecko";
 import {
   associatedTokenAddress,
@@ -30,6 +32,7 @@ import {
 } from "@/lib/solana/splash-pay";
 import { emitOrderEvent } from "@/server/feed";
 import { assertSpendable } from "@/server/deposits";
+import { enforceDailyCap } from "@/server/spend";
 
 export class CheckoutError extends Error {
   constructor(
@@ -42,6 +45,8 @@ export class CheckoutError extends Error {
 
 const INTENT_TTL_SECS = 600;
 const SWAP_SLIPPAGE_BPS = 100;
+/** Jupiter route widths to try, widest first, until the payment fits in one transaction. */
+const SWAP_MAX_ACCOUNTS = [40, 30, 22] as const;
 /** Per-order ceiling during judging (spec 7: mainnet spending cap). */
 export const MAX_ORDER_SEN = 20_000;
 
@@ -70,10 +75,15 @@ export async function checkShopWallet(shop: Shop): Promise<ShopWalletCheck> {
   const wallet = shop.walletAddress;
   if (!publicConfig.programId) return { ok: false, wallet, detail: "Payments aren't switched on here yet" };
   try {
-    const pda = await shopPda(address(publicConfig.programId), shopIdFromSlug(shop.slug));
-    const info = await withRpc((rpc) => rpc.getAccountInfo(pda, { encoding: "base64", commitment: "confirmed" }).send());
-    const onchain = info.value ? decodeShopAccount(Uint8Array.from(Buffer.from(info.value.data[0], "base64"))) : null;
-    return { wallet, ...shopListingCheck(onchain, wallet) };
+    const settle = settlementToken(publicConfig.cluster);
+    const [pda, ata] = await Promise.all([
+      shopPda(address(publicConfig.programId), shopIdFromSlug(shop.slug)),
+      associatedTokenAddress(address(wallet), address(settle.mint), address(settle.tokenProgram)),
+    ]);
+    const res = await withRpc((rpc) => rpc.getMultipleAccounts([pda, ata], { encoding: "base64", commitment: "confirmed" }).send());
+    const [shopAcct, ataAcct] = res.value;
+    const onchain = shopAcct ? decodeShopAccount(Uint8Array.from(Buffer.from(shopAcct.data[0], "base64"))) : null;
+    return { wallet, ...shopListingCheck(onchain, wallet, Boolean(ataAcct)) };
   } catch {
     return { ok: false, wallet, detail: "Couldn't check the shop's wallet on Solana. Try again in a minute." };
   }
@@ -181,6 +191,8 @@ export async function createCheckout(input: {
   const pid = programId();
   const payer = address(input.payer);
   const { shop, priced } = await loadCart(input.shopSlug, input.items, input.payer);
+  // The per-wallet daily limit (RM 200 a day on mainnet during judging).
+  await enforceDailyCap(input.payer, BigInt(priced.totalSen));
 
   let quote = await quoteFor(priced.totalSen, input.payWith ?? "USDC");
   // Money from a deposit that's still being checked isn't used to pay (D19).
@@ -260,14 +272,6 @@ export async function createCheckout(input: {
   };
   if (!quote.ok) return base;
 
-  // MYRC direct (and devnet USDC) has no swap: the same `pay` instruction
-  // moves the settle token from the customer's account to the shop's.
-  let swapIxs: Awaited<ReturnType<typeof swapInstructions>> | null = null;
-  if (jq) {
-    swapIxs = await swapInstructions(jq, input.payer);
-    base.route = { label: swapIxs.routeLabel, payInBase: jq.inAmount, maxPayInBase: jq.otherAmountThreshold };
-  }
-
   const pay = await payInstruction({
     programId: pid,
     payer,
@@ -277,15 +281,49 @@ export async function createCheckout(input: {
     tokenProgram,
     orderSeq,
   });
+  const ed25519 = ed25519Instruction(publicKey, signature, intent);
 
-  base.transaction = await buildCheckoutTransaction({
-    payer,
-    swapInstructions: swapIxs?.instructions ?? [],
-    lookupTables: swapIxs?.lookupTables ?? [],
-    ed25519: ed25519Instruction(publicKey, signature, intent),
-    pay,
-    memo,
-  });
+  // MYRC direct (and devnet USDC) has no swap: the same `pay` instruction
+  // moves the settle token from the customer's account to the shop's.
+  if (!jq) {
+    base.transaction = await buildCheckoutTransaction({ payer, swapInstructions: [], lookupTables: [], ed25519, pay, memo });
+    return base;
+  }
+
+  // The swap plus ed25519, pay and memo must fit in one 1,232-byte
+  // transaction. If Jupiter's route is too wide, ask for a narrower one.
+  for (let i = 0; i < SWAP_MAX_ACCOUNTS.length; i++) {
+    if (i > 0) {
+      const narrower = await quoteExactOut({
+        inputMint: quote.pay.token.mint,
+        outputMint: quote.settle.token.mint,
+        outAmount: settleAmount,
+        slippageBps: SWAP_SLIPPAGE_BPS,
+        maxAccounts: SWAP_MAX_ACCOUNTS[i],
+      }).catch(() => null);
+      if (!narrower || !routeAgrees(BigInt(narrower.inAmount), BigInt(quote.pay.estimateBase))) continue;
+      jq = narrower;
+      await db.update(orders).set({ payAmountBase: BigInt(jq.inAmount) }).where(eq(orders.id, orderId));
+      base.payAmountBase = jq.inAmount;
+    }
+    const swapIxs = await swapInstructions(jq, input.payer);
+    base.route = { label: swapIxs.routeLabel, payInBase: jq.inAmount, maxPayInBase: jq.otherAmountThreshold };
+    try {
+      base.transaction = await buildCheckoutTransaction({
+        payer,
+        swapInstructions: swapIxs.instructions,
+        lookupTables: swapIxs.lookupTables,
+        ed25519,
+        pay,
+        memo,
+      });
+      return base;
+    } catch (e) {
+      if (!(e instanceof TxTooLargeError)) throw e;
+    }
+  }
+  base.route = null;
+  base.quote = { ...quote, ok: false, reason: "This swap route is too big for one payment right now. Try again in a minute, or pay in MYRC." };
   return base;
 }
 

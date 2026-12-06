@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { reviewCheckout } from "@/server/orders";
 import { handle, json } from "@/server/http";
+import { clientKey, rateLimit } from "@/server/rate-limit";
 
 // The "Pay the café" review: the bill in each pay token and the checks.
 // Creates no order; POST /api/orders does that once the customer picks.
@@ -15,6 +16,7 @@ const Body = z.object({
 export async function POST(req: Request) {
   try {
     const body = Body.parse(await req.json());
+    rateLimit("quote", clientKey(req));
     return json(
       await reviewCheckout({
         shopSlug: body.shop,

@@ -99,6 +99,18 @@ function toInstruction(ix: RawIx): Instruction {
   };
 }
 
+const TOKEN_PROGRAMS = new Set(["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"]);
+
+/**
+ * Remove token CloseAccount instructions (discriminator 9). Closing a token
+ * account refunds its rent to the owner, so with sponsored fees a user could
+ * open and close accounts on our sponsorship (Privy's Solana rent-refund
+ * warning). Keeping the account open also saves the rent next time.
+ */
+export function dropCloseAccount(instructions: Instruction[]): Instruction[] {
+  return instructions.filter((ix) => !(TOKEN_PROGRAMS.has(ix.programAddress) && ix.data?.[0] === 9));
+}
+
 export async function swapInstructions(quote: JupiterQuote, userPublicKey: string) {
   const res = await fetch(`${BASE}/swap-instructions`, {
     method: "POST",
@@ -110,11 +122,11 @@ export async function swapInstructions(quote: JupiterQuote, userPublicKey: strin
   if (!res.ok) throw new SwapUnavailableError(`Jupiter swap build failed (${res.status})`);
   const body = (await res.json()) as SwapInstructions;
   return {
-    instructions: [
+    instructions: dropCloseAccount([
       ...(body.setupInstructions ?? []).map(toInstruction),
       toInstruction(body.swapInstruction),
       ...(body.cleanupInstruction ? [toInstruction(body.cleanupInstruction)] : []),
-    ],
+    ]),
     lookupTables: body.addressLookupTableAddresses ?? [],
     routeLabel: quote.routePlan.map((r) => r.swapInfo.label).filter(Boolean).join(" → ") || "Jupiter",
   };

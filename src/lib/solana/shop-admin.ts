@@ -144,7 +144,10 @@ export interface ShopReadiness {
  * Is the on-chain shop set up so customers can pay it? The settlement wallet
  * must be the one Splash has on file, the shop live, and ledger page 0 open.
  */
-export function shopReadiness(onchain: OnchainShop | null, want: { settlementWallet: string; isDemo: boolean }): ShopReadiness {
+export function shopReadiness(
+  onchain: OnchainShop | null,
+  want: { settlementWallet: string; isDemo: boolean; settleAccountExists?: boolean; settleSymbol?: string },
+): ShopReadiness {
   if (!onchain) return { ready: false, problems: ["Not registered on-chain yet (register_shop)."] };
   const problems: string[] = [];
   if (onchain.settlementWallet !== want.settlementWallet) {
@@ -153,5 +156,8 @@ export function shopReadiness(onchain: OnchainShop | null, want: { settlementWal
   if (onchain.status !== "live") problems.push("The shop is suspended on-chain.");
   if (onchain.ledgerPages < 1) problems.push("No order ledger page yet (open_ledger_page).");
   if (onchain.isDemo !== want.isDemo) problems.push(want.isDemo ? "On-chain it isn't marked as a demo shop." : "On-chain it's marked as a demo shop.");
+  if (want.settleAccountExists === false) {
+    problems.push(`The settlement wallet has no ${want.settleSymbol ?? "settlement"} token account yet. Create it (about 0.002 SOL rent, paid by the shop or Move Labs) before going live.`);
+  }
   return { ready: problems.length === 0, problems };
 }

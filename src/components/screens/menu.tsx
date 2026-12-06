@@ -1,5 +1,6 @@
 "use client";
 
+import { networkFeeLabel } from "@/lib/fees";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ import { MenuIcon } from "@/components/shop/menu-icon";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { PayReviewScreen, defaultPick, optionStates } from "@/components/pay/pay-review";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
+import { proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { postJson, useBalances } from "@/lib/client/hooks";
 import { base64ToBytes, waitForPaid } from "@/lib/client/pay";
 import { formatRinggit, formatUnits } from "@/lib/money";
@@ -57,6 +59,7 @@ export function MenuScreen({
 }) {
   const router = useRouter();
   const wallet = useSplashWallet();
+  const getProof = useWalletProof();
   const [cart, setCart] = useState<Record<string, number>>({});
   const [tab, setTab] = useState<string>("All");
   const [review, setReview] = useState<PayReview | null>(null);
@@ -120,7 +123,10 @@ export function MenuScreen({
     setError(null);
     setPreparing(true);
     try {
-      const c = await postJson<CreatedCheckout>("/api/orders", {
+      // Creating the order proves it's this wallet paying (one signature,
+      // cached for the session); the server checks it before reserving.
+      const proof = await getProof();
+      const c = await proofJson<CreatedCheckout>("/api/orders", proof, {
         shop: shop.slug,
         table,
         payer: wallet.address,
@@ -399,7 +405,7 @@ export function MenuScreen({
                 ]
               : []),
             { label: "Rate", value: `${rateLine(paySym, BigInt(q.payRateMicro))} · CoinGecko${q.stale ? " (last good)" : ""}` },
-            { label: "Network fee", value: "Paid by Splash" },
+            { label: "Network fee", value: networkFeeLabel() },
             { label: "Splash fee", value: "RM 0.00" },
             { label: "Order", value: `#${String(checkout.orderSeq).padStart(4, "0")} · ${where}` },
             { label: "Payment ID", value: checkout.memo },

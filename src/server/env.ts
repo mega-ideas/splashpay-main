@@ -33,6 +33,12 @@ const schema = z.object({
   // out of git. ADMIN_HOST serves /admin (default admin.splashz.xyz).
   ADMIN_WALLETS: z.string().optional(),
   ADMIN_HOST: z.string().optional(),
+  // Fee sponsorship (NEXT_PUBLIC_FEES_SPONSORED=true). A public address you
+  // own holding a little SOL: the server's test run uses it as the fee payer,
+  // so a user with no SOL still gets an honest test run. No key, never signs.
+  SPONSOR_SIM_FEE_PAYER: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).optional().or(z.literal("")),
+  // Priority fee in micro-lamports per compute unit, mainnet only (default 20000).
+  PRIORITY_FEE_MICROLAMPORTS: z.string().regex(/^\d{1,7}$/).optional().or(z.literal("")),
 });
 
 let cached: z.infer<typeof schema> | null = null;

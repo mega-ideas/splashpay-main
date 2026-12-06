@@ -1,5 +1,6 @@
 "use client";
 
+import { networkFeeLabel } from "@/lib/fees";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -429,7 +430,7 @@ function Convert({ address }: { address: string }) {
             { label: "You get at least", value: `${usdc(built.minOutBase)} USDC` },
             { label: "To", value: "Your own USDC account" },
             { label: "Route", value: built.route },
-            { label: "Network fee", value: "Paid by Splash" },
+            { label: "Network fee", value: networkFeeLabel() },
           ]}
           details={[
             { label: "Token", value: built.mint },
