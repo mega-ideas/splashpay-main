@@ -1,4 +1,4 @@
-import { test, expect, signIn, fakeApi, json, NOW } from "./fixtures/api";
+import { test, expect, signIn, signInWithCachedProof, fakeApi, json, NOW } from "./fixtures/api";
 import { AISYAH_WALLET, E2E_WALLET } from "./fixtures/addresses";
 import { amount, sheet } from "./fixtures/ui";
 
@@ -32,7 +32,7 @@ test("signed out: asks to sign in, says it isn't set up here", async ({ page }) 
 });
 
 test("send to @handle: lookup, keypad, first-time check, and the test wallet can't sign", async ({ page }) => {
-  await signIn(page);
+  await signInWithCachedProof(page);
   let body: Record<string, unknown> | null = null;
   await fakeApi(page, {
     "/api/handles/*": (route) =>
@@ -68,9 +68,10 @@ test("send to @handle: lookup, keypad, first-time check, and the test wallet can
   await expect(review).toBeEnabled();
   await review.click();
 
-  expect(body).toEqual({ from: E2E_WALLET, to: "aisyah", symbol: "USDC", amountSen: "1000" });
+  // The sheet opens once the build has answered, so the request has been sent by then.
   const s = sheet(page, "Send");
   await expect(amount(s, "RM 10.00")).toBeVisible();
+  expect(body).toEqual({ from: E2E_WALLET, to: "aisyah", symbol: "USDC", amountSen: "1000" });
   await expect(s.getByText("First time sending to @aisyah")).toBeVisible();
   await expect(s.getByText(AISYAH_WALLET.slice(-6), { exact: true })).toBeVisible();
   await expect(s.getByText(/Opens their USDC account/)).toBeVisible();
@@ -85,7 +86,7 @@ test("send to @handle: lookup, keypad, first-time check, and the test wallet can
 });
 
 test("a repeat recipient needs no tick", async ({ page }) => {
-  await signIn(page);
+  await signInWithCachedProof(page);
   await fakeApi(page, {
     "/api/handles/*": (route) => json(route, found("aisyah", AISYAH_WALLET)),
     "/api/send/build": (route) => json(route, built(false)),

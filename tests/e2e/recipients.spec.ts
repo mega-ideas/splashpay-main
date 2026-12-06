@@ -11,7 +11,7 @@ const RAVI_WALLET = "GJfHjE4qit2XcXzza8AUsmPS6n7bhW6H2MSsBW8T2cEj";
  */
 async function cachedProof(page: Page, wallet = E2E_WALLET) {
   await page.addInitScript((w) => {
-    sessionStorage.setItem(`splash-proof:${w}`, btoa(JSON.stringify({ wallet: w, issuedAt: new Date().toISOString(), signature: "AA==" })));
+    sessionStorage.setItem(`splashz-proof:v2:${w}`, btoa(JSON.stringify({ wallet: w, issuedAt: new Date().toISOString(), signature: "AA==" })));
   }, wallet);
 }
 

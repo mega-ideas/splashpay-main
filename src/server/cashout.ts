@@ -7,7 +7,7 @@ import { exchangeAccts, transfers } from "@/server/db/schema";
 import { ApiError } from "@/server/errors";
 import { ensureUser } from "@/server/wallet-auth";
 import { getFx } from "@/server/coingecko";
-import { enforceDailyCap, senToTokenBase } from "@/server/spend";
+import { releaseHold, releaseOldestHold, reserveDailyCap, SEND_HOLD_MS, senToTokenBase } from "@/server/spend";
 import { buildTokenTransfer, observeTransfer, resolveDestination } from "@/server/transfer";
 import { EXCHANGES, checkCashOut, cleanMemo, last4, type ExchangeId } from "@/lib/cashout";
 import { publicConfig } from "@/lib/config";
@@ -99,14 +99,22 @@ export async function saveAccount(wallet: string, input: { exchange: ExchangeId;
       .set({ address: input.address, memo, acceptedMints: accepted, firstSendDone: changed ? false : row.firstSendDone })
       .where(eq(exchangeAccts.id, row.id));
   } else {
-    await db.insert(exchangeAccts).values({
-      id: `exa_${randomUUID().replace(/-/g, "").slice(0, 20)}`,
-      userId: user.id,
-      exchange: input.exchange,
-      address: input.address,
-      memo,
-      acceptedMints: accepted,
-    });
+    // Two saves at once: the second becomes an update, and a new address
+    // starts the small-first-send rule again.
+    await db
+      .insert(exchangeAccts)
+      .values({
+        id: `exa_${randomUUID().replace(/-/g, "").slice(0, 20)}`,
+        userId: user.id,
+        exchange: input.exchange,
+        address: input.address,
+        memo,
+        acceptedMints: accepted,
+      })
+      .onConflictDoUpdate({
+        target: [exchangeAccts.userId, exchangeAccts.exchange],
+        set: { address: input.address, memo, acceptedMints: accepted, firstSendDone: false },
+      });
   }
   const saved = await accountFor(wallet, input.exchange);
   return view(saved.row!);
@@ -136,11 +144,15 @@ export async function buildCashOut(wallet: string, input: { exchange: ExchangeId
   if (!row.acceptedMints.includes(token.mint)) throw new ApiError(400, `That ${ex.name} address takes a different token. Save the ${token.symbol} deposit address.`);
 
   const fx = await getFx();
-  await enforceDailyCap(wallet, input.amountSen, fx);
   const amountBase = senToTokenBase(token, input.amountSen, fx);
   await assertSpendable(wallet, token, amountBase);
   const dest = await resolveDestination(row.address, token);
-  const built = await buildTokenTransfer({ from: wallet, to: dest, token, amountBase, memo: row.memo });
+  // Held against today's limit until it's recorded (or the hold runs out).
+  const hold = await reserveDailyCap({ wallet, amountSen: input.amountSen, kind: "cashout", expiresAt: new Date(Date.now() + SEND_HOLD_MS), fx });
+  const built = await buildTokenTransfer({ from: wallet, to: dest, token, amountBase, memo: row.memo }).catch(async (e: unknown) => {
+    await releaseHold(hold).catch(() => undefined);
+    throw e;
+  });
   return {
     ...built,
     account: view(row),
@@ -163,10 +175,13 @@ export async function recordCashOut(wallet: string, input: { exchange: ExchangeI
   if (seen.status === "pending") return { status: "pending" as const };
   if (!seen.check.ok) return { status: "rejected" as const, reason: seen.check.reason };
   const db = await getDb();
-  await db
+  const inserted = await db
     .insert(transfers)
     .values({ id: `tx_${input.signature}`, fromUser: wallet, toUser: row.address, mint: token.mint, amountBase: input.amountBase, txSig: input.signature, via: "cashout" })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ id: transfers.id });
   if (!row.firstSendDone) await db.update(exchangeAccts).set({ firstSendDone: true }).where(eq(exchangeAccts.id, row.id));
+  // It counts as a transfer now (only the first time: recording is repeated while polling).
+  if (inserted.length > 0) await releaseOldestHold(wallet, "cashout");
   return { status: "sent" as const, signature: input.signature, exchange: input.exchange, next: EXCHANGES[input.exchange].next };
 }

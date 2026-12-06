@@ -11,9 +11,9 @@ import { PillButton } from "@/components/glass/pill-button";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { SuccessTick } from "@/components/pay/success-tick";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
-import { postJson, useBalances, useJson } from "@/lib/client/hooks";
+import { useBalances, useJson } from "@/lib/client/hooks";
 import { base64ToBytes } from "@/lib/client/pay";
-import { cachedWalletProof, pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
+import { cachedProofHeaders, cachedWalletProof, pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { formatRinggit, formatUnits } from "@/lib/money";
 import { publicConfig, solscanTx } from "@/lib/config";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
@@ -287,6 +287,7 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
     signature: d.txSig,
     from: address,
     to: d.to.handle,
+    toAddress: d.to.address,
     symbol: d.sending!.symbol,
     amountBase: d.sending!.amountBase,
     draftId: d.id,
@@ -311,7 +312,10 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
         try {
           while (alive.current && Date.now() < until) {
             try {
-              const r = await postJson<RecordReply>("/api/send/record", recordBody(d));
+              // Only with a proof already in hand: never ask for a signature from a background check.
+              const proof = cachedWalletProof(address);
+              if (!proof) throw new Error("no proof yet");
+              const r = await proofJson<RecordReply>("/api/send/record", proof, recordBody(d));
               if (r.status === "sent") return settleSent(d, r.transferId);
               if (r.status === "rejected") return settleFailed(d);
             } catch {
@@ -388,7 +392,7 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
     push({ id: uid(), kind: "me", text: zekeText(l).spendingChip, via: "typed" });
     setThinking(true);
     try {
-      const r = await fetch(`/api/activity?owner=${address}`, { cache: "no-store" });
+      const r = await fetch(`/api/activity?owner=${address}`, { cache: "no-store", headers: cachedProofHeaders(address) });
       if (!r.ok) throw new Error("activity");
       const data = (await r.json()) as { items?: ActivityItem[] };
       push({ id: uid(), kind: "spending", data: spendingThisWeek(data.items ?? []), lang: l });
@@ -546,7 +550,8 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
     setStatus("Checking on Solana…");
     try {
       await markSending(d, signature, sending);
-      const r = await pollRecord(() => postJson<RecordReply>("/api/send/record", recordBody(signed)));
+      const proof = await getProof();
+      const r = await pollRecord(() => proofJson<RecordReply>("/api/send/record", proof, recordBody(signed)));
       if (r.status === "sent") {
         settleSent(signed, "transferId" in r ? r.transferId : undefined);
         setApproveOpen(false);

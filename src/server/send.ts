@@ -6,11 +6,12 @@ import { settleDraftBySignature } from "@/server/zeke/drafts";
 import { ApiError } from "@/server/errors";
 import { ensureUser } from "@/server/wallet-auth";
 import { getFx } from "@/server/coingecko";
-import { enforceDailyCap, senToTokenBase, valueSen } from "@/server/spend";
+import { releaseHold, releaseOldestHold, reserveDailyCap, SEND_HOLD_MS, senToTokenBase, valueSen } from "@/server/spend";
 import { assertSpendable } from "@/server/deposits";
 import { buildTokenTransfer, observeTransfer, resolveDestination } from "@/server/transfer";
 import { checkHandle, normalizeHandle } from "@/lib/handles";
 import { publicConfig } from "@/lib/config";
+import { dailyCapSen } from "@/lib/limits";
 import { tokenBySymbol, type TokenSymbol } from "@/lib/solana/tokens";
 
 // Send to a Splash user by @handle (spec 5.4). The recipient is resolved on
@@ -20,6 +21,12 @@ import { tokenBySymbol, type TokenSymbol } from "@/lib/solana/tokens";
 export const SEND_MEMO = "Splash send";
 /** One send can't exceed this, on top of the daily cap. */
 export const MAX_SEND_SEN = 100_000n;
+
+/** The most one send can be here: never more than today's whole limit. */
+export function maxSendSen(): bigint {
+  const cap = dailyCapSen(publicConfig.cluster);
+  return cap < MAX_SEND_SEN ? cap : MAX_SEND_SEN;
+}
 
 export async function lookupHandle(input: string): Promise<{ handle: string; address: string } | null> {
   const h = normalizeHandle(input);
@@ -91,19 +98,32 @@ function token(symbol: TokenSymbol) {
   return t;
 }
 
-export async function buildSend(input: { from: string; toHandle: string; symbol: TokenSymbol; amountSen: bigint }) {
+export async function buildSend(input: {
+  from: string;
+  toHandle: string;
+  symbol: TokenSymbol;
+  amountSen: bigint;
+  /** The wallet the handle must still belong to (a Zeke draft), and what to say if it moved. */
+  expect?: { address: string; moved: string };
+}) {
   if (input.amountSen <= 0n) throw new ApiError(400, "Enter an amount.");
-  if (input.amountSen > MAX_SEND_SEN) throw new ApiError(400, "One send can be up to RM 1,000.");
+  const max = maxSendSen();
+  if (input.amountSen > max) throw new ApiError(400, `One send can be up to RM ${(Number(max) / 100).toLocaleString("en-MY")}.`);
   const to = await lookupHandle(input.toHandle);
   if (!to) throw new ApiError(404, "No Splash user with that handle.");
+  if (input.expect && to.address !== input.expect.address) throw new ApiError(409, input.expect.moved);
   if (to.address === input.from) throw new ApiError(400, "That's you.");
   const t = token(input.symbol);
   const fx = await getFx();
-  await enforceDailyCap(input.from, input.amountSen, fx);
   const amountBase = senToTokenBase(t, input.amountSen, fx);
   await assertSpendable(input.from, t, amountBase);
   const dest = await resolveDestination(to.address, t);
-  const built = await buildTokenTransfer({ from: input.from, to: dest, token: t, amountBase, memo: SEND_MEMO });
+  // Held against today's limit until it's recorded (or the hold runs out).
+  const hold = await reserveDailyCap({ wallet: input.from, amountSen: input.amountSen, kind: "send", expiresAt: new Date(Date.now() + SEND_HOLD_MS), fx });
+  const built = await buildTokenTransfer({ from: input.from, to: dest, token: t, amountBase, memo: SEND_MEMO }).catch(async (e: unknown) => {
+    await releaseHold(hold).catch(() => undefined);
+    throw e;
+  });
   return {
     ...built,
     to,
@@ -122,13 +142,18 @@ export async function recordSend(input: {
   signature: string;
   from: string;
   toHandle: string;
+  /** The wallet the send was built for. The handle may have moved since; the chain shows where the money went. */
+  toAddress?: string;
   symbol: TokenSymbol;
   amountBase: bigint;
   /** Set when the send came from a Zeke draft: the draft closes in the same step. */
   draftId?: string;
 }) {
-  const to = await lookupHandle(input.toHandle);
-  if (!to) throw new ApiError(404, "No Splash user with that handle.");
+  const looked = input.toAddress ? null : await lookupHandle(input.toHandle);
+  const toAddress = input.toAddress ?? looked?.address;
+  if (!toAddress) throw new ApiError(404, "No Splash user with that handle.");
+  // The handle as it was when the send was built, for the receipt.
+  const to = { handle: normalizeHandle(input.toHandle), address: toAddress };
   const t = token(input.symbol);
   const seen = await observeTransfer(input.signature, { from: input.from, toOwner: to.address, mint: t.mint, amountBase: input.amountBase });
   if (seen.status === "pending") return { status: "pending" as const };
@@ -137,7 +162,7 @@ export async function recordSend(input: {
   const fx = await getFx().catch(() => null);
   const amountSen = fx ? valueSen(t, input.amountBase, fx) : null;
   const transferId = `tx_${input.signature}`;
-  await db
+  const inserted = await db
     .insert(transfers)
     .values({
       id: transferId,
@@ -149,8 +174,11 @@ export async function recordSend(input: {
       via: input.draftId ? "zeke" : "send",
       myrSen: amountSen === null ? null : Number(amountSen),
     })
-    .onConflictDoNothing();
-  if (input.draftId) await settleDraftBySignature(input.from, input.draftId, input.signature, to.address);
+    .onConflictDoNothing()
+    .returning({ id: transfers.id });
+  // It counts as a transfer now (only the first time: recording is repeated while polling).
+  if (inserted.length > 0) await releaseOldestHold(input.from, "send");
+  if (input.draftId) await settleDraftBySignature(input.from, input.draftId, input.signature, to.address, { mint: t.mint, amountBase: input.amountBase });
   return {
     status: "sent" as const,
     to,

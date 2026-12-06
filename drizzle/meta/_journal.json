@@ -29,6 +29,20 @@
       "when": 1796491446542,
       "tag": "0003_v7_complete",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796536596559,
+      "tag": "0004_review_fixes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796538022143,
+      "tag": "0005_exchange_unique",
+      "breakpoints": true
     }
   ]
 }

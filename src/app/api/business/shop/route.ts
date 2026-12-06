@@ -19,7 +19,8 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const wallet = requireWallet(req);
+    // The application names the wallet the shop is paid into: a recent proof.
+    const wallet = requireWallet(req, { fresh: true });
     let input;
     try {
       input = applicationSchema.parse(await req.json());

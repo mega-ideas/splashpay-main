@@ -23,5 +23,6 @@ export function handle(e: unknown): Response {
   if (e instanceof PriceUnavailableError) return json({ error: "Prices from CoinGecko are unavailable right now. Try again in a minute." }, { status: 503 });
   if (e instanceof SwapUnavailableError) return json({ error: "Jupiter has no route right now. Try again in a minute." }, { status: 503 });
   console.error("[api]", e instanceof Error ? e.message : "unknown error");
-  return json({ error: "Something went wrong on our side. No money moved." }, { status: 500 });
+  // Not "no money moved": some routes run after the user's transaction was sent.
+  return json({ error: "Something went wrong on our side. Try again in a minute." }, { status: 500 });
 }

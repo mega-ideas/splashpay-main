@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getAddressDecoder, getAddressEncoder, getI64Encoder, getU32Encoder, getU64Encoder } from "@solana/kit";
-import { CartError, OrderStateError, canTransition, effectiveStatus, priceCart, transition } from "@/lib/orders/state";
+import { CartError, OrderStateError, canTransition, EXPIRY_GRACE_MS, ledgerDecision, priceCart, transition } from "@/lib/orders/state";
 import { verifyPayment, type ExpectedPayment, type ObservedTransaction } from "@/lib/orders/verify";
 import { DISCRIMINATOR } from "@/lib/solana/splash-pay";
 
@@ -18,12 +18,16 @@ describe("order state machine", () => {
   it("treats repeats as no-ops", () => {
     expect(transition("paid", "paid")).toBe("paid");
   });
-  it("expires unpaid orders after the intent deadline, never paid ones", () => {
-    const past = new Date(Date.now() - 1000);
-    expect(effectiveStatus("created", past)).toBe("expired");
-    expect(effectiveStatus("pending", past)).toBe("expired");
-    expect(effectiveStatus("paid", past)).toBe("paid");
-    expect(effectiveStatus("created", new Date(Date.now() + 60_000))).toBe("created");
+  it("decides from the ledger bit, and expires only after the grace with the bit clear", () => {
+    const now = Date.UTC(2026, 11, 6, 12);
+    const expiry = new Date(now - 1000);
+    expect(ledgerDecision(true, expiry, now)).toBe("paid");
+    expect(ledgerDecision(true, new Date(now - 3600_000), now)).toBe("paid");
+    // Just past the intent's expiry: a payment may still be confirming.
+    expect(ledgerDecision(false, expiry, now)).toBe("open");
+    expect(ledgerDecision(false, new Date(now - EXPIRY_GRACE_MS - 1), now)).toBe("expired");
+    expect(ledgerDecision(false, new Date(now + 60_000), now)).toBe("open");
+    expect(ledgerDecision(false, null, now)).toBe("open");
   });
 });
 

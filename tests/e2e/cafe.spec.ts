@@ -12,7 +12,7 @@ async function signInForCheckout(page: Page) {
   await signIn(page);
   await page.addInitScript((wallet) => {
     const value = btoa(JSON.stringify({ wallet, issuedAt: new Date().toISOString(), signature: btoa("e2e") }));
-    sessionStorage.setItem(`splash-proof:${wallet}`, value);
+    sessionStorage.setItem(`splashz-proof:v2:${wallet}`, value);
   }, E2E_WALLET);
 }
 

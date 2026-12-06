@@ -10,7 +10,8 @@ import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
-import { postJson, useBalances, useJson, usePrices } from "@/lib/client/hooks";
+import { useBalances, useJson, usePrices } from "@/lib/client/hooks";
+import { pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { base64ToBytes, waitForSignature } from "@/lib/client/pay";
 import { formatBps } from "@/lib/earn";
 import { formatUnits, parseDecimal, usdBaseToSen } from "@/lib/money";
@@ -85,6 +86,7 @@ export function EarnActions({
   onDone?: (kind: "deposit" | "withdraw") => void;
 }) {
   const { wallet, address, earn, balances, d, live, walletUsdc, position, rate } = state;
+  const getProof = useWalletProof();
   const [entry, setEntry] = useState<"deposit" | "withdraw" | null>(null);
   const [value, setValue] = useState("");
   const [useAll, setUseAll] = useState(false);
@@ -138,7 +140,9 @@ export function EarnActions({
     setBusy(true);
     setError(null);
     try {
-      const b = await postJson<BuiltEarn>("/api/earn/build", { kind: entry, owner: address, amountBase: amountBase === "max" ? "max" : amountBase.toString() });
+      // A deposit holds its amount against your daily limit, so the server checks it's your wallet.
+      const proof = await getProof();
+      const b = await proofJson<BuiltEarn>("/api/earn/build", proof, { kind: entry, owner: address, amountBase: amountBase === "max" ? "max" : amountBase.toString() });
       setBuilt(b);
       setEntry(null);
       setSheet(true);
@@ -154,11 +158,25 @@ export function EarnActions({
     setBusy(true);
     setError(null);
     setStatus("Waiting for your approval…");
+    let signature: string;
     try {
-      const signature = await wallet.signAndSend(base64ToBytes(built.wire));
+      signature = await wallet.signAndSend(base64ToBytes(built.wire));
+    } catch (e) {
+      // The wallet may fail after sending: don't promise no money moved.
+      setError(e instanceof Error ? e.message : "That didn't go through.");
+      setBusy(false);
+      setStatus(null);
+      return;
+    }
+    try {
       setStatus("Checking on Solana…");
       const result = await waitForSignature(signature);
       if (result === "failed") throw new Error("Solana rejected the transaction. No money moved.");
+      if (built.kind === "deposit" && result === "confirmed") {
+        // Count it toward today's limit (best effort: the build's hold covers the next minutes).
+        const proof = await getProof().catch(() => null);
+        if (proof) void pollRecord(() => proofJson<{ status: string }>("/api/earn/record", proof, { signature })).catch(() => undefined);
+      }
       setSheet(false);
       setDone({ kind: built.kind, amountBase: built.amountBase, signature, confirmed: result === "confirmed" });
       setValue("");
@@ -167,7 +185,7 @@ export function EarnActions({
       balances.reload();
       onDone?.(built.kind);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That didn't go through. No money moved.");
+      setError(e instanceof Error ? e.message : "We couldn't confirm it yet. Check Recent activity before trying again.");
     } finally {
       setBusy(false);
       setStatus(null);

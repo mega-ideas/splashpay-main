@@ -5,8 +5,11 @@ import {
   compileTransaction,
   compressTransactionMessageUsingAddressLookupTables,
   createTransactionMessage,
+  decompileTransactionMessage,
   getAddressDecoder,
   getBase64EncodedWireTransaction,
+  getCompiledTransactionMessageDecoder,
+  getTransactionDecoder,
   pipe,
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash,
@@ -108,13 +111,43 @@ export async function simulateWire(wire: Base64EncodedWireTransaction, opts: Sim
   };
 }
 
+/**
+ * Test-run a transaction someone else built (Jupiter Lend) as the user's own
+ * would be: with sponsored fees, swap in the test-run fee payer, since the
+ * user may hold no SOL. Everything else stays as built.
+ */
+export async function simulateWireAs(wire: Base64EncodedWireTransaction, user: Address, watch: string[] = []): Promise<SimulationWithAccounts> {
+  const simPayer = simulationFeePayer(user);
+  if (simPayer === user) return simulateWire(wire, { watch });
+  const tx = getTransactionDecoder().decode(Buffer.from(wire, "base64"));
+  const compiled = getCompiledTransactionMessageDecoder().decode(tx.messageBytes);
+  const lookups = "addressTableLookups" in compiled ? (compiled.addressTableLookups ?? []).map((l) => l.lookupTableAddress) : [];
+  const alts = await loadLookupTables(lookups);
+  const message = setTransactionMessageFeePayer(simPayer, decompileTransactionMessage(compiled, { addressesByLookupTableAddress: alts }));
+  type V0 = Parameters<typeof compressTransactionMessageUsingAddressLookupTables>[0];
+  type Compilable = Parameters<typeof compileTransaction>[0];
+  const out = compiled.version === 0 && Object.keys(alts).length ? compressTransactionMessageUsingAddressLookupTables(message as V0, alts) : message;
+  return simulateWire(getBase64EncodedWireTransaction(compileTransaction(out as Compilable)), { watch });
+}
+
 /** Solana's hard limit for one serialized transaction. */
 export const MAX_TX_BYTES = 1232;
 
+/**
+ * Room kept free when fees are sponsored: the sponsor may become the fee payer,
+ * which adds one account key (32 bytes) and one signature (64 bytes).
+ */
+export const SPONSOR_HEADROOM_BYTES = 96;
+
+/** The size a built transaction must stay under. */
+export function txSizeLimit(sponsored = publicConfig.feesSponsored): number {
+  return sponsored ? MAX_TX_BYTES - SPONSOR_HEADROOM_BYTES : MAX_TX_BYTES;
+}
+
 /** The transaction doesn't fit in one packet (too many accounts or instructions). */
 export class TxTooLargeError extends Error {
-  constructor(readonly bytes: number) {
-    super(`Transaction is ${bytes} bytes; the limit is ${MAX_TX_BYTES}.`);
+  constructor(readonly bytes: number, readonly limit = MAX_TX_BYTES) {
+    super(`Transaction is ${bytes} bytes; the limit is ${limit}.`);
   }
 }
 
@@ -173,7 +206,8 @@ async function compile(input: BuildInput) {
   };
   const wire = make(input.payer);
   const bytes = wireBytes(wire);
-  if (bytes > MAX_TX_BYTES) throw new TxTooLargeError(bytes);
+  const limit = txSizeLimit();
+  if (bytes > limit) throw new TxTooLargeError(bytes, limit);
   const simPayer = simulationFeePayer(input.payer);
   const simWire = simPayer === input.payer ? wire : make(simPayer);
   return { wire, simWire, lastValidBlockHeight: latest.value.lastValidBlockHeight.toString() };

@@ -10,10 +10,13 @@ import { listContacts } from "@/server/contacts";
 import { listMessages, saveMessages, type NewMessage, type StoredMessage } from "@/server/zeke/messages";
 import { publicConfig } from "@/lib/config";
 import { formatRinggit, formatUnits } from "@/lib/money";
-import { tokenBySymbol, type TokenSymbol } from "@/lib/solana/tokens";
+import { tokenByMint, tokenBySymbol, type TokenSymbol } from "@/lib/solana/tokens";
+import { getFx } from "@/server/coingecko";
+import { valueSen } from "@/server/spend";
 import { zekeCapSen } from "@/lib/zeke/parse";
 import {
   canReview,
+  draftAmountCovered,
   checkMarkSending,
   draftPhase,
   isExpired,
@@ -38,6 +41,20 @@ import { asLang, zekeText, type Lang } from "@/lib/zeke/copy";
 // confirmation can't lead to paying twice.
 
 type StoredIntent = DraftIntent & { signature?: string; sending?: DraftSending; lang?: Lang };
+
+/**
+ * Does a recorded send pay this draft? The token and amount must be the ones
+ * the app reported when it was signed, and worth the draft's ringgit amount
+ * (2% slack for the USD rate moving between build and record).
+ */
+async function paysDraft(intent: StoredIntent, sent: { mint: string; amountBase: bigint }): Promise<boolean> {
+  const token = tokenByMint(publicConfig.cluster, sent.mint);
+  if (!token) return false;
+  if (intent.sending && (intent.sending.symbol !== token.symbol || BigInt(intent.sending.amountBase) !== sent.amountBase)) return false;
+  const fx = await getFx().catch(() => null);
+  if (!fx) return Boolean(intent.sending);
+  return draftAmountCovered(BigInt(intent.amountSen), valueSen(token, sent.amountBase, fx));
+}
 
 function toDraft(row: typeof zekeDrafts.$inferSelect): ZekeDraft {
   const { signature: _signature, sending, lang: _lang, ...intent } = row.intentJson as StoredIntent;
@@ -152,10 +169,14 @@ export async function buildDraftSend(wallet: string, id: string, symbol: TokenSy
           : `This draft is already ${phase}.`,
     );
   }
-  const built = await buildSend({ from: wallet, toHandle: draft.to.handle, symbol, amountSen: BigInt(draft.amountSen) });
-  // The @handle must still be the wallet Zeke drafted to.
-  if (built.to.address !== draft.to.address) throw new ApiError(409, zekeText("en").handleMoved(draft.to.handle));
-  return built;
+  // The @handle must still be the wallet Zeke drafted to (checked before anything is held).
+  return buildSend({
+    from: wallet,
+    toHandle: draft.to.handle,
+    symbol,
+    amountSen: BigInt(draft.amountSen),
+    expect: { address: draft.to.address, moved: zekeText("en").handleMoved(draft.to.handle) },
+  });
 }
 
 /**
@@ -225,11 +246,12 @@ export async function closeDraft(
   if (next === "approved") {
     if (!signature) throw new ApiError(400, "Approve by signing the send.");
     const sent = await db
-      .select({ id: transfers.id })
+      .select({ id: transfers.id, mint: transfers.mint, amountBase: transfers.amountBase })
       .from(transfers)
       .where(and(eq(transfers.txSig, signature), eq(transfers.fromUser, wallet), eq(transfers.toUser, intent.to.address)))
       .limit(1);
     if (!sent[0]) throw new ApiError(409, "That send isn't recorded yet.");
+    if (!(await paysDraft(intent, sent[0]))) throw new ApiError(409, "That send doesn't match this draft's amount.");
   } else if (!row.txSig && isExpired(intent)) {
     status = "expired";
   }
@@ -255,7 +277,13 @@ export async function closeDraft(
  * to the wallet the draft named, or the draft stays open. Zeke posts
  * "Paid RM 50.00 to @aisyah" in the chat, once.
  */
-export async function settleDraftBySignature(wallet: string, id: string, signature: string, toAddress: string): Promise<void> {
+export async function settleDraftBySignature(
+  wallet: string,
+  id: string,
+  signature: string,
+  toAddress: string,
+  sent: { mint: string; amountBase: bigint },
+): Promise<void> {
   const user = await ensureUser(wallet);
   const db = await getDb();
   const rows = await db
@@ -267,6 +295,9 @@ export async function settleDraftBySignature(wallet: string, id: string, signatu
   if (!row || row.status === "approved") return;
   const intent = row.intentJson as StoredIntent;
   if (intent.to.address !== toAddress) return;
+  // Signed under this draft already? Then only that signature settles it.
+  if (row.txSig && row.txSig !== signature) return;
+  if (!(await paysDraft(intent, sent))) return;
   const [updated] = await db
     .update(zekeDrafts)
     .set({ status: "approved", txSig: row.txSig ?? signature, intentJson: { ...intent, signature } })

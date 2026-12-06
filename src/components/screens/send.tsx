@@ -15,7 +15,7 @@ import { Keypad, amountToSen } from "@/components/pay/keypad";
 import { SentReceipt } from "@/components/send/sent-receipt";
 import { useContacts } from "@/components/screens/recipients";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
-import { postJson, useBalances, useJson, usePrices } from "@/lib/client/hooks";
+import { useBalances, useJson, usePrices } from "@/lib/client/hooks";
 import { base64ToBytes } from "@/lib/client/pay";
 import { pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { checkHandle, normalizeHandle } from "@/lib/handles";
@@ -194,6 +194,7 @@ export function SendScreen({
   initialToken?: TokenSymbol | null;
 }) {
   const wallet = useSplashWallet();
+  const getProof = useWalletProof();
   const address = wallet.authenticated ? wallet.address : null;
   const balances = useBalances(address);
   const prices = usePrices();
@@ -285,7 +286,8 @@ export function SendScreen({
     setError(null);
     setBusy(true);
     try {
-      const b = await postJson<Built>("/api/send/build", {
+      // The build holds the amount against your daily limit: the server checks it's your wallet.
+      const b = await proofJson<Built>("/api/send/build", await getProof(), {
         from: address,
         to: recipient.handle,
         symbol,
@@ -306,19 +308,30 @@ export function SendScreen({
     setBusy(true);
     setError(null);
     setStatus("Waiting for your approval…");
+    let signature: string;
     try {
-      const signature = await wallet.signAndSend(base64ToBytes(built.wire));
+      signature = await wallet.signAndSend(base64ToBytes(built.wire));
+    } catch (e) {
+      // The wallet may fail after sending: don't promise no money moved.
+      setError(e instanceof Error ? e.message : "The send didn't go through.");
+      setBusy(false);
+      setStatus(null);
+      return;
+    }
+    try {
       setStatus("Checking on Solana…");
+      const proof = await getProof();
       const r = await pollRecord(() =>
-        postJson<{
+        proofJson<{
           status: string;
           reason?: string;
           transferId?: string;
           amountSen?: string | null;
-        }>("/api/send/record", {
+        }>("/api/send/record", proof, {
           signature,
           from: address,
           to: built.to.handle,
+          toAddress: built.to.address,
           symbol: built.symbol,
           amountBase: built.amountBase,
         }),
@@ -335,7 +348,7 @@ export function SendScreen({
       balances.reload();
       contacts.reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The send didn't go through. No money moved.");
+      setError(e instanceof Error ? e.message : "We couldn't confirm the send yet. Check Recent activity before sending again.");
     } finally {
       setBusy(false);
       setStatus(null);

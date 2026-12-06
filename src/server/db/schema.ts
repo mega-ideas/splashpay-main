@@ -134,7 +134,10 @@ export const orders = pgTable(
     memo: text("memo").notNull(),
     status: text("status", { enum: ["created", "pending", "paid", "expired"] }).notNull().default("created"),
     intentExpiresAt: timestamp("intent_expires_at", { withTimezone: true }),
+    /** Set only once the transaction is proven to pay this order (unique). */
     txSig: text("tx_sig"),
+    /** The signature the payer's app reported, not yet proven. Never unique: anyone could post any signature. */
+    pendingSig: text("pending_sig"),
     createdAt: createdAt(),
     paidAt: timestamp("paid_at", { withTimezone: true }),
     /** The café marked it served. Status stays "paid". */
@@ -164,7 +167,29 @@ export const deposits = pgTable(
     screenedAt: timestamp("screened_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("deposits_tx_sig").on(t.txSig, t.mint), index("deposits_user").on(t.userId, t.createdAt)],
+  // Per user: one transaction can pay several Splashz wallets, and each must be recorded and screened.
+  (t) => [uniqueIndex("deposits_user_tx_sig").on(t.userId, t.txSig, t.mint), index("deposits_user").on(t.userId, t.createdAt)],
+);
+
+/**
+ * Daily-limit holds: an amount set aside for a payment that's been built but
+ * not yet confirmed, so parallel builds can't each pass the limit. Café
+ * orders hold under their order id until paid; sends and cash-outs until
+ * recorded; Earn deposits are kept for the day once recorded.
+ */
+export const spendHolds = pgTable(
+  "spend_holds",
+  {
+    id: id(),
+    wallet: text("wallet").notNull(),
+    kind: text("kind", { enum: ["order", "send", "cashout", "earn"] }).notNull(),
+    amountSen: bigint("amount_sen", { mode: "bigint" }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** Set when a confirmed Earn deposit keeps its hold for the rest of the day. */
+    txSig: text("tx_sig"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("spend_holds_wallet").on(t.wallet, t.expiresAt), uniqueIndex("spend_holds_tx_sig").on(t.txSig)],
 );
 
 export const transfers = pgTable("transfers", {
@@ -181,16 +206,21 @@ export const transfers = pgTable("transfers", {
   createdAt: createdAt(),
 });
 
-export const exchangeAccts = pgTable("exchange_accts", {
-  id: id(),
-  userId: text("user_id").notNull(),
-  exchange: text("exchange", { enum: ["hata", "blox"] }).notNull(),
-  address: text("address").notNull(),
-  memo: text("memo"),
-  acceptedMints: text("accepted_mints").array().notNull().default(sql`'{}'::text[]`),
-  firstSendDone: boolean("first_send_done").notNull().default(false),
-  createdAt: createdAt(),
-});
+export const exchangeAccts = pgTable(
+  "exchange_accts",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    exchange: text("exchange", { enum: ["hata", "blox"] }).notNull(),
+    address: text("address").notNull(),
+    memo: text("memo"),
+    acceptedMints: text("accepted_mints").array().notNull().default(sql`'{}'::text[]`),
+    firstSendDone: boolean("first_send_done").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  // One saved address per user and exchange: cash-out reads exactly one.
+  (t) => [uniqueIndex("exchange_accts_user_exchange").on(t.userId, t.exchange)],
+);
 
 export const zekeDrafts = pgTable("zeke_drafts", {
   id: id(),

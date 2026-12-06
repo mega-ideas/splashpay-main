@@ -11,7 +11,7 @@ function wallet() {
     encodeWalletProof({
       wallet: addr,
       issuedAt,
-      signature: Buffer.from(ed25519.sign(new TextEncoder().encode(walletProofMessage(addr, issuedAt)), secret)).toString("base64"),
+      signature: Buffer.from(ed25519.sign(new TextEncoder().encode(walletProofMessage(addr, issuedAt, "localhost", "devnet")), secret)).toString("base64"),
     });
   return { address: addr, proof };
 }

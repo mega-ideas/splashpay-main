@@ -2,6 +2,7 @@ import { address } from "@solana/kit";
 import { withRpc } from "@/server/solana";
 import { getFx } from "@/server/coingecko";
 import { handle, json } from "@/server/http";
+import { clientKey, rateLimit } from "@/server/rate-limit";
 import { publicConfig } from "@/lib/config";
 import { tokensFor, TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from "@/lib/solana/tokens";
 import { senToMyrcBase, usdBaseToSen } from "@/lib/money";
@@ -13,6 +14,7 @@ export async function GET(req: Request) {
   try {
     const owner = new URL(req.url).searchParams.get("owner") ?? "";
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)) return json({ error: "Bad address." }, { status: 400 });
+    rateLimit("read", `balances:${clientKey(req)}:${owner}`);
     const tokens = tokensFor(publicConfig.cluster);
     const byMint = new Map<string, bigint>();
 

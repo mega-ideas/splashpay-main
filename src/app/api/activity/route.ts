@@ -6,20 +6,27 @@ import { isLinkedWalletKind, type ActivityItem, type LinkedWalletKind } from "@/
 import { getFx } from "@/server/coingecko";
 import { valueSen } from "@/server/spend";
 import { handle, json } from "@/server/http";
-import { ADDRESS_RE } from "@/server/wallet-auth";
+import { ADDRESS_RE, optionalWallet } from "@/server/wallet-auth";
+import { clientKey, rateLimit } from "@/server/rate-limit";
 import { publicConfig } from "@/lib/config";
 import { tokenByMint } from "@/lib/solana/tokens";
 import { EXCHANGES, last4 } from "@/lib/cashout";
 import { listDeposits } from "@/server/deposits";
 
 // Home activity: café payments, sends and receives, cash-outs, deposits. A send shows
-// on both sides (spec 1: "receipt on both sides"). All public on-chain data.
-// Swaps and converts aren't listed: the app doesn't record them anywhere yet.
+// on both sides (spec 1: "receipt on both sides"). Swaps and converts aren't
+// listed: the app doesn't record them anywhere yet.
+//
+// The amounts are public on Solana anyway; what Splashz adds isn't. Without
+// the owner's wallet proof (the app sends one it already has, never asks),
+// saved exchange names, linked-wallet labels and refused deposits are left out.
 
 export async function GET(req: Request) {
   try {
     const owner = new URL(req.url).searchParams.get("owner") ?? "";
     if (!ADDRESS_RE.test(owner)) return json({ error: "Bad address." }, { status: 400 });
+    rateLimit("activity", `${clientKey(req)}:${owner}`);
+    const mine = optionalWallet(req) === owner;
     const db = await getDb();
     const paid = await db
       .select()
@@ -41,16 +48,29 @@ export async function GET(req: Request) {
       : [];
     const handles = new Map(people.filter((p) => p.handle).map((p) => [p.address!, p.handle!]));
     const me = await db.select({ id: users.id }).from(users).where(eq(users.walletAddress, owner)).limit(1);
-    const saved = me[0] ? await db.select().from(exchangeAccts).where(eq(exchangeAccts.userId, me[0].id)) : [];
+    const saved = me[0] && mine ? await db.select().from(exchangeAccts).where(eq(exchangeAccts.userId, me[0].id)) : [];
     const exchangeByAddr = new Map(saved.map((s) => [s.address, EXCHANGES[s.exchange].name]));
     const fx = await getFx().catch(() => null);
 
     // Money in from outside Splash, with its check state. A Splash send shows once, as "received".
-    const ins = (await listDeposits(owner, 10)).filter((d) => d.symbol !== "token" && !moves.some((m) => m.txSig === d.txSig));
+    // Café takings come in as order payments: shown once, not as a deposit too.
+    const listed = await listDeposits(owner, 10);
+    const sigs = listed.map((d) => d.txSig);
+    const takings = sigs.length
+      ? await db
+          .select({ sig: orders.txSig })
+          .from(orders)
+          .innerJoin(shops, eq(orders.shopId, shops.id))
+          .where(and(eq(shops.walletAddress, owner), inArray(orders.txSig, sigs)))
+      : [];
+    const takingSigs = new Set(takings.map((t) => t.sig));
+    const ins = listed.filter(
+      (d) => d.symbol !== "token" && !moves.some((m) => m.txSig === d.txSig) && !takingSigs.has(d.txSig) && (mine || d.state !== "rejected"),
+    );
     // "From your Phantom": the kind of linked wallet each deposit came from.
     const linkedIds = ins.filter((d) => d.sourceKind === "linked").map((d) => d.id);
     const walletKinds = new Map<string, LinkedWalletKind>();
-    if (linkedIds.length && me[0]) {
+    if (linkedIds.length && me[0] && mine) {
       const rows = await db
         .select({ id: deposits.id, kind: linkedWallets.kind })
         .from(deposits)
@@ -84,7 +104,7 @@ export async function GET(req: Request) {
         at: d.at,
         id: d.id,
         from: d.from,
-        source: d.sourceKind,
+        source: mine ? d.sourceKind : null,
         wallet: walletKinds.get(d.id) ?? null,
         symbol: d.symbol,
         decimals: d.decimals,

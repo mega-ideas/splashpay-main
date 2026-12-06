@@ -3,15 +3,22 @@ import { getAddressEncoder, type Address } from "@solana/kit";
 
 // "This browser holds this wallet", without a server session secret. The
 // embedded wallet signs a dated message once; requests that write data tied
-// to a wallet (claiming a handle, saving an exchange address) carry it in the
-// x-wallet-proof header. It can't move money: a message signature is not a
-// transaction. Valid for 12 hours.
+// to a wallet (claiming a handle, saving an exchange address, building a
+// payment) carry it in the x-wallet-proof header. It can't move money: a
+// message signature is not a transaction.
+//
+// The message names the site and the Solana network, so a proof signed for
+// one deployment (say devnet, or another site) doesn't work on another. It's
+// good for 4 hours; changing where money is paid out, and admin actions, need
+// one signed in the last 10 minutes.
 
-export const WALLET_PROOF_TTL_MS = 12 * 3600_000;
+export const WALLET_PROOF_TTL_MS = 4 * 3600_000;
+/** How recent a proof must be for payout-address changes and admin actions. */
+export const FRESH_PROOF_MS = 10 * 60_000;
 export const WALLET_PROOF_HEADER = "x-wallet-proof";
 
-export function walletProofMessage(wallet: string, issuedAt: string): string {
-  return `Splash Pay sign-in\nwallet: ${wallet}\nissued: ${issuedAt}\nThis signature proves this is your wallet. It can't move money.`;
+export function walletProofMessage(wallet: string, issuedAt: string, domain: string, network: string): string {
+  return `Splashz sign-in\ndomain: ${domain}\nnetwork: ${network}\nwallet: ${wallet}\nissued: ${issuedAt}\nThis signature proves this is your wallet. It can't move money.`;
 }
 
 export interface WalletProof {
@@ -46,9 +53,17 @@ export function verifySignedMessage(wallet: string, message: string, signatureB6
   }
 }
 
-/** Fresh (not older than the TTL, not from the future) and signed by `wallet`. */
-export function verifyWalletProof(p: WalletProof, now = Date.now()): boolean {
+/**
+ * Signed by `wallet` for this site and network, not from the future, and not
+ * older than `maxAgeMs` (the TTL unless a fresher proof is required).
+ */
+export function verifyWalletProof(
+  p: WalletProof,
+  expect: { domain: string; network: string; now?: number; maxAgeMs?: number },
+): boolean {
+  const now = expect.now ?? Date.now();
   const t = Date.parse(p.issuedAt);
-  if (!Number.isFinite(t) || t > now + 60_000 || now - t > WALLET_PROOF_TTL_MS) return false;
-  return verifySignedMessage(p.wallet, walletProofMessage(p.wallet, p.issuedAt), p.signature);
+  const maxAge = Math.min(expect.maxAgeMs ?? WALLET_PROOF_TTL_MS, WALLET_PROOF_TTL_MS);
+  if (!Number.isFinite(t) || t > now + 60_000 || now - t > maxAge) return false;
+  return verifySignedMessage(p.wallet, walletProofMessage(p.wallet, p.issuedAt, expect.domain, expect.network), p.signature);
 }

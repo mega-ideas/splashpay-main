@@ -41,9 +41,12 @@ export function adminWallets(raw = serverEnv().ADMIN_WALLETS ?? ""): Set<string>
   );
 }
 
-/** The admin wallet behind this request: 401 without a valid proof, 403 if it isn't an admin. */
-export function requireAdmin(req: Request): string {
-  const wallet = requireWallet(req);
+/**
+ * The admin wallet behind this request: 401 without a valid proof, 403 if it
+ * isn't an admin. Changes (`fresh`) need a proof from the last 10 minutes.
+ */
+export function requireAdmin(req: Request, opts: { fresh?: boolean } = {}): string {
+  const wallet = requireWallet(req, opts);
   const admins = adminWallets();
   if (admins.size === 0) throw new MissingEnvError("ADMIN_WALLETS");
   if (!admins.has(wallet)) throw new ApiError(403, "This wallet isn't a Splash admin.");

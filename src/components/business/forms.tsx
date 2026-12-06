@@ -426,7 +426,8 @@ export function StepNext({ href, label, step }: { href: string; label: string; s
       const input = toApplicationInput(draft, address, { withMenu: step !== "details" });
       const parsed = applicationSchema.safeParse(input);
       if (!parsed.success) throw new Error(firstProblem(parsed.error));
-      const proof = await getProof();
+      // The application names the wallet the shop is paid into: a signature from the last 10 minutes.
+      const proof = await getProof({ fresh: true });
       await proofJson("/api/business/shop", proof, input);
       invalidateMyShop();
       router.push(href);

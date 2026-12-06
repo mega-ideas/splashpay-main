@@ -8,7 +8,8 @@ import { PillButton } from "@/components/glass/pill-button";
 import { Chip } from "@/components/shops/shop-bits";
 import { Problem, Skeleton } from "@/components/business/owner-session";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
-import { WALLET_PROOF_HEADER } from "@/lib/wallet-proof";
+import { WALLET_PROOF_HEADER, decodeWalletProof } from "@/lib/wallet-proof";
+import { forgetWalletProof } from "@/lib/client/wallet-proof";
 import { categoryLabel, type ShopStatus } from "@/lib/shops";
 import { useAdmin } from "./admin-gate";
 
@@ -43,11 +44,7 @@ export async function adminFetch<T>(url: string, proof: string, body?: unknown):
     });
     const data = (await r.json().catch(() => ({}))) as T & { error?: string };
     if (r.status === 401) {
-      try {
-        sessionStorage.removeItem(`splash-proof:${JSON.parse(atob(proof)).wallet}`);
-      } catch {
-        /* ignore */
-      }
+      forgetWalletProof(decodeWalletProof(proof)?.wallet);
     }
     return r.ok ? { ok: true, status: r.status, data, error: null } : { ok: false, status: r.status, data: null, error: data.error ?? `Request failed (${r.status})` };
   } catch {

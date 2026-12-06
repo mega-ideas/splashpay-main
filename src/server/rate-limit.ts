@@ -12,6 +12,14 @@ export const LIMITS = {
   quote: { max: 30, windowMs: 60_000 },
   /** /api/rpc: the browser's read-mostly RPC (keeps the Helius key server-side). */
   rpc: { max: 120, windowMs: 60_000 },
+  /** POST /api/orders/:id/verify, per visitor and order: the app and receipt poll it. */
+  verify: { max: 60, windowMs: 60_000 },
+  /** GET /api/activity, per visitor and wallet (a café shares one address): Home and asset pages poll it every 30 s. */
+  activity: { max: 60, windowMs: 60_000 },
+  /** GET /api/balances and /api/deposits, per visitor and wallet: RPC reads the screens poll. */
+  read: { max: 60, windowMs: 60_000 },
+  /** Send, cash-out and Earn builds, per wallet: each quotes, simulates and holds the daily cap. */
+  build: { max: 20, windowMs: 60_000 },
 } as const;
 
 export type Bucket = keyof typeof LIMITS;

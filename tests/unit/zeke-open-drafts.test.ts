@@ -19,7 +19,7 @@ function newWallet() {
   const wallet = getAddressDecoder().decode(ed25519.getPublicKey(secret));
   const proof = () => {
     const issuedAt = new Date(Date.now() - 1_000).toISOString();
-    const sig = ed25519.sign(new TextEncoder().encode(walletProofMessage(wallet, issuedAt)), secret);
+    const sig = ed25519.sign(new TextEncoder().encode(walletProofMessage(wallet, issuedAt, "localhost", "devnet")), secret);
     return encodeWalletProof({ wallet, issuedAt, signature: btoa(String.fromCharCode(...sig)) });
   };
   return { wallet, proof };

@@ -35,6 +35,15 @@ export interface DraftIntent {
   expiresAt: string;
 }
 
+/**
+ * Is a recorded send (worth `sentSen` at today's rate) enough to settle a
+ * draft for `draftSen`? 2% slack for the USD rate moving between the build
+ * and the record; MYRC is at par so it's exact anyway.
+ */
+export function draftAmountCovered(draftSen: bigint, sentSen: bigint): boolean {
+  return sentSen * 100n >= draftSen * 98n;
+}
+
 /** What the person signed, stored on the draft so a reload can check it again. */
 export interface DraftSending {
   symbol: "USDC" | "USDT" | "MYRC";

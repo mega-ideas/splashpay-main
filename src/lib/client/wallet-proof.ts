@@ -2,7 +2,9 @@
 
 import { useCallback } from "react";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
+import { publicConfig } from "@/lib/config";
 import {
+  FRESH_PROOF_MS,
   WALLET_PROOF_HEADER,
   WALLET_PROOF_TTL_MS,
   decodeWalletProof,
@@ -10,7 +12,8 @@ import {
   walletProofMessage,
 } from "@/lib/wallet-proof";
 
-const key = (wallet: string) => `splash-proof:${wallet}`;
+// v2: the message names the site and network; older cached proofs no longer verify.
+const key = (wallet: string) => `splashz-proof:v2:${wallet}`;
 
 function bytesToBase64(b: Uint8Array): string {
   let s = "";
@@ -18,28 +21,33 @@ function bytesToBase64(b: Uint8Array): string {
   return btoa(s);
 }
 
-/** A cached proof for this wallet that's good for at least 10 more minutes. */
-export function cachedWalletProof(wallet: string | null): string | null {
+/**
+ * A cached proof for this wallet that's good for at least 10 more minutes
+ * (or, with `fresh`, signed in the last 9 minutes).
+ */
+export function cachedWalletProof(wallet: string | null, opts: { fresh?: boolean } = {}): string | null {
   if (!wallet || typeof window === "undefined") return null;
   const raw = sessionStorage.getItem(key(wallet));
   const p = decodeWalletProof(raw);
   if (!p || p.wallet !== wallet) return null;
   const age = Date.now() - Date.parse(p.issuedAt);
-  return age >= 0 && age < WALLET_PROOF_TTL_MS - 10 * 60_000 ? raw : null;
+  const limit = opts.fresh ? FRESH_PROOF_MS - 60_000 : WALLET_PROOF_TTL_MS - 10 * 60_000;
+  return age >= 0 && age < limit ? raw : null;
 }
 
 /**
  * Returns a function that yields an x-wallet-proof value, asking the wallet
  * to sign the "this is my wallet" message only when there's no fresh one.
+ * Pass `{ fresh: true }` for payout-address changes and admin actions.
  */
 export function useWalletProof() {
   const wallet = useSplashWallet();
-  return useCallback(async (): Promise<string> => {
+  return useCallback(async (opts: { fresh?: boolean } = {}): Promise<string> => {
     if (!wallet.address) throw new Error("Sign in first.");
-    const cached = cachedWalletProof(wallet.address);
+    const cached = cachedWalletProof(wallet.address, opts);
     if (cached) return cached;
     const issuedAt = new Date().toISOString();
-    const sig = await wallet.signMessage(new TextEncoder().encode(walletProofMessage(wallet.address, issuedAt)));
+    const sig = await wallet.signMessage(new TextEncoder().encode(walletProofMessage(wallet.address, issuedAt, window.location.host, publicConfig.cluster)));
     const value = encodeWalletProof({ wallet: wallet.address, issuedAt, signature: bytesToBase64(sig) });
     sessionStorage.setItem(key(wallet.address), value);
     return value;
@@ -56,7 +64,7 @@ export async function proofJson<T>(url: string, proof: string, body?: unknown): 
   });
   const data = (await r.json().catch(() => ({}))) as T & { error?: string };
   if (!r.ok) {
-    if (r.status === 401) sessionStorage.removeItem(`splash-proof:${JSON.parse(atob(proof)).wallet}`);
+    if (r.status === 401) sessionStorage.removeItem(key(decodeWalletProof(proof)?.wallet ?? ""));
     throw new Error(data.error ?? `Request failed (${r.status})`);
   }
   return data;
@@ -77,4 +85,15 @@ export async function pollRecord<T extends { status: string }>(post: () => Promi
     await new Promise((res) => setTimeout(res, n < 5 ? 1200 : 2500));
   }
   return { status: "pending" };
+}
+
+/** The x-wallet-proof header if this browser already has a fresh proof; never asks to sign. */
+export function cachedProofHeaders(wallet: string | null): Record<string, string> {
+  const proof = cachedWalletProof(wallet);
+  return proof ? { [WALLET_PROOF_HEADER]: proof } : {};
+}
+
+/** Drop this browser's cached proof (the server refused it). */
+export function forgetWalletProof(wallet: string | null | undefined): void {
+  if (wallet && typeof window !== "undefined") sessionStorage.removeItem(key(wallet));
 }

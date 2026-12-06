@@ -23,7 +23,8 @@ const Body = z.object({
 
 export async function POST(req: Request) {
   try {
-    const wallet = requireWallet(req);
+    // Where money gets paid out: a proof signed in the last 10 minutes.
+    const wallet = requireWallet(req, { fresh: true });
     const b = Body.parse(await req.json());
     return json({ account: await saveAccount(wallet, b) }, { status: 201 });
   } catch (e) {

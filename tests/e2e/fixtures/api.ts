@@ -146,6 +146,19 @@ export async function signIn(page: Page, address = E2E_WALLET) {
   }, address);
 }
 
+/**
+ * Signed in with a wallet proof already cached for the session, as after a
+ * real first signature. Only for tests whose server routes are faked: the
+ * proof's signature is never checked.
+ */
+export async function signInWithCachedProof(page: Page, address = E2E_WALLET) {
+  await signIn(page, address);
+  await page.addInitScript((wallet) => {
+    const value = btoa(JSON.stringify({ wallet, issuedAt: new Date().toISOString(), signature: btoa("e2e") }));
+    sessionStorage.setItem(`splashz-proof:v2:${wallet}`, value);
+  }, address);
+}
+
 export const test = base.extend<{ api: void }>({
   api: [
     async ({ page }, use) => {

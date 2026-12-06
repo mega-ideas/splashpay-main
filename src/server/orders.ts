@@ -1,7 +1,7 @@
 import "server-only";
 import { SPLASH_FEE_BPS } from "@/lib/shops";
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { address, getBase58Decoder, type Address } from "@solana/kit";
 import { getDb } from "@/server/db";
 import { menuItems, orders, shops, type Order, type Shop } from "@/server/db/schema";
@@ -12,7 +12,7 @@ import { TxTooLargeError } from "@/server/tx";
 import { signIntent } from "@/server/intent-signer";
 import { withRpc } from "@/server/solana";
 import { publicConfig } from "@/lib/config";
-import { priceCart, transition, effectiveStatus, CartError, type CartLine, type OrderStatus } from "@/lib/orders/state";
+import { priceCart, transition, ledgerDecision, CartError, type CartLine, type OrderStatus } from "@/lib/orders/state";
 import { verifyPayment, VERIFY_MESSAGES, type ObservedTransaction } from "@/lib/orders/verify";
 import { PAY_SYMBOLS, payerSpent, shopListingCheck, type PaySymbol } from "@/lib/orders/pay";
 import { decodeShopAccount } from "@/lib/solana/shop-admin";
@@ -32,7 +32,7 @@ import {
 } from "@/lib/solana/splash-pay";
 import { emitOrderEvent } from "@/server/feed";
 import { assertSpendable } from "@/server/deposits";
-import { enforceDailyCap } from "@/server/spend";
+import { releaseHold, reserveDailyCap } from "@/server/spend";
 
 export class CheckoutError extends Error {
   constructor(
@@ -43,7 +43,11 @@ export class CheckoutError extends Error {
   }
 }
 
-const INTENT_TTL_SECS = 600;
+/**
+ * How long a signed order can be paid. Short, because the order's amount is
+ * held against the payer's daily limit until it's paid or this runs out.
+ */
+const INTENT_TTL_SECS = 300;
 const SWAP_SLIPPAGE_BPS = 100;
 /** Jupiter route widths to try, widest first, until the payment fits in one transaction. */
 const SWAP_MAX_ACCOUNTS = [40, 30, 22] as const;
@@ -181,18 +185,36 @@ export interface CreatedCheckout {
   expiresAt: string;
 }
 
-export async function createCheckout(input: {
-  shopSlug: string;
-  table: string;
-  items: CartLine[];
-  payer: string;
-  payWith?: PaySymbol;
-}): Promise<CreatedCheckout> {
+type CheckoutInput = { shopSlug: string; table: string; items: CartLine[]; payer: string; payWith?: PaySymbol };
+
+export async function createCheckout(input: CheckoutInput): Promise<CreatedCheckout> {
+  programId();
+  const { shop, priced } = await loadCart(input.shopSlug, input.items, input.payer);
+  const orderId = `ord_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
+  const expiresAt = BigInt(Math.floor(Date.now() / 1000) + Math.min(INTENT_TTL_SECS, MAX_INTENT_TTL_SECS));
+  // The per-wallet daily limit (RM 200 a day on mainnet during judging). The
+  // amount is held under the order id until it's paid or the intent runs out,
+  // so orders opened in parallel can't each pass the limit.
+  await reserveDailyCap({ wallet: input.payer, amountSen: BigInt(priced.totalSen), kind: "order", id: orderId, expiresAt: new Date(Number(expiresAt) * 1000) });
+  try {
+    const out = await buildCheckout(input, shop, priced, orderId, expiresAt);
+    if (!out.transaction) await releaseHold(orderId);
+    return out;
+  } catch (e) {
+    await releaseHold(orderId).catch(() => undefined);
+    throw e;
+  }
+}
+
+async function buildCheckout(
+  input: CheckoutInput,
+  shop: Shop,
+  priced: ReturnType<typeof priceCart>,
+  orderId: string,
+  expiresAt: bigint,
+): Promise<CreatedCheckout> {
   const pid = programId();
   const payer = address(input.payer);
-  const { shop, priced } = await loadCart(input.shopSlug, input.items, input.payer);
-  // The per-wallet daily limit (RM 200 a day on mainnet during judging).
-  await enforceDailyCap(input.payer, BigInt(priced.totalSen));
 
   let quote = await quoteFor(priced.totalSen, input.payWith ?? "USDC");
   // Money from a deposit that's still being checked isn't used to pay (D19).
@@ -224,18 +246,29 @@ export async function createCheckout(input: {
 
   // Allocate the ledger bit atomically: one order_seq per order, forever.
   const db = await getDb();
-  const [seqRow] = await db
-    .update(shops)
-    .set({ nextOrderSeq: sql`${shops.nextOrderSeq} + 1` })
-    .where(eq(shops.id, shop.id))
-    .returning({ seq: sql<number>`${shops.nextOrderSeq} - 1` });
-  const orderSeq = Number(seqRow!.seq);
+  // A database restored from backup could hand out a number that's already
+  // paid on-chain (the program would refuse it as AlreadyPaid): skip those.
+  let orderSeq = -1;
+  for (let tries = 0; tries < 3 && orderSeq < 0; tries++) {
+    const [seqRow] = await db
+      .update(shops)
+      .set({ nextOrderSeq: sql`${shops.nextOrderSeq} + 1` })
+      .where(eq(shops.id, shop.id))
+      .returning({ seq: sql<number>`${shops.nextOrderSeq} - 1` });
+    const seq = Number(seqRow!.seq);
+    const used = await ledgerBitSet(pid, shopAddress, seq).catch(() => {
+      throw new CheckoutError("Couldn't reach Solana. Try again in a minute.", 503);
+    });
+    if (!used) orderSeq = seq;
+  }
+  if (orderSeq < 0) throw new CheckoutError("This shop's order numbers are out of step with Solana. Ask the café to contact Splashz.", 409);
 
-  const orderId = `ord_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
   const memo = `SPL-${orderId}`;
-  const expiresAt = BigInt(Math.floor(Date.now() / 1000) + Math.min(INTENT_TTL_SECS, MAX_INTENT_TTL_SECS));
 
-  const intent = encodeIntent({ shop: shopAddress, orderSeq, mint: settleMint, amount: settleAmount, fee: (settleAmount * BigInt(SPLASH_FEE_BPS)) / 10_000n, payer, expiresAt });
+  // The pay instruction built below passes no fee account, so the intent must
+  // carry a zero fee. Wire feeToken through before turning SPLASH_FEE_BPS on.
+  if (SPLASH_FEE_BPS !== 0) throw new CheckoutError("Checkout is being updated. Try again soon.", 503);
+  const intent = encodeIntent({ shop: shopAddress, orderSeq, mint: settleMint, amount: settleAmount, fee: 0n, payer, expiresAt });
   const { signature, publicKey } = signIntent(intent);
 
   await db.insert(orders).values({
@@ -353,7 +386,8 @@ export function toView(o: Order, shop: Pick<Shop, "slug" | "name" | "isDemo">): 
   return {
     id: o.id,
     orderSeq: o.orderSeq,
-    status: effectiveStatus(o.status, o.intentExpiresAt),
+    // As last checked against Solana (verifyOrder, reconcileShop), never by the clock alone.
+    status: o.status,
     table: o.table,
     lines: o.itemsJson as OrderView["lines"],
     totalSen: o.totalMyrSen,
@@ -409,18 +443,99 @@ export async function fetchObserved(signature: string): Promise<ObservedTransact
 export type VerifyOutcome =
   | { status: "paid"; order: OrderView }
   | { status: "pending"; order: OrderView }
+  | { status: "expired"; order: OrderView }
   | { status: "rejected"; message: string; order: OrderView };
 
+/** A Solana transaction signature in base58. */
+export const SIGNATURE_RE = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/;
+
+
+/** Read one order's bit on the shop's ledger page (false if the page isn't open). */
+async function ledgerBitSet(pid: Address, shopAddress: Address, orderSeq: number): Promise<boolean> {
+  const ledger = await ledgerPda(pid, shopAddress, ledgerPage(orderSeq));
+  const info = await withRpc((rpc) => rpc.getAccountInfo(ledger, { encoding: "base64", commitment: "confirmed" }).send());
+  if (!info.value) return false;
+  return ledgerIsPaid(Uint8Array.from(Buffer.from(info.value.data[0], "base64")), orderSeq);
+}
+
+function isUniqueViolation(e: unknown): boolean {
+  const code = (x: unknown) => (x && typeof x === "object" && "code" in x ? (x as { code?: unknown }).code : undefined);
+  return code(e) === "23505" || code((e as { cause?: unknown })?.cause) === "23505";
+}
+
 /**
- * Verify an order against a signature, or (no signature) by scanning recent
- * transactions on the shop's ledger page. Moves the order forward only.
+ * Mark an order paid. `proof` is the transaction that was checked against
+ * the order (event and the shop's balance change); without it the order is
+ * paid on the strength of its ledger bit alone, which only the program sets,
+ * and only for this order's server-signed intent.
  */
-export async function verifyOrder(orderId: string, signature?: string): Promise<VerifyOutcome> {
+async function markPaid(order: Order, shop: Shop, proof: { sig: string; observed: ObservedTransaction } | null): Promise<OrderView> {
+  const db = await getDb();
+  const next = transition(order.status, "paid");
+  // Record what the customer actually paid (a swap may take less than its cap).
+  const spent = proof && order.payMint && order.payer ? payerSpent(proof.observed, order.payer, order.payMint) : null;
+  const set = { status: next, paidAt: new Date(), ...(spent ? { payAmountBase: spent } : {}) };
+  const where = and(eq(orders.id, order.id), sql`${orders.status} <> 'paid'`);
+  let updated: Order | undefined;
+  try {
+    [updated] = await db.update(orders).set({ ...set, ...(proof ? { txSig: proof.sig } : {}) }).where(where).returning();
+  } catch (e) {
+    // The same transaction already proves another order (two pays in one
+    // transaction): the bit still proves this one.
+    if (!isUniqueViolation(e)) throw e;
+    [updated] = await db.update(orders).set(set).where(where).returning();
+  }
+  await releaseHold(order.id);
+  const final = updated ?? (await getOrder(order.id))!.order;
+  const view = toView(final, shop);
+  if (updated) emitOrderEvent(shop.slug, view);
+  return view;
+}
+
+/** Close an unpaid order whose intent can no longer be paid. Moves forward only. */
+async function markExpired(order: Order, shop: Shop): Promise<OrderView> {
+  const db = await getDb();
+  const [updated] = await db
+    .update(orders)
+    .set({ status: "expired" })
+    .where(and(eq(orders.id, order.id), inArray(orders.status, ["created", "pending"])))
+    .returning();
+  await releaseHold(order.id);
+  return toView(updated ?? (await getOrder(order.id))!.order, shop);
+}
+
+/**
+ * Check an order against Solana and move it forward. The ledger bit decides:
+ * the program sets it in the same instruction that moves the money, so a set
+ * bit means paid and a clear bit (past the intent's expiry) means no money
+ * moved. The transaction itself is found for the receipt: the one the payer
+ * reported, else a recent one on the ledger page.
+ *
+ * `report` is the payer's own signature, sent by their app with their wallet
+ * proof; it's stored as unproven (`pending_sig`) until it checks out.
+ */
+export async function verifyOrder(orderId: string, report?: { signature: string; wallet: string }): Promise<VerifyOutcome> {
   const found = await getOrder(orderId);
   if (!found) throw new CheckoutError("Order not found.", 404);
-  const { order, shop } = found;
+  let { order } = found;
+  const { shop } = found;
   if (order.status === "paid") return { status: "paid", order: toView(order, shop) };
-  if (!order.payer) throw new CheckoutError("Order has no payer.");
+  const payer = order.payer;
+  if (!payer) throw new CheckoutError("Order has no payer.");
+
+  if (report) {
+    if (!SIGNATURE_RE.test(report.signature)) throw new CheckoutError("That isn't a Solana signature.");
+    if (report.wallet !== payer) throw new CheckoutError("Only the person paying can report this payment.", 403);
+    if (order.status === "created" || order.status === "pending") {
+      const db = await getDb();
+      const [u] = await db
+        .update(orders)
+        .set({ status: "pending", pendingSig: report.signature })
+        .where(and(eq(orders.id, order.id), inArray(orders.status, ["created", "pending"])))
+        .returning();
+      if (u) order = u;
+    }
+  }
 
   const pid = programId();
   const shopAddress = await shopPda(pid, shopIdFromSlug(shop.slug));
@@ -431,67 +546,89 @@ export async function verifyOrder(orderId: string, signature?: string): Promise<
     settleMint: order.settleMint,
     settleAmountBase: order.settleAmountBase,
     settlementWallet: shop.walletAddress,
-    payer: order.payer,
+    payer,
+  };
+  const check = async (sig: string) => {
+    const observed = await fetchObserved(sig);
+    return observed ? { sig, observed, result: verifyPayment(observed, want) } : null;
   };
 
-  const candidates: string[] = [];
-  if (signature) {
-    if (!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature)) throw new CheckoutError("That isn't a Solana signature.");
-    candidates.push(signature);
-  } else {
-    const ledger = await ledgerPda(pid, shopAddress, ledgerPage(order.orderSeq));
-    const sigs = await withRpc((rpc) => rpc.getSignaturesForAddress(ledger, { limit: 25, commitment: "confirmed" }).send());
-    candidates.push(...sigs.filter((s) => s.err === null).map((s) => s.signature));
+  let bitSet: boolean;
+  try {
+    bitSet = await ledgerBitSet(pid, shopAddress, order.orderSeq);
+  } catch {
+    // Solana unreachable: say nothing new, the next check will.
+    return { status: "pending", order: toView(order, shop) };
+  }
+  const reported = report?.signature ?? order.pendingSig;
+
+  if (!bitSet) {
+    // The reported transaction may be confirmed a moment before the ledger read.
+    const seen = reported ? await check(reported) : null;
+    if (seen?.result.ok) return { status: "paid", order: await markPaid(order, shop, seen) };
+    if (ledgerDecision(false, order.intentExpiresAt) === "expired") return { status: "expired", order: await markExpired(order, shop) };
+    const view = toView(order, shop);
+    if (report && seen && !seen.result.ok) return { status: "rejected", message: VERIFY_MESSAGES[seen.result.reason], order: view };
+    return { status: "pending", order: view };
   }
 
-  let lastReason: string | null = null;
-  for (const sig of candidates) {
-    const observed = await fetchObserved(sig);
-    if (!observed) continue;
-    const r = verifyPayment(observed, want);
-    if (r.ok) {
-      const db = await getDb();
-      const next = transition(order.status, "paid");
-      // Record what the customer actually paid (a swap may take less than its cap).
-      const spent = order.payMint ? payerSpent(observed, order.payer, order.payMint) : null;
-      const [updated] = await db
-        .update(orders)
-        .set({ status: next, txSig: sig, paidAt: new Date(), ...(spent ? { payAmountBase: spent } : {}) })
-        .where(and(eq(orders.id, order.id), sql`${orders.status} <> 'paid'`))
-        .returning();
-      const final = updated ?? (await getOrder(order.id))!.order;
-      const view = toView(final, shop);
-      if (updated) emitOrderEvent(shop.slug, view);
-      return { status: "paid", order: view };
-    }
-    if (signature) lastReason = VERIFY_MESSAGES[r.reason];
-  }
-  const view = toView(order, shop);
-  return lastReason ? { status: "rejected", message: lastReason, order: view } : { status: "pending", order: view };
-}
-
-export async function markPending(orderId: string, signature: string): Promise<void> {
-  const db = await getDb();
-  await db
-    .update(orders)
-    .set({ status: "pending", txSig: signature })
-    .where(and(eq(orders.id, orderId), eq(orders.status, "created")));
-}
-
-/** Is the order's bit already set on-chain? Used before showing a Pay button. */
-export async function isPaidOnChain(order: Order, slug: string): Promise<boolean> {
-  const pid = programId();
-  const shopAddress = await shopPda(pid, shopIdFromSlug(slug));
+  // Paid on-chain. Find the transaction for the receipt.
+  const candidates = reported ? [reported] : [];
   const ledger = await ledgerPda(pid, shopAddress, ledgerPage(order.orderSeq));
-  const info = await withRpc((rpc) => rpc.getAccountInfo(ledger, { encoding: "base64" }).send());
-  if (!info.value) return false;
-  return ledgerIsPaid(Uint8Array.from(Buffer.from(info.value.data[0], "base64")), order.orderSeq);
+  const recent = await withRpc((rpc) => rpc.getSignaturesForAddress(ledger, { limit: 25, commitment: "confirmed" }).send()).catch(() => []);
+  for (const s of recent) if (s.err === null && !candidates.includes(s.signature)) candidates.push(s.signature);
+  for (const sig of candidates) {
+    const seen = await check(sig).catch(() => null);
+    if (seen?.result.ok) return { status: "paid", order: await markPaid(order, shop, seen) };
+  }
+  // The bit alone (for example, logs cut short so the event can't be read).
+  return { status: "paid", order: await markPaid(order, shop, null) };
+}
+
+/**
+ * Bring a shop's open orders up to date from its ledger: one account read
+ * per ledger page, so the café sees a payment even if the customer's app
+ * closed before it reported back. Throttled per shop.
+ */
+const lastReconcile = new Map<string, number>();
+const RECONCILE_EVERY_MS = 5_000;
+const RECONCILE_WINDOW_MS = 2 * 3600_000;
+
+export async function reconcileShop(shop: Shop): Promise<void> {
+  if (!publicConfig.programId) return;
+  const now = Date.now();
+  if (now - (lastReconcile.get(shop.id) ?? 0) < RECONCILE_EVERY_MS) return;
+  lastReconcile.set(shop.id, now);
+  const db = await getDb();
+  const open = await db
+    .select()
+    .from(orders)
+    .where(and(eq(orders.shopId, shop.id), inArray(orders.status, ["created", "pending"]), gte(orders.createdAt, new Date(now - RECONCILE_WINDOW_MS))))
+    .limit(200);
+  if (open.length === 0) return;
+  const pid = programId();
+  const shopAddress = await shopPda(pid, shopIdFromSlug(shop.slug));
+  const pages = new Map<number, Order[]>();
+  for (const o of open) pages.set(ledgerPage(o.orderSeq), [...(pages.get(ledgerPage(o.orderSeq)) ?? []), o]);
+  for (const [page, list] of pages) {
+    const ledger = await ledgerPda(pid, shopAddress, page);
+    const info = await withRpc((rpc) => rpc.getAccountInfo(ledger, { encoding: "base64", commitment: "confirmed" }).send());
+    const data = info.value ? Uint8Array.from(Buffer.from(info.value.data[0], "base64")) : null;
+    for (const o of list) {
+      const decision = ledgerDecision(Boolean(data && ledgerIsPaid(data, o.orderSeq)), o.intentExpiresAt, now);
+      // verifyOrder also finds the transaction for the receipt.
+      if (decision === "paid") await verifyOrder(o.id).catch(() => undefined);
+      else if (decision === "expired") await markExpired(o, shop);
+    }
+  }
 }
 
 export async function shopFeed(slug: string, sinceHours = 24) {
   const db = await getDb();
   const [shop] = await db.select().from(shops).where(eq(shops.slug, slug));
   if (!shop) return null;
+  // Orders the customer paid but whose app never reported back.
+  await reconcileShop(shop).catch(() => undefined);
   const since = new Date(Date.now() - sinceHours * 3600_000);
   const rows = await db
     .select()

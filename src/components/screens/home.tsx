@@ -29,6 +29,7 @@ import { NetworkChip } from "@/components/shell/judge-chip";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { BackupPromptSheet } from "@/components/security/backup-prompt";
 import { useBalances, useJson } from "@/lib/client/hooks";
+import { cachedProofHeaders } from "@/lib/client/wallet-proof";
 import { formatRinggit, formatUnits, RATE_SCALE } from "@/lib/money";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
@@ -156,7 +157,7 @@ function SignedOutCard({ configured, onLogin }: { configured: boolean; onLogin: 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" });
 
 function Activity({ address }: { address: string }) {
-  const { data } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000 });
+  const { data } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000, headers: cachedProofHeaders(address) });
   const items = data?.items ?? [];
   return (
     <GlassCard className="px-5 py-2">

@@ -17,6 +17,11 @@ export function startOfMytDay(now = new Date()): Date {
   return new Date(midnight - MYT_OFFSET_MS);
 }
 
+/** Midnight tonight in Malaysia time, as a UTC Date (when today's limit resets). */
+export function endOfMytDay(now = new Date()): Date {
+  return new Date(startOfMytDay(now).getTime() + 86_400_000);
+}
+
 export function dailyCapSen(cluster: "devnet" | "mainnet-beta"): bigint {
   return cluster === "mainnet-beta" ? JUDGING_DAILY_CAP_SEN : UNVERIFIED_DAILY_CAP_SEN;
 }

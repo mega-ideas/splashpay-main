@@ -1026,192 +1026,192 @@
   ],
   "errors": [
     {
-      "code": 12000,
+      "code": 6000,
       "name": "Unauthorized",
       "msg": "Only the admin can do this"
     },
     {
-      "code": 12001,
+      "code": 6001,
       "name": "NotUpgradeAuthority",
       "msg": "Signer is not the program's upgrade authority"
     },
     {
-      "code": 12002,
+      "code": 6002,
       "name": "InvalidProgramData",
       "msg": "Program data account does not belong to this program"
     },
     {
-      "code": 12003,
+      "code": 6003,
       "name": "NoPendingAdmin",
       "msg": "No admin transfer is pending for this signer"
     },
     {
-      "code": 12004,
+      "code": 6004,
       "name": "ZeroAddress",
       "msg": "Address must not be the default (all zero) key"
     },
     {
-      "code": 12005,
+      "code": 6005,
       "name": "Paused",
       "msg": "Splash Pay is paused"
     },
     {
-      "code": 12006,
+      "code": 6006,
       "name": "CpiNotAllowed",
       "msg": "pay must be called directly, not through another program"
     },
     {
-      "code": 12007,
+      "code": 6007,
       "name": "ShopNotLive",
       "msg": "Shop is not live"
     },
     {
-      "code": 12008,
+      "code": 6008,
       "name": "InvalidShopStatus",
       "msg": "Unknown shop status"
     },
     {
-      "code": 12009,
+      "code": 6009,
       "name": "FeeBpsTooHigh",
       "msg": "Fee is above the 1% ceiling"
     },
     {
-      "code": 12010,
+      "code": 6010,
       "name": "LedgerShopMismatch",
       "msg": "Ledger page does not belong to this shop"
     },
     {
-      "code": 12011,
+      "code": 6011,
       "name": "LedgerPageMismatch",
       "msg": "Ledger page does not match the order number"
     },
     {
-      "code": 12012,
+      "code": 6012,
       "name": "LedgerPagesExhausted",
       "msg": "Too many ledger pages"
     },
     {
-      "code": 12013,
+      "code": 6013,
       "name": "OrderAlreadyPaid",
       "msg": "This order is already paid"
     },
     {
-      "code": 12014,
+      "code": 6014,
       "name": "MintDisabled",
       "msg": "This token is not enabled for payments"
     },
     {
-      "code": 12015,
+      "code": 6015,
       "name": "UnacknowledgedMintRisk",
       "msg": "Token carries a risk the admin has not acknowledged"
     },
     {
-      "code": 12016,
+      "code": 6016,
       "name": "TransferFeeNotSupported",
       "msg": "Token charges a transfer fee; not supported"
     },
     {
-      "code": 12017,
+      "code": 6017,
       "name": "TransferHookNotSupported",
       "msg": "Token has a transfer hook; not supported"
     },
     {
-      "code": 12018,
+      "code": 6018,
       "name": "NonTransferableMint",
       "msg": "Token is non-transferable"
     },
     {
-      "code": 12019,
+      "code": 6019,
       "name": "UnknownMintExtension",
       "msg": "Token has an extension Splash Pay does not know"
     },
     {
-      "code": 12020,
+      "code": 6020,
       "name": "InvalidMintData",
       "msg": "Could not read the mint"
     },
     {
-      "code": 12021,
+      "code": 6021,
       "name": "InvalidRiskFlags",
       "msg": "Acknowledged risk flags contain unknown bits"
     },
     {
-      "code": 12022,
+      "code": 6022,
       "name": "MissingIntentSignature",
       "msg": "Missing the Splash signature instruction before pay"
     },
     {
-      "code": 12023,
+      "code": 6023,
       "name": "MalformedIntentSignature",
       "msg": "Splash signature instruction is malformed"
     },
     {
-      "code": 12024,
+      "code": 6024,
       "name": "IntentSignerMismatch",
       "msg": "Intent was not signed by the Splash intent signer"
     },
     {
-      "code": 12025,
+      "code": 6025,
       "name": "MalformedIntent",
       "msg": "Intent has the wrong length or tag"
     },
     {
-      "code": 12026,
+      "code": 6026,
       "name": "IntentShopMismatch",
       "msg": "Intent is for a different shop"
     },
     {
-      "code": 12027,
+      "code": 6027,
       "name": "IntentMintMismatch",
       "msg": "Intent is for a different token"
     },
     {
-      "code": 12028,
+      "code": 6028,
       "name": "IntentPayerMismatch",
       "msg": "Intent is bound to a different payer"
     },
     {
-      "code": 12029,
+      "code": 6029,
       "name": "IntentExpired",
       "msg": "Intent has expired; ask for a new quote"
     },
     {
-      "code": 12030,
+      "code": 6030,
       "name": "IntentTtlTooLong",
       "msg": "Intent is valid for too long"
     },
     {
-      "code": 12031,
+      "code": 6031,
       "name": "ZeroAmount",
       "msg": "Amount must be greater than zero"
     },
     {
-      "code": 12032,
+      "code": 6032,
       "name": "AmountOverCap",
       "msg": "Amount is above the per-payment cap for this token"
     },
     {
-      "code": 12033,
+      "code": 6033,
       "name": "FeeTooHigh",
       "msg": "Fee is above the shop's fee rate"
     },
     {
-      "code": 12034,
+      "code": 6034,
       "name": "FeeAccountMissing",
       "msg": "Fee account is required when the fee is not zero"
     },
     {
-      "code": 12035,
+      "code": 6035,
       "name": "SelfPayment",
       "msg": "Payer and shop accounts must differ"
     },
     {
-      "code": 12036,
+      "code": 6036,
       "name": "SettlementMismatch",
       "msg": "Shop did not receive exactly the order amount"
     },
     {
-      "code": 12037,
+      "code": 6037,
       "name": "Overflow",
       "msg": "Arithmetic overflow"
     }

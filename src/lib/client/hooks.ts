@@ -10,7 +10,8 @@ export interface Loadable<T> {
 }
 
 /** Small fetch hook: JSON, abortable, optional polling. */
-export function useJson<T>(url: string | null, opts: { refreshMs?: number } = {}): Loadable<T> {
+export function useJson<T>(url: string | null, opts: { refreshMs?: number; headers?: Record<string, string> } = {}): Loadable<T> {
+  const headerKey = JSON.stringify(opts.headers ?? {});
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -19,7 +20,7 @@ export function useJson<T>(url: string | null, opts: { refreshMs?: number } = {}
   useEffect(() => {
     if (!url) return;
     const ctrl = new AbortController();
-    fetch(url, { signal: ctrl.signal, cache: "no-store" })
+    fetch(url, { signal: ctrl.signal, cache: "no-store", headers: JSON.parse(headerKey) as Record<string, string> })
       .then(async (r) => {
         const body = (await r.json().catch(() => ({}))) as T & { error?: string };
         if (!r.ok) throw new Error(body.error ?? `Request failed (${r.status})`);
@@ -31,7 +32,7 @@ export function useJson<T>(url: string | null, opts: { refreshMs?: number } = {}
         setError(e instanceof Error ? e.message : "Request failed");
       });
     return () => ctrl.abort();
-  }, [url, tick]);
+  }, [url, tick, headerKey]);
 
   useEffect(() => {
     if (!url || !opts.refreshMs) return;

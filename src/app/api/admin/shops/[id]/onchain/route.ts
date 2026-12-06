@@ -16,7 +16,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const admin = requireAdmin(req);
+    const admin = requireAdmin(req, { fresh: true });
     const { id } = await ctx.params;
     return json(await buildRegisterTransaction(id, admin));
   } catch (e) {

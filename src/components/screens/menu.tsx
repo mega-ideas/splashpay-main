@@ -147,21 +147,36 @@ export function MenuScreen({
     setPaying(true);
     setError(null);
     setStatus("Waiting for your approval…");
+    let signature: string;
     try {
-      const signature = await wallet.signAndSend(base64ToBytes(checkout.transaction.wire));
-      setStatus("Sent. Checking on Solana…");
-      const result = await waitForPaid(checkout.orderId, signature);
-      if (result.status === "rejected") {
-        setError(result.message ?? "That payment didn't match the order.");
-        setPaying(false);
+      signature = await wallet.signAndSend(base64ToBytes(checkout.transaction.wire));
+    } catch (e) {
+      // The wallet may fail after sending, so don't promise no money moved:
+      // ask the server, which reads the shop's ledger on Solana.
+      const id = checkout.orderId;
+      const check = (await fetch(`/api/orders/${id}/verify`, { method: "POST", body: "{}", headers: { "content-type": "application/json" } })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null)) as { status?: string } | null;
+      if (check?.status === "paid") {
+        router.push(`/receipt/${id}`);
         return;
       }
-      router.push(`/receipt/${checkout.orderId}`);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "The payment didn't go through. No money moved.");
+      setError(e instanceof Error ? e.message : "The payment didn't go through.");
       setPaying(false);
       setStatus(null);
+      return;
     }
+    setStatus("Sent. Checking on Solana…");
+    const proof = await getProof().catch(() => null);
+    const result = proof ? await waitForPaid(checkout.orderId, signature, proof) : null;
+    if (result?.status === "rejected") {
+      setError(result.message ?? "That payment didn't match the order.");
+      setPaying(false);
+      setStatus(null);
+      return;
+    }
+    // Paid, expired or still confirming: the receipt shows which, and keeps checking.
+    router.push(`/receipt/${checkout.orderId}`);
   }
 
   const q = checkout?.quote;

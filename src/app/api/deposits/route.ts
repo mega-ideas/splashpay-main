@@ -1,5 +1,6 @@
 import { listDeposits, scanDeposits } from "@/server/deposits";
 import { handle, json } from "@/server/http";
+import { clientKey, rateLimit } from "@/server/rate-limit";
 import { ADDRESS_RE } from "@/server/wallet-auth";
 import { CHECK_WINDOW_MS } from "@/lib/deposits/status";
 import { SCREENING_SOURCE } from "@/lib/screening";
@@ -12,6 +13,7 @@ export async function GET(req: Request) {
   try {
     const owner = new URL(req.url).searchParams.get("owner") ?? "";
     if (!ADDRESS_RE.test(owner)) return json({ error: "Bad address." }, { status: 400 });
+    rateLimit("read", `deposits:${clientKey(req)}:${owner}`);
     let scanError: string | null = null;
     try {
       await Promise.race([

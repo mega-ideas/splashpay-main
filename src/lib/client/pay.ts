@@ -1,13 +1,13 @@
 "use client";
 
-import { postJson } from "@/lib/client/hooks";
+import { proofJson } from "@/lib/client/wallet-proof";
 
 export function base64ToBytes(b64: string): Uint8Array {
   return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 }
 
 export interface VerifyResponse {
-  status: "paid" | "pending" | "rejected";
+  status: "paid" | "pending" | "expired" | "rejected";
   message?: string;
   order: { id: string };
 }
@@ -15,15 +15,16 @@ export interface VerifyResponse {
 /**
  * After the wallet sends, ask the server to verify until paid. Confirmation
  * usually lands in a few seconds; we keep trying for about a minute, then
- * leave the order "Checking" (the receipt page keeps polling).
+ * leave the order "Checking" (the receipt page keeps polling). `proof` is
+ * the payer's wallet proof: only the payer may report the signature.
  */
-export async function waitForPaid(orderId: string, signature: string, onTick?: (n: number) => void): Promise<VerifyResponse> {
+export async function waitForPaid(orderId: string, signature: string, proof: string, onTick?: (n: number) => void): Promise<VerifyResponse> {
   let last: VerifyResponse | null = null;
   for (let n = 0; n < 30; n++) {
     onTick?.(n);
     try {
-      last = await postJson<VerifyResponse>(`/api/orders/${orderId}/verify`, { signature });
-      if (last.status === "paid" || last.status === "rejected") return last;
+      last = await proofJson<VerifyResponse>(`/api/orders/${orderId}/verify`, proof, { signature });
+      if (last.status !== "pending") return last;
     } catch {
       /* transient: keep trying */
     }

@@ -14,7 +14,7 @@ import { amount, sheet } from "./fixtures/ui";
 async function cachedProof(page: Page, wallet = E2E_WALLET) {
   await page.addInitScript((w) => {
     const proof = btoa(JSON.stringify({ wallet: w, issuedAt: new Date().toISOString(), signature: "AAAA" }));
-    sessionStorage.setItem(`splash-proof:${w}`, proof);
+    sessionStorage.setItem(`splashz-proof:v2:${w}`, proof);
   }, wallet);
 }
 
@@ -187,7 +187,7 @@ test("a signed draft that Solana hasn't confirmed comes back as Sending, never R
 
   // It keeps checking /api/send/record (with the draft id) until Solana confirms.
   await expect(card.getByText("Paid", { exact: true })).toBeVisible({ timeout: 15_000 });
-  expect(recordBody).toEqual({ signature: SIG, from: E2E_WALLET, to: "aisyah", symbol: "USDC", amountBase: "11933175", draftId: "zd_e2e0000000000000000" });
+  expect(recordBody).toEqual({ signature: SIG, from: E2E_WALLET, to: "aisyah", symbol: "USDC", amountBase: "11933175", draftId: "zd_e2e0000000000000000", toAddress: AISYAH_WALLET });
   await expect(page.getByText("Paid RM 50.00 to @aisyah · 11.93 USDC")).toBeVisible();
   await expect(page.getByRole("link", { name: "See receipt" }).first()).toHaveAttribute("href", `/receipt/send/tx_${SIG}`);
 });

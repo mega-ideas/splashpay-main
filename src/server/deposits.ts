@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { address, signature as toSignature } from "@solana/kit";
 import { getDb } from "@/server/db";
-import { deposits, linkedWallets, orders, transfers, users } from "@/server/db/schema";
+import { deposits, linkedWallets, users } from "@/server/db/schema";
 import { ApiError } from "@/server/errors";
 import { withRpc } from "@/server/solana";
 import { getFx } from "@/server/coingecko";
@@ -108,17 +108,17 @@ export async function scanDeposits(owner: string, opts: { force?: boolean; extra
   const unique = [...new Set(candidates)];
   if (unique.length === 0) return 0;
 
-  // Skip what we already know: recorded deposits, café payments, Splash sends.
-  const [seenDeposits, seenOrders, seenSends] = await Promise.all([
-    db.select({ sig: deposits.txSig }).from(deposits).where(inArray(deposits.txSig, unique)),
-    db.select({ sig: orders.txSig }).from(orders).where(inArray(orders.txSig, unique)),
-    db.select({ sig: transfers.txSig }).from(transfers).where(inArray(transfers.txSig, unique)),
-  ]);
-  const skip = new Set([...seenDeposits, ...seenOrders, ...seenSends].map((r) => r.sig).filter(Boolean) as string[]);
-  // Café takings are order payments the shop didn't sign; they're settled by order, not screened here.
+  // Skip only what this wallet already recorded. Everything else that came in
+  // is recorded and screened, café takings and Splashz sends included: a
+  // signature on an order or a transfer says nothing about who the money
+  // came from (Activity hides the duplicates).
+  let user = await userFor(owner);
+  const seen = user
+    ? await db.select({ sig: deposits.txSig }).from(deposits).where(and(eq(deposits.userId, user.id), inArray(deposits.txSig, unique)))
+    : [];
+  const skip = new Set(seen.map((r) => r.sig));
   const fresh = unique.filter((s) => !skip.has(s));
 
-  let user = await userFor(owner);
   let added = 0;
   for (const sig of fresh) {
     const tx = await fetchParsed(sig);

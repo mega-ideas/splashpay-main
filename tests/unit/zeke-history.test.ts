@@ -23,12 +23,19 @@ vi.mock("@/server/db", async () => {
 const buildSend = vi.hoisted(() => vi.fn());
 vi.mock("@/server/send", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/server/send")>()), buildSend }));
 
+// RM 4.00 per USDC, so RM 50 is 12.5 USDC.
+vi.mock("@/server/coingecko", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/server/coingecko")>()),
+  getFx: async () => ({ myrPerUsdc: 400_000_000n, myrPerUsdt: 400_000_000n, usdcPegBps: 0, usdtPegBps: 0, asOf: new Date() }),
+}));
+const DEVNET_USDC = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
+
 function newWallet() {
   const secret = ed25519.utils.randomSecretKey();
   const wallet = getAddressDecoder().decode(ed25519.getPublicKey(secret));
   const proof = () => {
     const issuedAt = new Date(Date.now() - 1_000).toISOString();
-    const sig = ed25519.sign(new TextEncoder().encode(walletProofMessage(wallet, issuedAt)), secret);
+    const sig = ed25519.sign(new TextEncoder().encode(walletProofMessage(wallet, issuedAt, "localhost", "devnet")), secret);
     return encodeWalletProof({ wallet, issuedAt, signature: btoa(String.fromCharCode(...sig)) });
   };
   return { wallet, proof };
@@ -84,7 +91,7 @@ beforeAll(async () => {
     { id: "usr_bob", privyId: `wallet:${BOB.wallet}`, walletAddress: BOB.wallet, handle: "bob" },
     { id: "usr_aisyah", privyId: `wallet:${AISYAH}`, walletAddress: AISYAH, handle: "aisyah" },
   ]);
-  const ids = ["send", "race", "build", "settle", "cancel", "expire", "bobs"];
+  const ids = ["send", "race", "build", "settle", "short", "cancel", "expire", "bobs"];
   await c.insert(schema.zekeDrafts).values(
     ids.map((name, i) => ({
       id: `zd_${name.padEnd(20, "0")}`,
@@ -127,7 +134,13 @@ describe("buildDraftSend", () => {
     buildSend.mockResolvedValueOnce({ to: { handle: "aisyah", address: AISYAH }, amountSen: "5000" });
     const { buildDraftSend } = await import("@/server/zeke/drafts");
     await buildDraftSend(ALICE.wallet, id("build"), "USDC");
-    expect(buildSend).toHaveBeenCalledWith({ from: ALICE.wallet, toHandle: "aisyah", symbol: "USDC", amountSen: 5000n });
+    expect(buildSend).toHaveBeenCalledWith({
+      from: ALICE.wallet,
+      toHandle: "aisyah",
+      symbol: "USDC",
+      amountSen: 5000n,
+      expect: { address: AISYAH, moved: expect.stringContaining("@aisyah") },
+    });
   });
 
   it("refuses a draft that's already signed: it can't be paid twice", async () => {
@@ -138,25 +151,37 @@ describe("buildDraftSend", () => {
     expect(buildSend).not.toHaveBeenCalled();
   });
 
-  it("refuses when the @handle now points to another wallet", async () => {
-    buildSend.mockResolvedValueOnce({ to: { handle: "aisyah", address: BOB.wallet }, amountSen: "5000" });
+  it("asks buildSend to refuse if the @handle now points to another wallet, before anything is held", async () => {
+    buildSend.mockClear();
+    buildSend.mockResolvedValueOnce({ to: { handle: "aisyah", address: AISYAH }, amountSen: "5000" });
     const { buildDraftSend } = await import("@/server/zeke/drafts");
-    await expect(buildDraftSend(ALICE.wallet, id("build"), "USDC")).rejects.toMatchObject({ status: 409 });
+    await buildDraftSend(ALICE.wallet, id("build"), "USDC");
+    expect(buildSend.mock.calls[0]![0].expect.address).toBe(AISYAH);
   });
 });
 
 describe("settleDraftBySignature", () => {
   it("closes the draft once and posts the paid result once", async () => {
     const { markDraftSending, settleDraftBySignature } = await import("@/server/zeke/drafts");
-    await markDraftSending(ALICE.wallet, id("settle"), SIG_B, { symbol: "MYRC", amountBase: "50000000" });
+    await markDraftSending(ALICE.wallet, id("settle"), SIG_B, { symbol: "USDC", amountBase: "12500000" });
     const before = (await messagesOf("usr_alice")).length;
-    await settleDraftBySignature(ALICE.wallet, id("settle"), SIG_B, AISYAH);
-    await settleDraftBySignature(ALICE.wallet, id("settle"), SIG_B, AISYAH);
+    const sent = { mint: DEVNET_USDC, amountBase: 12_500_000n };
+    await settleDraftBySignature(ALICE.wallet, id("settle"), SIG_B, AISYAH, sent);
+    await settleDraftBySignature(ALICE.wallet, id("settle"), SIG_B, AISYAH, sent);
     expect(await draftRow(id("settle"))).toMatchObject({ status: "approved", txSig: SIG_B });
     const added = (await messagesOf("usr_alice")).slice(before);
     expect(added).toHaveLength(1);
     expect(added[0]).toMatchObject({ role: "zeke", kind: "result", draftId: id("settle") });
-    expect(added[0]!.text).toMatch(/^Paid RM 50\.00 to @aisyah · 50\.00 MYRC$/);
+    expect(added[0]!.text).toMatch(/^Paid RM 50\.00 to @aisyah · 12\.50 USDC$/);
+  });
+
+  it("doesn't settle on a send of less, another token, or another signature", async () => {
+    const { markDraftSending, settleDraftBySignature } = await import("@/server/zeke/drafts");
+    await markDraftSending(ALICE.wallet, id("short"), SIG_A, { symbol: "USDC", amountBase: "12500000" });
+    await settleDraftBySignature(ALICE.wallet, id("short"), SIG_A, AISYAH, { mint: DEVNET_USDC, amountBase: 1_000_000n });
+    await settleDraftBySignature(ALICE.wallet, id("short"), SIG_B, AISYAH, { mint: DEVNET_USDC, amountBase: 12_500_000n });
+    await settleDraftBySignature(ALICE.wallet, id("short"), SIG_A, AISYAH, { mint: "So11111111111111111111111111111111111111112", amountBase: 12_500_000n });
+    expect(await draftRow(id("short"))).toMatchObject({ status: "draft", txSig: SIG_A });
   });
 });
 

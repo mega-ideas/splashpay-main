@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { address, type Instruction } from "@solana/kit";
-import { MAX_TX_BYTES, withPriorityFee, wireBytes } from "@/server/tx";
+import { MAX_TX_BYTES, SPONSOR_HEADROOM_BYTES, txSizeLimit, withPriorityFee, wireBytes } from "@/server/tx";
 import { dropCloseAccount } from "@/server/jupiter";
 import { shopListingCheck } from "@/lib/orders/pay";
 import { shopReadiness, type OnchainShop } from "@/lib/solana/shop-admin";
@@ -37,6 +37,12 @@ describe("transaction size", () => {
     for (const n of [1, 2, 3, 100, MAX_TX_BYTES, MAX_TX_BYTES + 1]) {
       expect(wireBytes(Buffer.alloc(n).toString("base64"))).toBe(n);
     }
+  });
+
+  it("keeps room for a sponsor fee payer (one key and one signature)", () => {
+    expect(txSizeLimit(false)).toBe(1232);
+    expect(txSizeLimit(true)).toBe(1232 - SPONSOR_HEADROOM_BYTES);
+    expect(SPONSOR_HEADROOM_BYTES).toBe(32 + 64);
   });
 });
 

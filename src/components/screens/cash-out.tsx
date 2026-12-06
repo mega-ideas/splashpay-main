@@ -88,7 +88,8 @@ function AddressSheet({
     setBusy(true);
     setError(null);
     try {
-      const proof = await getProof();
+      // Changing where money is paid out needs a signature from the last 10 minutes.
+      const proof = await getProof({ fresh: true });
       const r = await proofJson<{ account: Account }>("/api/cash-out/accounts", proof, { exchange, address: addr.trim(), memo: memo.trim() || null });
       onSaved(r.account);
       onClose();

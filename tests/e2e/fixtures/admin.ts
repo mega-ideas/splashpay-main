@@ -36,7 +36,7 @@ export async function signInWithProof(page: Page, w: Wallet) {
   await page.addInitScript(
     ([address, value]) => {
       (window as unknown as Record<string, unknown>).__SPLASH_WATCH_WALLET__ = address;
-      sessionStorage.setItem(`splash-proof:${address}`, value);
+      sessionStorage.setItem(`splashz-proof:v2:${address}`, value);
     },
     [w.address, proof] as const,
   );

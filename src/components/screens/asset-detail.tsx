@@ -9,6 +9,7 @@ import { PillButton } from "@/components/glass/pill-button";
 import { TokenBadge } from "@/components/screens/assets";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, useJson, usePrices } from "@/lib/client/hooks";
+import { cachedProofHeaders } from "@/lib/client/wallet-proof";
 import { formatRinggit, formatUnits } from "@/lib/money";
 import { PEG_BAND_BPS, pegLine, pegVerdict, type PegCheck } from "@/lib/peg";
 import { publicConfig, solscanTx } from "@/lib/config";
@@ -156,7 +157,7 @@ export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
 }
 
 function ActivityList({ address, symbol }: { address: string; symbol: TokenSymbol }) {
-  const { data, error } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000 });
+  const { data, error } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000, headers: cachedProofHeaders(address) });
   const rows = data ? rowsFor(data.items, symbol) : [];
   return (
     <section data-rise className="flex flex-col gap-2" aria-labelledby="activity-title">

@@ -1,4 +1,4 @@
-import { test, expect, signIn, fakeApi, json, defaults, NOW } from "./fixtures/api";
+import { test, expect, signIn, signInWithCachedProof, fakeApi, json, defaults, NOW } from "./fixtures/api";
 import { E2E_WALLET } from "./fixtures/addresses";
 import { amount, sheet } from "./fixtures/ui";
 
@@ -166,7 +166,7 @@ test("your Earn: honest empty state when there's no position", async ({ page }) 
 });
 
 test("your Earn: the real position, and withdraw goes to the approve sheet; the test wallet can't sign", async ({ page }) => {
-  await signIn(page);
+  await signInWithCachedProof(page);
   let body: Record<string, unknown> | null = null;
   await fakeApi(page, {
     "/api/earn": {

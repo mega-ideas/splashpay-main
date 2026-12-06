@@ -22,10 +22,23 @@ export function transition(from: OrderStatus, to: OrderStatus): OrderStatus {
   return to;
 }
 
-/** An unpaid order whose intent has expired can no longer be paid on-chain. */
-export function effectiveStatus(status: OrderStatus, intentExpiresAt: Date | null, now = new Date()): OrderStatus {
-  if ((status === "created" || status === "pending") && intentExpiresAt && intentExpiresAt <= now) return "expired";
-  return status;
+/**
+ * After the intent's expiry the program refuses to pay (IntentExpired). A
+ * payment that landed in time is confirmed well within this margin.
+ */
+export const EXPIRY_GRACE_MS = 120_000;
+
+/**
+ * What the shop's on-chain ledger bit means for an unpaid order. The program
+ * sets the bit in the same instruction that moves the money, so a set bit is
+ * paid, and a clear bit after the intent's expiry (plus the grace) means no
+ * money moved. Until then the order stays open: the clock alone never says
+ * "expired", because a payment may still be confirming.
+ */
+export function ledgerDecision(bitSet: boolean, intentExpiresAt: Date | null, now = Date.now()): "paid" | "expired" | "open" {
+  if (bitSet) return "paid";
+  if (intentExpiresAt && now > intentExpiresAt.getTime() + EXPIRY_GRACE_MS) return "expired";
+  return "open";
 }
 
 export interface CartLine {

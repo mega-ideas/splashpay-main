@@ -1,12 +1,13 @@
 import "server-only";
 import { assertSpendable } from "@/server/deposits";
-import { address, getCompiledTransactionMessageDecoder, getTransactionDecoder, type Base64EncodedWireTransaction } from "@solana/kit";
+import { address, getAddressDecoder, getCompiledTransactionMessageDecoder, getTransactionDecoder, type Base64EncodedWireTransaction } from "@solana/kit";
 import { serverEnv } from "@/server/env";
 import { withRpc } from "@/server/solana";
 import { ApiError } from "@/server/errors";
 import { getFx } from "@/server/coingecko";
-import { enforceDailyCap, valueSen } from "@/server/spend";
-import { simulateWire, tokenAccountAmount, type Simulation } from "@/server/tx";
+import { keepHoldForDay, releaseHold, reserveDailyCap, SEND_HOLD_MS, valueSen } from "@/server/spend";
+import { simulateWireAs, tokenAccountAmount, type Simulation } from "@/server/tx";
+import { checkLendInstructions, tokenAccountAuthorities } from "@/lib/solana/swap-checks";
 import { associatedTokenAddress } from "@/lib/solana/splash-pay";
 import { publicConfig } from "@/lib/config";
 import { tokenBySymbol } from "@/lib/solana/tokens";
@@ -163,10 +164,18 @@ export function inspectLendTransaction(wireB64: string, owner: string): void {
   if (message.version !== "legacy" && message.version !== 0) throw new EarnUnavailableError("Jupiter Lend sent a transaction version we don't support.");
   if (message.staticAccounts[0] !== owner) throw new EarnUnavailableError("Jupiter Lend's transaction had the wrong fee payer.");
   if (message.header.numSignerAccounts !== 1) throw new EarnUnavailableError("Jupiter Lend's transaction asked for extra signers.");
-  for (const ix of message.instructions) {
+  const views = message.instructions.map((ix) => {
     const program = message.staticAccounts[ix.programAddressIndex];
     if (!program || !LEND_PROGRAMS.has(program)) throw new EarnUnavailableError("Jupiter Lend's transaction called a program we don't expect.");
-  }
+    return {
+      program,
+      data: ix.data ?? new Uint8Array(),
+      // An account from a lookup table has no static address here: it never matches the owner.
+      accounts: (ix.accountIndices ?? []).map((i) => ({ address: message.staticAccounts[i] ?? "", signer: i < message.header.numSignerAccounts })),
+    };
+  });
+  const bad = checkLendInstructions(views, owner);
+  if (bad) throw new EarnUnavailableError(bad);
 }
 
 export interface BuiltEarn {
@@ -175,6 +184,16 @@ export interface BuiltEarn {
   amountBase: string;
   simulation: Simulation;
 }
+
+/** The owner's account for the vault's share token (its program is read from the mint). */
+async function shareAccount(owner: string): Promise<string | null> {
+  const vault = await earnVault();
+  const mint = await withRpc((rpc) => rpc.getAccountInfo(address(vault.jlMint), { encoding: "base64", commitment: "confirmed" }).send());
+  if (!mint.value) return null;
+  return associatedTokenAddress(address(owner), address(vault.jlMint), address(mint.value.owner));
+}
+
+const sameKey = (a: Uint8Array, b: string) => getAddressDecoder().decode(a) === b;
 
 export async function buildEarn(input: { kind: "deposit" | "withdraw"; owner: string; amountBase: bigint | "max" }): Promise<BuiltEarn> {
   assertMainnet();
@@ -188,31 +207,81 @@ export async function buildEarn(input: { kind: "deposit" | "withdraw"; owner: st
   }
   if (amount <= 0n) throw new ApiError(400, input.kind === "withdraw" ? "Nothing to withdraw." : "Enter an amount.");
 
+  let hold: string | null = null;
   if (input.kind === "deposit") {
     const fx = await getFx();
-    await enforceDailyCap(input.owner, valueSen(token, amount, fx), fx);
     await assertSpendable(input.owner, token, amount);
+    // Held against today's limit; /api/earn/record keeps it for the day once it lands.
+    hold = await reserveDailyCap({ wallet: input.owner, amountSen: valueSen(token, amount, fx), kind: "earn", expiresAt: new Date(Date.now() + SEND_HOLD_MS), fx });
   }
+  try {
+    return await buildChecked(input.kind, input.owner, token, amount);
+  } catch (e) {
+    if (hold) await releaseHold(hold).catch(() => undefined);
+    throw e;
+  }
+}
 
-  const { transaction } = await lendFetch<{ transaction: string }>(`/earn/${input.kind}`, {
+async function buildChecked(kind: "deposit" | "withdraw", owner: string, token: ReturnType<typeof usdc>, amount: bigint): Promise<BuiltEarn> {
+  const { transaction } = await lendFetch<{ transaction: string }>(`/earn/${kind}`, {
     method: "POST",
-    body: JSON.stringify({ asset: token.mint, amount: amount.toString(), signer: input.owner }),
+    body: JSON.stringify({ asset: token.mint, amount: amount.toString(), signer: owner }),
   });
   if (typeof transaction !== "string") throw new EarnUnavailableError();
-  inspectLendTransaction(transaction, input.owner);
+  inspectLendTransaction(transaction, owner);
 
-  // Before and after (simulated) USDC in the owner's own token account.
-  const ata = await associatedTokenAddress(address(input.owner), address(token.mint), address(token.tokenProgram));
-  const pre = await withRpc((rpc) => rpc.getAccountInfo(ata, { encoding: "base64", commitment: "confirmed" }).send());
-  const before = tokenAccountAmount(pre.value ? pre.value.data[0] : null) ?? 0n;
-  const sim = await simulateWire(transaction as Base64EncodedWireTransaction, { watch: [ata] });
+  // Before and after (simulated): USDC in the owner's own account, and the
+  // vault shares the deposit buys (or the withdrawal burns).
+  const ata = await associatedTokenAddress(address(owner), address(token.mint), address(token.tokenProgram));
+  const shares = await shareAccount(owner);
+  const watch = shares ? [ata, shares] : [ata];
+  const pre = await withRpc((rpc) => rpc.getMultipleAccounts(watch.map((a) => address(a)), { encoding: "base64", commitment: "confirmed" }).send());
+  const before = tokenAccountAmount(pre.value[0] ? pre.value[0].data[0] : null) ?? 0n;
+  const sharesBefore = tokenAccountAmount(pre.value[1] ? pre.value[1].data[0] : null) ?? 0n;
+  // With sponsored fees the owner may hold no SOL: test-run with the sim fee payer.
+  const sim = await simulateWireAs(transaction as Base64EncodedWireTransaction, address(owner), watch);
   const { accounts, ...simulation } = sim;
-  if (simulation.ok) {
-    const after = tokenAccountAmount(accounts[0] ?? null) ?? 0n;
-    const check = checkEarnBalanceChange(input.kind, before, after, amount);
-    if (!check.ok) {
-      return { wire: transaction, kind: input.kind, amountBase: amount.toString(), simulation: { ...simulation, ok: false, error: check.reason } };
+  const fail = (reason: string): BuiltEarn => ({ wire: transaction, kind, amountBase: amount.toString(), simulation: { ...simulation, ok: false, error: reason } });
+  if (!simulation.ok) return { wire: transaction, kind, amountBase: amount.toString(), simulation };
+
+  const after = tokenAccountAmount(accounts[0] ?? null) ?? 0n;
+  const check = checkEarnBalanceChange(kind, before, after, amount);
+  if (!check.ok) return fail(check.reason);
+  // The USDC account must still be the owner's alone: no new owner, no delegate.
+  const auth = accounts[0] ? tokenAccountAuthorities(Buffer.from(accounts[0], "base64")) : null;
+  if (!auth || !sameKey(auth.owner, owner) || auth.hasDelegate) return fail("Jupiter Lend's transaction would change who controls your USDC.");
+  if (shares) {
+    const sharesAfter = tokenAccountAmount(accounts[1] ?? null) ?? 0n;
+    if (kind === "deposit" ? sharesAfter <= sharesBefore : sharesAfter >= sharesBefore) {
+      return fail(kind === "deposit" ? "The test run didn't add Earn shares to your account." : "The test run didn't take Earn shares from your account.");
     }
+    const sAuth = accounts[1] ? tokenAccountAuthorities(Buffer.from(accounts[1], "base64")) : null;
+    if (sAuth && (!sameKey(sAuth.owner, owner) || sAuth.hasDelegate)) return fail("Jupiter Lend's transaction would change who controls your Earn shares.");
   }
-  return { wire: transaction, kind: input.kind, amountBase: amount.toString(), simulation };
+  return { wire: transaction, kind, amountBase: amount.toString(), simulation };
+}
+
+/**
+ * Count a landed Earn deposit toward today's limit: the owner's USDC went
+ * down by `amount` in a successful transaction that called Jupiter Lend.
+ * Repeats are harmless (one hold per transaction).
+ */
+export async function recordEarnDeposit(owner: string, signature: string): Promise<{ status: "recorded" | "pending" | "rejected" }> {
+  assertMainnet();
+  const token = usdc();
+  const tx = await withRpc((rpc) =>
+    rpc
+      .getTransaction(signature as Parameters<typeof rpc.getTransaction>[0], { commitment: "confirmed", maxSupportedTransactionVersion: 0, encoding: "json" })
+      .send(),
+  );
+  if (!tx?.meta) return { status: "pending" };
+  if (tx.meta.err) return { status: "rejected" };
+  const callsLend = (tx.meta.logMessages ?? []).some((l) => l.startsWith("Program jup3YeL8QhtSx1e253b2FDvsMNC87fDrgQZivbrndc9 invoke"));
+  const bal = (list: typeof tx.meta.preTokenBalances) =>
+    (list ?? []).filter((b) => b.owner === owner && b.mint === token.mint).reduce((t, b) => t + BigInt(b.uiTokenAmount.amount), 0n);
+  const spent = bal(tx.meta.preTokenBalances) - bal(tx.meta.postTokenBalances);
+  if (!callsLend || spent <= 0n) return { status: "rejected" };
+  const fx = await getFx();
+  await keepHoldForDay({ wallet: owner, amountSen: valueSen(token, spent, fx), txSig: signature });
+  return { status: "recorded" };
 }

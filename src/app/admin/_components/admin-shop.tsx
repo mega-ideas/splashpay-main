@@ -13,6 +13,7 @@ import { formatRinggit } from "@/lib/money";
 import { solscanAccount, solscanTx } from "@/lib/config";
 import { MAX_REJECT_REASON, type AdminAction } from "@/lib/shop-applications";
 import { useAdmin } from "./admin-gate";
+import { useWalletProof } from "@/lib/client/wallet-proof";
 import { Refused, StatusChip, adminFetch, short, type AdminResult } from "./admin-list";
 
 interface Detail {
@@ -84,6 +85,7 @@ const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)
 
 export function AdminShop({ id }: { id: string }) {
   const { proof } = useAdmin();
+  const getProof = useWalletProof();
   const wallet = useSplashWallet();
   const router = useRouter();
   const [res, setRes] = useState<AdminResult<Detail> | null>(null);
@@ -118,7 +120,13 @@ export function AdminShop({ id }: { id: string }) {
   async function act(action: AdminAction) {
     setBusy(action);
     setProblem(null);
-    const r = await adminFetch<Detail | { deleted: true }>(base, proof, action === "reject" ? { action, reason } : { action });
+    // Changes need a signature from the last 10 minutes, not just the session's.
+    const fresh = await getProof({ fresh: true }).catch(() => null);
+    if (!fresh) {
+      setBusy(null);
+      return setProblem("Confirm it's your wallet to make changes.");
+    }
+    const r = await adminFetch<Detail | { deleted: true }>(base, fresh, action === "reject" ? { action, reason } : { action });
     setBusy(null);
     if (!r.ok || !r.data) return setProblem(r.error);
     if ("deleted" in r.data) return router.push("/admin");
@@ -133,7 +141,7 @@ export function AdminShop({ id }: { id: string }) {
     setProblem(null);
     setSent(null);
     try {
-      const r = await adminFetch<Built>(`${base}/onchain`, proof, {});
+      const r = await adminFetch<Built>(`${base}/onchain`, await getProof({ fresh: true }), {});
       if (!r.ok || !r.data) throw new Error(r.error ?? "Couldn't build the transaction.");
       if (!r.data.simulation.ok) throw new Error(`The test run failed: ${r.data.simulation.error ?? "unknown error"}. Nothing was sent.`);
       // The admin's own wallet signs and pays the rent. Splash's server signs nothing.
