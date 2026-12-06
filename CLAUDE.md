@@ -1,4 +1,6 @@
-# Splash Pay (splashpay-main)
+# Splashz (repo: splashpay-main)
+
+The app is called **Splashz** (decision D44). The repo and the `splash_pay` program keep their names.
 
 Non-custodial mobile web payments app on Solana, by Move Labs Tech Sdn Bhd (Malaysia). Built for the CoinGecko x Superteam "Long Tail" hackathon, Consumer Apps track. Submit by 15 Dec 2026 daytime MYT (hard close 16 Dec 07:59 MYT).
 
@@ -7,10 +9,11 @@ The hero: a customer scans a café table QR, orders, pays in USDC; CoinGecko pri
 ## Read first
 
 - `private/Splash_Pay_Solana_build_spec.md`: scope, priorities, routes, data model, flows, theme tokens (section 7a), tests. **Source of truth.**
-- `private/Splash_Pay_Solana_CEO_review.md`: decisions D1–D42 and failure modes.
+- `private/Splash_Pay_Solana_CEO_review.md`: decisions D1–D58 and failure modes. D44–D58 (6 Dec) change the name, look, nav, Zeke, Grow, themes and Card.
 - `private/Splash Pay Solana hackathon build.md`: research and the day-by-day calendar.
-- The "Splash Pay mobile v7" design canvas (49 screens): structure, copy and states for every screen. The look is Calm solid (below).
-- `design/aurora-light/G01–G14.png`, `design/aurora-dark-kopi-night/K01–K14.png` and `design/glass_flow_1–4.png`: layout and flow references from the earlier glass look.
+- The "Splash Pay mobile v7" design canvas (49 screens): structure, copy and states for every screen, plus the 6 Dec changes in spec section 0a.
+- The look is **Splashz white fintech** (below and spec section 7a). References: `design/splashz/*.png` and the "Splashz preview" artifact Sky shares.
+- The old glass PNGs are retired; don't copy their look.
 
 `private/` is in `.gitignore`. Never commit it, quote it in commits, or copy partner details out of it.
 
@@ -20,17 +23,25 @@ The hero: a customer scans a café table QR, orders, pays in USDC; CoinGecko pri
 - **Never touch keys.** Don't create, read, request or handle private keys or seed phrases, and don't sign or deploy. Sebastian deploys with his own credentials. If a step needs a key, stop and say which env var is needed.
 - **Don't name the payments partner** anywhere in this repo: code, comments, README, commits, UI copy. Say "licensed payments partner".
 - **Nothing fabricated.** Anything not real sits behind a flag and shows "Coming soon". There's no simulated DuitNow payout, card or KYC.
-- **Non-custodial.** Splash never holds user funds. The one on-chain program (`programs/splash-pay`, decision D43 below) is pass-through: it owns no token accounts and moves money only from the signer's account straight to the shop's own account. Every money movement is a transaction the user signs in their Privy embedded wallet.
+- **Non-custodial.** Splashz never holds user funds. The one on-chain program (`programs/splash-pay`, decision D43 below) is pass-through: it owns no token accounts and moves money only from the signer's account straight to the shop's own account. Every money movement is a transaction the user signs in their Privy embedded wallet.
 - **Money is integers** in the smallest unit (sen, token base units). Never floats.
 - **Collect no ID data.** KYC is design-only.
 - **No third-party logos.** Coin images load from the CoinGecko API at runtime, with "Price data by CoinGecko" attribution.
 - **Shop names** are fictional, or the real café that signed up. The fallback is "Demo shop by Move Labs", labelled on every screen.
 - **Copy:**
-  - Say "Splash never holds your money".
+  - The app is "Splashz". Say "Splashz never holds your money".
   - Never write "Pay a supplier".
   - Never call MYRC "Shariah compliant".
   - Funds are by a "Licensed fund manager".
-  - The card is "Issued by a licensed partner" and is never called non-custodial.
+  - The card is a concept with sample data (D51):
+    - the banner reads "Concept with sample data. Splashz Card isn't available";
+    - fine print: "Splashz is a non-custodial interface: it doesn't lend, set rates or hold your assets."
+    - Never "Splashz Credit" or "Loan", and no borrow button.
+  - Shariah labels (D54):
+    - SC ruling with meeting and date;
+    - "No SC Shariah ruling yet" isn't a verdict;
+    - Earn is "Interest-based, not Shariah-compliant in our assessment".
+  - Rates are "variable", with source and date.
 
 ## Stack
 
@@ -61,7 +72,7 @@ Added 5 Dec 2026 at the owner's request for a strong Rust backend. It supersedes
 
 ## Build order
 
-1. Theme tokens and base components first: `GlassCard`, `Sheet`, `BottomNav`, `Orb`, `PillButton`, `Amount`. Then light and dark (Kopi Night) via CSS variables, System / Light / Dark, with no flash on load.
+1. Theme tokens (Splashz white fintech, spec 7a) and base components: `Sheet`, `BottomNav`, `Orb` (icon tile), `PillButton`, `Amount`. Clean is the default theme, in light and dark via CSS variables (System / Light / Dark), no flash on load. Lime, Midnight and Coral are token blocks (D56).
 2. Café checkout paid in USDC: Solana Pay reference + memo `SPL-<orderId>`, simulate, approve sheet, verify by reference and the shop's balance change.
 3. Café orders and takings feed.
 4. Add money and receive, deposit detection, "Checking" state, link wallet (Phantom, signed message).
@@ -69,17 +80,48 @@ Added 5 Dec 2026 at the owner's request for a strong Rust backend. It supersedes
 6. Cash out to my Hata / my BLOX (saved own-exchange address and memo, first send capped at RM 20).
 7. Earn: Jupiter Lend deposit and withdraw; café "Move today's USDC to Earn".
 8. Settings → Security: sign-in methods, export key via Privy, backup prompt. Settings → Appearance.
-9. P1 starts only after an RM5 mainnet smoke test passes on every P0 flow: Market, Shops, Zeke drafts.
+9. P1 starts only after an RM5 mainnet smoke test passes on every P0 flow:
+   - must ship: Pay from Earn (D52), Split the table (D53);
+   - then: Market tab (D48), Zeke button on every screen (D47), Themes (D56), Stake SOL as JupSOL (D50), Shops, Zeke drafts;
+   - P2: Design your card with five colours (D57) and an NFT from the user's wallet (D58).
 
-## Design system: Calm solid
+## Design system: Splashz white fintech (D45–D49)
 
-Replaced Aurora glass on 5 Dec 2026 at the owner's request: the glass look was too shiny. This supersedes spec section 7a's glass recipe and orb gradients. Spec 7a's colour roles and type still apply.
+Replaces Calm solid and Aurora glass (6 Dec 2026). Spec section 7a has the tokens and the five-style table.
 
+**Tokens**
 - Tokens live in `src/app/globals.css`. Components use tokens only, never raw hex.
-- Plain ground (`--bg-base`), solid cards with a 1px hairline border, flat tinted icon circles (`Orb`), a solid primary button, and one solid gold accent (the Scan button). No glow, blur, gloss or gradients.
-- The class names `.glass`, `.orb` and `GlassCard` are kept for history; they draw solid, flat surfaces.
-- Screen structure and copy follow the frozen v7 canvas ("Splash Pay mobile v7"); the PNGs in `design/` show the old glass look and are layout references only.
+- **Clean** is the default theme. **Lime, Midnight and Coral** are themes the user picks in Profile → Theme (D56). Each works in light and dark.
+- Use `data-palette="clean|lime|midnight|coral"` on `<html>`, separate from light and dark. Theme blocks hold tokens only (fonts, radii, page colour, accent, button, card gradient). Midnight's dark Home hero is the one structural difference, driven by `--hero-bg`.
+- Save the theme in `user_prefs` and a `splashz-theme` cookie, and apply it in `<head>` before paint.
+- Take theme and card colours from spec 7a, not from the preview. Lime, Coral and Electric were shifted off other brands' exact colours. Never name another brand in the UI.
+
+**Surfaces**
+- White cards on a light grey page with a soft accent glow at the top.
+- Flat icon tiles, one accent colour, big amounts with small dimmed decimals.
+- Floating nav pill: Home, Grow, Scan, Card, Market.
+- Sheets slide over a dimmed screen.
+
+**Zeke (D47)**
+- A sparkle button at the top right of every screen header.
+- Home keeps the "Ask Zeke" bar.
+- The floating Zeke is a Settings toggle, off by default.
+
+**Motion (D49)**
+- Keep `src/components/motion/action-motion.ts` and `stagger-tiles.tsx` unchanged.
+- Home actions: Add, Receive, Send, More. Cash out lives in More.
 - `prefers-reduced-motion` turns animation off.
+
+**Card (D51, D57, D58)**
+- Concept with sample data. "Design your card" offers five colours: Clean, Electric, Lime, Midnight, Coral. Until the user picks, the card follows the theme.
+- Optional NFT on the right middle of the card, from the user's own wallet only:
+  - Helius DAS `getAssetsByOwner`, rendered from `cdn_uri`;
+  - verified collections, still images, source ≤ `CARD_NFT_MAX_MB` (20);
+  - no NFT names or links on the card;
+  - ownership re-checked when Card opens.
+- No file uploads. "Join the waitlist" saves the design; nothing is issued.
+
+**Layout**
 - The Scan camera screen is dark in both themes.
 - Mobile first at 390×844. Touch targets are at least 44px.
 
