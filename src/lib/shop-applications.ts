@@ -8,8 +8,13 @@
 import { z } from "zod";
 import { isAddress } from "@solana/kit";
 import { MAX_ITEM_SEN, SHOP_CATEGORIES, shopSlugSchema, type ShopStatus } from "@/lib/shops";
+import { parseRinggit, formatRinggit } from "@/lib/money";
 
 export const MAX_MENU_ITEMS = 50;
+
+/** Menu sections the owner is offered; they may type their own. */
+export const MENU_CATEGORY_SUGGESTIONS = ["Drinks", "Food", "Toast", "Kuih", "Rice", "Dessert"] as const;
+export const MAX_MENU_CATEGORY = 24;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
@@ -27,6 +32,13 @@ export const applicationMenuItemSchema = z
       .refine((s) => s === "" || PLAIN.test(s), "Use letters, numbers and simple punctuation in the description.")
       .default(""),
     priceMyrSen: z.number().int("Prices are whole sen, e.g. 350 for RM 3.50.").min(1).max(MAX_ITEM_SEN),
+    /** Optional menu section ("Drinks"); empty means none. */
+    category: z
+      .string()
+      .trim()
+      .max(MAX_MENU_CATEGORY, `Keep the category to ${MAX_MENU_CATEGORY} characters.`)
+      .refine((s) => s === "" || PLAIN.test(s), "Use letters, numbers and simple punctuation in the category.")
+      .default(""),
   })
   .strict();
 
@@ -49,12 +61,16 @@ export const applicationSchema = z
       .default(null),
     /** The wallet that receives takings: the owner's own, proven by signature. */
     settlementWallet: z.string().trim().refine((a) => isAddress(a), "Not a Solana address."),
-    menu: z.array(applicationMenuItemSchema).min(1, "Add at least one item to your menu.").max(MAX_MENU_ITEMS),
+    /**
+     * The menu. Left out when the owner sends their details (step 1), before
+     * there is one: the saved menu is then kept as it is.
+     */
+    menu: z.array(applicationMenuItemSchema).min(1, "Add at least one item to your menu.").max(MAX_MENU_ITEMS).optional(),
   })
   .strict()
   .superRefine((a, ctx) => {
     const seen = new Set<string>();
-    a.menu.forEach((m, i) => {
+    a.menu?.forEach((m, i) => {
       const key = m.name.toLowerCase();
       if (seen.has(key)) ctx.addIssue({ code: "custom", path: ["menu", i, "name"], message: `"${m.name}" is on the menu twice.` });
       seen.add(key);
@@ -99,6 +115,43 @@ export function uniqueSlug(base: string, taken: ReadonlySet<string>): string {
   throw new Error("no free slug");
 }
 
+/** What the owner typed for one menu item, before it's checked. */
+export interface MenuItemEntry {
+  name: string;
+  description: string;
+  /** Ringgit as typed, e.g. "3.50". */
+  price: string;
+  category: string;
+}
+
+/**
+ * Check one item for the owner's menu editor: a name, a price in ringgit
+ * (stored as whole sen), an optional category, and no name twice. `editing`
+ * is the index of the item being changed, so it doesn't clash with itself.
+ */
+export function checkMenuItem(
+  entry: MenuItemEntry,
+  menu: ReadonlyArray<{ name: string }>,
+  editing: number | null = null,
+): { ok: true; item: ApplicationMenuItem } | { ok: false; problem: string } {
+  let sen: number;
+  try {
+    sen = Number(parseRinggit(entry.price));
+  } catch {
+    return { ok: false, problem: "Type the price in ringgit, e.g. 3.50." };
+  }
+  const name = entry.name.trim();
+  if (!name) return { ok: false, problem: "Give the item a name." };
+  if (sen < 1 || sen > MAX_ITEM_SEN) return { ok: false, problem: `Prices go from RM 0.01 to ${formatRinggit(MAX_ITEM_SEN)}.` };
+  if (menu.some((m, i) => i !== editing && m.name.trim().toLowerCase() === name.toLowerCase())) {
+    return { ok: false, problem: `"${name}" is on the menu already.` };
+  }
+  if (editing === null && menu.length >= MAX_MENU_ITEMS) return { ok: false, problem: `Up to ${MAX_MENU_ITEMS} items for now.` };
+  const r = applicationMenuItemSchema.safeParse({ name, description: entry.description, priceMyrSen: sen, category: entry.category });
+  if (!r.success) return { ok: false, problem: r.error.issues[0]?.message ?? "Something in this item isn't right." };
+  return { ok: true, item: r.data };
+}
+
 // ------------------------------------------------------------ review
 
 /** What the owner sees for each status. */
@@ -115,19 +168,49 @@ export const OWNER_STATUS: Record<ShopStatus, { label: string; body: string }> =
     label: "Live",
     body: "Customers can scan your table codes, order and pay. Takings go straight to your own wallet.",
   },
+  rejected: {
+    label: "Not approved",
+    body: "A Splash admin couldn't approve your shop yet. Fix what they asked for and send it again.",
+  },
 };
 
-export type AdminAction = "approve" | "golive" | "pause" | "delete";
+/** The Splash review's chip on the Verify step. */
+export const REVIEW_CHIP: Record<ShopStatus, string> = {
+  pending: "In review",
+  approved: "Approved",
+  live: "Live",
+  rejected: "Not approved",
+};
 
-/** Which admin actions a status allows. Reject needs a schema change (see the admin screen). */
+/** The owner can change their application while it waits, or after it was turned down. */
+export function ownerCanEdit(status: ShopStatus): boolean {
+  return status === "pending" || status === "rejected";
+}
+
+/**
+ * The status after the owner saves their application: a new one, a change
+ * while waiting, or "Fix and send again" after a rejection all wait for an
+ * admin again. Once approved, only Splash can change it.
+ */
+export function statusAfterOwnerSave(current: ShopStatus | null): "pending" {
+  if (current !== null && !ownerCanEdit(current)) throw new Error(`the owner can't change a ${current} shop`);
+  return "pending";
+}
+
+export type AdminAction = "approve" | "reject" | "golive" | "pause" | "delete";
+
+/** Which admin actions a status allows. */
 export function allowedActions(status: ShopStatus): AdminAction[] {
   switch (status) {
     case "pending":
-      return ["approve", "delete"];
+      return ["approve", "reject", "delete"];
     case "approved":
       return ["golive"];
     case "live":
       return ["pause"];
+    case "rejected":
+      // The owner fixes it and sends it again (back to pending), or an admin removes it.
+      return ["delete"];
   }
 }
 
@@ -135,14 +218,25 @@ export function allowedActions(status: ShopStatus): AdminAction[] {
 export function nextStatus(status: ShopStatus, action: Exclude<AdminAction, "delete">): ShopStatus {
   if (!allowedActions(status).includes(action)) throw new Error(`can't ${action} a ${status} shop`);
   if (action === "approve") return "approved";
+  if (action === "reject") return "rejected";
   if (action === "golive") return "live";
   // Pause: back to approved. Still listed, but createCheckout refuses anything not live.
   return "approved";
 }
 
-/** Order for the admin list: applications first, then approved, then live; by name within each. */
+export const MAX_REJECT_REASON = 280;
+
+/** Why an admin turned an application down. The owner sees it, so it's required and short. */
+export const rejectReasonSchema = z
+  .string()
+  .trim()
+  .min(1, "Give the owner a reason.")
+  .max(MAX_REJECT_REASON, `Keep the reason to ${MAX_REJECT_REASON} characters.`)
+  .refine((s) => [...s].every((c) => c === "\n" || (c.charCodeAt(0) >= 32 && c.charCodeAt(0) !== 127)), "Use plain text in the reason.");
+
+/** Order for the admin list: applications first, then approved, live, not approved; by name within each. */
 export function adminSort<T extends { status: string; name: string }>(rows: T[]): T[] {
-  const rank: Record<string, number> = { pending: 0, approved: 1, live: 2 };
+  const rank: Record<string, number> = { pending: 0, approved: 1, live: 2, rejected: 3 };
   return [...rows].sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9) || a.name.localeCompare(b.name));
 }
 
@@ -162,6 +256,8 @@ export interface MyApplication {
   city: string | null;
   ssmNo: string | null;
   status: ShopStatus;
+  /** Set only while the status is "rejected". */
+  rejectReason: string | null;
   settlementWallet: string;
   menu: ApplicationMenuItem[];
   takesOrders: boolean;

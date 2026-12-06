@@ -290,7 +290,7 @@ export function dailyEarnSen(principalSen: bigint, rateBps: number): bigint {
 export const EARN_TRUST = "In your own wallet · you sign every move · withdraw any time";
 
 /** "Pay from Earn" is not built: one title and one line wherever it shows. */
-export const PAY_FROM_EARN = { title: "Pay from Earn", body: "Your money earns until the second you pay" } as const;
+export const PAY_FROM_EARN = { title: "Pay from Earn", body: "Tops up a payment when your wallet runs short" } as const;
 
 /** Vaults you can look at but not deposit into from Splash yet. */
 export const COMPARE_ONLY_COUNT = VAULTS.filter((v) => !v.actionable).length;

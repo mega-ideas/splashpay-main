@@ -1,16 +1,32 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { CheckCircle, FileText, Microphone, Paperclip, PencilSimpleLine, ShieldWarning, Sparkle, XCircle } from "@phosphor-icons/react";
+import {
+  ChartBar,
+  CheckCircle,
+  FileText,
+  Microphone,
+  Paperclip,
+  PencilSimpleLine,
+  PiggyBank,
+  ShieldCheck,
+  ShieldWarning,
+  Sparkle,
+  WarningCircle,
+  XCircle,
+} from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
-import { PillButton } from "@/components/glass/pill-button";
-import { formatRinggit } from "@/lib/money";
+import { PillButton, PillLink } from "@/components/glass/pill-button";
+import { formatRinggit, formatUnits } from "@/lib/money";
 import { HANDLE_RE } from "@/lib/handles";
 import { EASE } from "@/lib/motion";
-import { msUntilExpiry, type ZekeDraft } from "@/lib/zeke/draft";
-import { starterExamples, type Lang } from "@/lib/zeke/copy";
+import { solscanTx } from "@/lib/config";
+import { SENDING_STALE_MS, draftPhase, msUntilExpiry, sendingIsStale, type DraftPhase, type ZekeDraft } from "@/lib/zeke/draft";
+import { starterExamples, zekeText, type Lang } from "@/lib/zeke/copy";
+import type { WeekSpending } from "@/lib/zeke/insights";
 import type { ClientCaps } from "@/components/zeke/zeke-client";
 import { cn } from "@/lib/cn";
 
@@ -152,58 +168,95 @@ export function RefusalCard({ reason, injection }: { reason: string; injection: 
   );
 }
 
-const STATUS_LABEL: Record<ZekeDraft["status"], string> = {
-  draft: "Ready for you to approve",
-  approved: "Approved and sent",
-  expired: "Expired",
-  rejected: "Cancelled",
-};
-
 /** Calls `onExpire` once when an open draft's 10-minute window ends. */
-function useExpiryTimer(status: ZekeDraft["status"], expiresAt: string, onExpire: () => void) {
+function useExpiryTimer(open: boolean, expiresAt: string, onExpire: () => void) {
   const expire = useRef(onExpire);
   useEffect(() => {
     expire.current = onExpire;
   }, [onExpire]);
   useEffect(() => {
-    if (status !== "draft") return;
+    if (!open) return;
     const t = window.setTimeout(() => expire.current(), msUntilExpiry({ expiresAt }));
     return () => window.clearTimeout(t);
-  }, [status, expiresAt]);
+  }, [open, expiresAt]);
 }
+
+/** Re-render once when a signed draft has waited long enough to call it stale. */
+function useStaleAt(sending: ZekeDraft["sending"], active: boolean): boolean {
+  const [, bump] = useState(0);
+  const stale = active && sendingIsStale({ sending });
+  useEffect(() => {
+    if (!active || stale || !sending) return;
+    const wait = Math.max(0, Date.parse(sending.at) + SENDING_STALE_MS - Date.now());
+    const t = window.setTimeout(() => bump((n) => n + 1), Math.min(wait + 50, 2 ** 31 - 1));
+    return () => window.clearTimeout(t);
+  }, [active, stale, sending]);
+  return stale;
+}
+
+const PHASE_KEY = { open: "phaseOpen", sending: "phaseSending", paid: "phasePaid", cancelled: "phaseCancelled", expired: "phaseExpired" } as const;
+
+const PHASE_COLOR: Record<DraftPhase, string> = {
+  open: "var(--violet-text)",
+  sending: "var(--teal-text)",
+  paid: "var(--green-text)",
+  cancelled: "var(--text-sub)",
+  expired: "var(--gold-text)",
+};
+
+export const receiptHref = (txSig: string) => `/receipt/send/tx_${txSig}`;
+
+const textLink = "press inline-flex min-h-11 items-center text-[14px] font-semibold text-teal underline-offset-4 hover:underline";
 
 export function DraftCard({
   draft,
+  lang,
+  capSen,
+  pay,
+  decimalsOf,
   busy,
   onReview,
-  onEdit,
+  editHref,
   onCancel,
   onExpire,
 }: {
   draft: ZekeDraft;
+  lang: Lang;
+  /** Zeke's limit (zekeCapSen), for "Within your RM 200 daily limit". */
+  capSen: string;
+  /** The token it would pay in and whether the balance is too low; null while balances load. */
+  pay: { symbol: string; low: boolean } | null;
+  decimalsOf: (symbol: string) => number;
   busy: boolean;
   onReview: () => void;
-  onEdit: () => void;
+  editHref: string;
   onCancel: () => void;
   /** The card's window ended while it was open: mark it expired. */
   onExpire: () => void;
 }) {
   const reduce = useReducedMotion();
-  const open = draft.status === "draft";
-  useExpiryTimer(draft.status, draft.expiresAt, onExpire);
+  const say = zekeText(lang);
+  const phase = draftPhase(draft);
+  const open = phase === "open";
+  useExpiryTimer(open, draft.expiresAt, onExpire);
+  const stale = useStaleAt(draft.sending ?? null, phase === "sending");
+  const amount = formatRinggit(BigInt(draft.amountSen));
+  const paidWith = draft.sending ? `${formatUnits(BigInt(draft.sending.amountBase), decimalsOf(draft.sending.symbol), 2)} ${draft.sending.symbol}` : null;
   const link = "press inline-flex min-h-11 items-center px-4 text-[15px] font-semibold underline-offset-4 hover:underline disabled:opacity-45";
   return (
-    <GlassCard rise={false} className="p-4" aria-label={`Draft: ${formatRinggit(BigInt(draft.amountSen))} to @${draft.to.handle}`}>
+    <GlassCard rise={false} className="p-4" aria-label={`Draft: ${amount} to @${draft.to.handle}`} data-phase={phase}>
       <motion.p
-        key={draft.status}
-        role={draft.status === "expired" ? "status" : undefined}
-        className="text-[13px] font-bold"
-        style={{ color: draft.status === "expired" ? "var(--gold-text)" : "var(--violet-text)" }}
+        key={phase}
+        role={phase === "open" ? undefined : "status"}
+        className="flex items-center gap-1.5 text-[13px] font-bold"
+        style={{ color: PHASE_COLOR[phase] }}
         initial={reduce ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.18, ease: EASE.signature }}
       >
-        {STATUS_LABEL[draft.status]}
+        {phase === "paid" ? <CheckCircle size={16} weight="fill" aria-hidden="true" /> : null}
+        {phase === "sending" ? <span className="dot-breathe h-2 w-2 rounded-full" style={{ background: "var(--teal-text)" }} aria-hidden="true" /> : null}
+        {say[PHASE_KEY[phase]]}
       </motion.p>
       <div className="mt-2 flex items-center gap-3">
         <Avatar handle={draft.to.handle} />
@@ -213,17 +266,63 @@ export function DraftCard({
             @{draft.to.handle} · {draft.saved ? "saved recipient" : "new to you"}
           </span>
         </span>
-        <span className="tabular text-[20px] font-semibold">{formatRinggit(BigInt(draft.amountSen))}</span>
+        <span className="tabular text-[20px] font-semibold">{amount}</span>
       </div>
       {draft.note ? <p className="mt-2 text-[14px] text-sub">“for {draft.note}”</p> : null}
-      <p className="mt-2 text-[13px] text-sub">
-        {draft.status === "expired"
-          ? "Nothing moved. Ask Zeke again for a fresh draft."
-          : `Free between Splash users · nothing moves until you approve${open ? ` · expires ${timeOf(draft.expiresAt)}` : ""}`}
-      </p>
+
+      {open ? (
+        <>
+          <p className="mt-2 text-[13px] text-sub">
+            {[pay ? say.paysIn(pay.symbol) : null, say.free, say.expires(timeOf(draft.expiresAt))].filter(Boolean).join(" · ")}
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-sub">
+            <ShieldCheck size={15} weight="fill" className="shrink-0" style={{ color: "var(--green-text)" }} aria-hidden="true" />
+            {say.withinLimit(formatRinggit(BigInt(capSen)))}
+          </p>
+        </>
+      ) : null}
+      {phase === "expired" ? <p className="mt-2 text-[13px] text-sub">Nothing moved. Ask Zeke again for a fresh draft.</p> : null}
+      {phase === "cancelled" ? <p className="mt-2 text-[13px] text-sub">Nothing moved.</p> : null}
+      {phase === "paid" ? (
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px] text-sub">
+          <span>{paidWith ? `${say.phasePaid} · ${paidWith}` : say.phasePaid}</span>
+          {draft.txSig ? (
+            <Link href={receiptHref(draft.txSig)} className={textLink}>
+              {say.seeReceipt}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+      {phase === "sending" && draft.txSig ? (
+        <div className="mt-2 text-[13px]">
+          <p className="text-sub">{stale ? say.sendingStale : say.sendingNote}</p>
+          <div className="flex items-center gap-4">
+            <a href={solscanTx(draft.txSig)} target="_blank" rel="noreferrer" className={textLink}>
+              {say.viewSolscan}
+            </a>
+            {stale ? (
+              <button type="button" onClick={onCancel} className={cn(textLink, "text-sub")}>
+                Cancel draft
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       {!draft.saved && open ? (
         <p className="mt-2 rounded-2xl px-3 py-2 text-[13px] font-semibold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
           First time paying @{draft.to.handle}: you&apos;ll check their wallet before you approve.
+        </p>
+      ) : null}
+      {open && pay?.low ? (
+        <p role="status" className="mt-2 flex items-center justify-between gap-3 rounded-2xl px-3 py-1 text-[13px] font-semibold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
+          <span className="flex items-center gap-1.5">
+            <WarningCircle size={16} weight="fill" className="shrink-0" aria-hidden="true" />
+            {say.lowBalance(amount)}
+          </span>
+          <Link href="/add" className="press inline-flex min-h-11 shrink-0 items-center font-bold underline underline-offset-4">
+            {say.addMoney}
+          </Link>
         </p>
       ) : null}
       {open ? (
@@ -232,9 +331,9 @@ export function DraftCard({
             {busy ? "Preparing…" : "Review and approve"}
           </PillButton>
           <div className="mt-1 flex items-center justify-center gap-2">
-            <button type="button" onClick={onEdit} disabled={busy} className={cn(link, "text-teal")}>
+            <Link href={editHref} aria-disabled={busy} className={cn(link, "text-teal", busy && "pointer-events-none opacity-45")}>
               Edit
-            </button>
+            </Link>
             <span aria-hidden="true" className="text-sub">
               ·
             </span>
@@ -244,6 +343,95 @@ export function DraftCard({
           </div>
         </div>
       ) : null}
+    </GlassCard>
+  );
+}
+
+/** Zeke's result after a draft closes: paid (with the receipt), cancelled, expired or failed. */
+export function ResultBubble({ text, receipt, solscan, tone, lang }: { text: string; receipt?: string | null; solscan?: string | null; tone: "paid" | "closed" | "failed"; lang: Lang }) {
+  const say = zekeText(lang);
+  return (
+    <div className="flex items-start gap-2">
+      <Orb tone={tone === "paid" ? "green" : tone === "failed" ? "red" : "violet"} size="sm">
+        {tone === "paid" ? <CheckCircle size={16} weight="fill" /> : tone === "failed" ? <WarningCircle size={16} weight="fill" /> : <Sparkle size={16} weight="fill" />}
+      </Orb>
+      <div className="glass max-w-[85%] px-3.5 py-2.5" style={{ borderRadius: "6px 18px 18px 18px" }} role="status">
+        <p className={cn("text-[15px] leading-snug", tone === "paid" && "font-semibold")}>{text}</p>
+        {receipt || solscan ? (
+          <p className="flex gap-4">
+            {receipt ? (
+              <Link href={receipt} className={textLink}>
+                {say.seeReceipt}
+              </Link>
+            ) : null}
+            {solscan ? (
+              <a href={solscan} target="_blank" rel="noreferrer" className={textLink}>
+                {say.viewSolscan}
+              </a>
+            ) : null}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+const dayOf = (iso: string, lang: Lang) => new Date(iso).toLocaleDateString(lang === "ms" ? "ms-MY" : "en-MY", { weekday: "short", day: "numeric", month: "short" });
+
+/** "Spending this week": a read-only answer from the activity feed, not a draft. */
+export function SpendingAnswer({ data, lang }: { data: WeekSpending; lang: Lang }) {
+  const say = zekeText(lang);
+  return (
+    <div className="flex items-start gap-2">
+      <Orb tone="violet" size="sm">
+        <ChartBar size={16} weight="fill" />
+      </Orb>
+      <div className="glass max-w-[85%] px-3.5 py-2.5" style={{ borderRadius: "6px 18px 18px 18px" }} lang={lang}>
+        {data.top.length === 0 ? (
+          <p className="text-[15px] leading-snug">{say.spendingNone}</p>
+        ) : (
+          <>
+            <p className="text-[15px] leading-snug">{say.spendingTotal(formatRinggit(data.totalSen), formatRinggit(data.sentSen), formatRinggit(data.paidSen))}</p>
+            <p className="mt-2 text-[12px] font-bold uppercase tracking-wide text-sub">{say.spendingTop}</p>
+            <ul className="mt-1 flex flex-col">
+              {data.top.map((r, i) => (
+                <li key={`${r.at}-${i}`} className={cn("flex items-center justify-between gap-3 py-1.5 text-[14px]", i > 0 && "border-t border-line")}>
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{r.who}</span>
+                    <span className="block text-[12px] text-sub">{dayOf(r.at, lang)}</span>
+                  </span>
+                  <span className="tabular shrink-0 font-semibold">{formatRinggit(r.sen)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <p className="mt-2 text-[12px] text-sub">{say.spendingPartial}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Idle USDC: move it to Jupiter Lend (Grow), with the live rate. Shown only when there's USDC and Earn is on. */
+export function EarnSuggestion({ usdc, rate, lang }: { usdc: string; rate: string | null; lang: Lang }) {
+  const say = zekeText(lang);
+  return (
+    <GlassCard rise={false} className="p-4" aria-label={say.earnTitle}>
+      <div className="flex items-start gap-3">
+        <Orb tone="green" size="md">
+          <PiggyBank size={22} weight="fill" />
+        </Orb>
+        <span className="min-w-0">
+          <span className="block text-[15px] font-semibold">{say.earnTitle}</span>
+          <span className="block text-[13px] text-sub">{say.earnBody(usdc, rate)}</span>
+        </span>
+      </div>
+      <div className="mt-3 grid grid-cols-[1.2fr_1fr] gap-2">
+        <PillLink href="/grow?deposit=all">{say.earnMove}</PillLink>
+        <PillLink href="/grow/explore" variant="secondary">
+          {say.earnCompare}
+        </PillLink>
+      </div>
     </GlassCard>
   );
 }

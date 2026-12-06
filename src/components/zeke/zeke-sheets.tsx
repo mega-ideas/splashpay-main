@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { Camera, FilePdf, Images, Info, Microphone, Paperclip, ShieldCheck, Stop, Translate, Wallet, X } from "@phosphor-icons/react";
+import { useReducedMotion } from "motion/react";
+import { Camera, ChatCircleDots, FilePdf, Images, Info, Microphone, Paperclip, QrCode, ShieldCheck, Stop, Translate, Trash, Wallet, X } from "@phosphor-icons/react";
 import { Sheet } from "@/components/glass/sheet";
 import { Orb } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
-import { pickRecorderType, type ClientCaps } from "@/components/zeke/zeke-client";
+import { CLEAR_CHAT_EVENT, pickRecorderType, type ClientCaps } from "@/components/zeke/zeke-client";
+import { useSplashWallet } from "@/components/wallet/wallet-provider";
+import { zekeText, type Lang } from "@/lib/zeke/copy";
+import { BAR_COUNT, QUIET, levelsFrom } from "@/lib/zeke/wave";
 import { cn } from "@/lib/cn";
 
 export const MAX_RECORDING_S = 30;
@@ -18,6 +21,9 @@ export function useRecorder(onDone: (audio: Blob, seconds: number) => void) {
   const [state, setState] = useState<RecState>("idle");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  /** The microphone's level, for the waveform. Null when not recording. */
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
+  const audioCtx = useRef<AudioContext | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const timer = useRef<number | null>(null);
@@ -33,6 +39,9 @@ export function useRecorder(onDone: (audio: Blob, seconds: number) => void) {
     timer.current = null;
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
+    void audioCtx.current?.close().catch(() => {});
+    audioCtx.current = null;
+    setAnalyser(null);
   }, []);
 
   useEffect(() => () => {
@@ -60,6 +69,21 @@ export function useRecorder(onDone: (audio: Blob, seconds: number) => void) {
     }
     stream.current = media;
     cancelled.current = false;
+    // Listen to the level for the waveform only; nothing is played or kept.
+    try {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctx) {
+        const ctx = new Ctx();
+        const node = ctx.createAnalyser();
+        node.fftSize = 256;
+        node.smoothingTimeConstant = 0.6;
+        ctx.createMediaStreamSource(media).connect(node);
+        audioCtx.current = ctx;
+        setAnalyser(node);
+      }
+    } catch {
+      /* no waveform; recording still works */
+    }
     const mimeType = pickRecorderType();
     const rec = new MediaRecorder(media, mimeType ? { mimeType } : undefined);
     const chunks: Blob[] = [];
@@ -94,7 +118,7 @@ export function useRecorder(onDone: (audio: Blob, seconds: number) => void) {
     setState("idle");
   }, [release]);
 
-  return { state, seconds, error, start, stop, cancel };
+  return { state, seconds, error, analyser, start, stop, cancel };
 }
 
 const clock = (s: number) => `0:${String(Math.min(s, 59)).padStart(2, "0")}`;
@@ -110,19 +134,39 @@ function NotAvailable({ what }: { what: string }) {
   );
 }
 
-const BARS = [0.5, 0.8, 0.4, 1, 0.65, 0.9, 0.45, 0.75, 1, 0.55, 0.85, 0.4, 0.7];
-
-function Wave({ live }: { live: boolean }) {
+/**
+ * The waveform follows the microphone level (Web Audio AnalyserNode). Under
+ * reduced motion, or with no level, the bars stay still.
+ */
+function Wave({ live, analyser }: { live: boolean; analyser: AnalyserNode | null }) {
   const reduce = useReducedMotion();
+  const bars = useRef<Array<HTMLSpanElement | null>>([]);
+  useEffect(() => {
+    const set = (levels: number[]) => levels.forEach((l, i) => bars.current[i]?.style.setProperty("transform", `scaleY(${l})`));
+    if (!live || !analyser || reduce) {
+      set(Array.from({ length: BAR_COUNT }, () => (live ? 0.45 : QUIET * 2)));
+      return;
+    }
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    let frame = 0;
+    const tick = () => {
+      analyser.getByteFrequencyData(data);
+      set(levelsFrom(data));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [live, analyser, reduce]);
   return (
     <div aria-hidden="true" className="flex h-12 items-center justify-center gap-1.5">
-      {BARS.map((h, i) => (
-        <motion.span
+      {Array.from({ length: BAR_COUNT }, (_, i) => (
+        <span
           key={i}
-          className="w-1.5 rounded-full"
-          style={{ height: `${h * 100}%`, background: "var(--violet-text)", opacity: live ? 0.9 : 0.3, originY: 0.5 }}
-          animate={live && !reduce ? { scaleY: [0.45, 1, 0.45] } : { scaleY: 0.45 }}
-          transition={live && !reduce ? { duration: 1, repeat: Infinity, ease: "easeInOut", delay: (i % 5) * 0.12 } : { duration: 0.2 }}
+          ref={(el) => {
+            bars.current[i] = el;
+          }}
+          className="h-full w-1.5 rounded-full"
+          style={{ background: "var(--violet-text)", opacity: live ? 0.9 : 0.3, transform: `scaleY(${QUIET * 2})`, transformOrigin: "50% 50%" }}
         />
       ))}
     </div>
@@ -136,6 +180,7 @@ export function VoiceSheet({
   rec,
   sending,
   onUploadInstead,
+  lang = "en",
 }: {
   open: boolean;
   onClose: () => void;
@@ -143,14 +188,16 @@ export function VoiceSheet({
   rec: ReturnType<typeof useRecorder>;
   sending: boolean;
   onUploadInstead: () => void;
+  lang?: Lang;
 }) {
+  const say = zekeText(lang);
   const ready = caps.voice === "ready";
   const heading = !ready
     ? "Voice"
     : sending
       ? "Sending to Zeke…"
       : rec.state === "recording"
-        ? "Listening…"
+        ? say.listening
         : rec.state === "starting"
           ? "Starting the microphone…"
           : "Tap the mic to talk";
@@ -176,9 +223,16 @@ export function VoiceSheet({
         </div>
       ) : (
         <>
-          <p className="mt-3 text-[15px] text-sub">Say who to pay and how much, like “Pay Aisyah fifty ringgit for dinner”.</p>
+          <p className="mt-3 text-[15px] text-sub">Say who to pay and how much.</p>
+          {/* A fixed example, labelled as one, so it never reads as a live transcript. */}
+          <p className="mt-2 flex items-center gap-2 text-[14px]" lang={lang}>
+            <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide" style={{ background: "var(--chip-violet-bg)", color: "var(--violet-text)" }}>
+              {say.example}
+            </span>
+            <span className="text-sub">{lang === "ms" ? "“Bayar Aisyah lima puluh ringgit untuk makan”" : "“Pay Aisyah fifty ringgit for dinner”"}</span>
+          </p>
           <div className="mt-4">
-            <Wave live={rec.state === "recording"} />
+            <Wave live={rec.state === "recording"} analyser={rec.analyser} />
           </div>
           <p className="tabular mt-2 text-center text-[13px] text-sub">
             {rec.state === "recording" ? `${clock(rec.seconds)} / ${clock(MAX_RECORDING_S)}` : " "}
@@ -267,6 +321,7 @@ export function UploadSheet({
     { label: "Choose from photos", sub: "Screenshots work too", Icon: Images, input: photos },
     { label: "Upload a file", sub: "PDF bills and invoices", Icon: FilePdf, input: pdf },
   ];
+  // Zeke can't read QR codes yet (no decoder here), so this one is design only.
 
   return (
     <Sheet open={open} onClose={onClose} title="Upload to Zeke">
@@ -303,6 +358,20 @@ export function UploadSheet({
             </button>
           </li>
         ))}
+        <li>
+          <div aria-disabled="true" className="glass flex min-h-16 w-full items-center gap-3 p-3 text-left opacity-60">
+            <Orb tone="violet" size="md">
+              <QrCode size={22} weight="fill" />
+            </Orb>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">A friend&apos;s Splash QR</span>
+              <span className="block text-[13px] text-sub">Zeke sets up the transfer</span>
+            </span>
+            <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
+              Coming soon
+            </span>
+          </div>
+        </li>
       </ul>
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} tabIndex={-1} aria-hidden="true" />
       <input ref={photos} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={pick} tabIndex={-1} aria-hidden="true" />
@@ -327,8 +396,16 @@ const HOW_ROWS = [
 ];
 
 /** The header's info button and its sheet: what Zeke can and can't do. */
-export function HowZekeWorks() {
+export function HowZekeWorks({ chat = true }: { chat?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const wallet = useSplashWallet();
+  const signedIn = chat && wallet.configured && wallet.authenticated && Boolean(wallet.address);
+  const say = zekeText("en");
+  const close = () => {
+    setOpen(false);
+    setAsking(false);
+  };
   return (
     <>
       <button
@@ -340,10 +417,10 @@ export function HowZekeWorks() {
       >
         <Info size={22} />
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="How Zeke works">
+      <Sheet open={open} onClose={close} title="How Zeke works">
         <div className="flex items-center justify-between">
           <span className="text-[20px] font-bold tracking-tight">How Zeke works</span>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="press btn-secondary grid h-11 w-11 place-items-center rounded-full">
+          <button type="button" onClick={close} aria-label="Close" className="press btn-secondary grid h-11 w-11 place-items-center rounded-full">
             <X size={18} weight="bold" />
           </button>
         </div>
@@ -363,6 +440,36 @@ export function HowZekeWorks() {
         <PillLink href="/zeke/allowance" variant="secondary" className="mt-2 w-full">
           Preview Zeke&apos;s allowance (design only)
         </PillLink>
+        {signedIn ? (
+          <div className="mt-3 border-t border-line pt-3">
+            <p className="flex items-start gap-3 text-[13px] text-sub">
+              <ChatCircleDots size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
+              Zeke keeps your chat as text so it&apos;s here after a reload. Never photos or recordings.
+            </p>
+            {asking ? (
+              <div role="group" aria-label={say.clearChat} className="mt-2 flex flex-col gap-2">
+                <p className="text-[14px] font-semibold">{say.clearAsk}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <PillButton variant="secondary" onClick={() => setAsking(false)}>
+                    {say.clearKeep}
+                  </PillButton>
+                  <PillButton
+                    onClick={() => {
+                      window.dispatchEvent(new CustomEvent(CLEAR_CHAT_EVENT));
+                      close();
+                    }}
+                  >
+                    {say.clearChat}
+                  </PillButton>
+                </div>
+              </div>
+            ) : (
+              <PillButton variant="ghost" className="mt-1 w-full" onClick={() => setAsking(true)}>
+                <Trash size={18} aria-hidden="true" /> {say.clearChat}
+              </PillButton>
+            )}
+          </div>
+        ) : null}
       </Sheet>
     </>
   );

@@ -56,18 +56,27 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
           controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
         };
         const seen = new Set(first.orders.map((o) => o.id));
+        const served = new Set(first.orders.filter((o) => o.servedAt).map((o) => o.id));
         send("snapshot", snapshot);
 
         const push = (o: OrderView) => {
           if (seen.has(o.id)) return;
           seen.add(o.id);
+          if (o.servedAt) served.add(o.id);
           send("paid", o);
+        };
+        // An order marked served (on this or another device).
+        const pushServed = (o: OrderView) => {
+          if (!o.servedAt || served.has(o.id) || !seen.has(o.id)) return;
+          served.add(o.id);
+          send("served", { id: o.id, servedAt: o.servedAt });
         };
         const off = onOrderEvent(slug, push);
         const poll = setInterval(async () => {
           try {
             const next = await shopFeed(slug);
             next?.orders.forEach(push);
+            next?.orders.forEach(pushServed);
             send("ping", { t: Date.now() });
           } catch {
             /* keep the stream; the next poll may succeed */

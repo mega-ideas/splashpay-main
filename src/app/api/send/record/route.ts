@@ -8,13 +8,14 @@ const Body = z.object({
   to: z.string().min(1).max(40),
   symbol: z.enum(["USDC", "USDT", "MYRC"]),
   amountBase: z.string().regex(/^\d{1,20}$/),
+  draftId: z.string().min(1).max(64).optional(),
 });
 
 // Record a send once the chain shows it moved the right amount to the right wallet.
 export async function POST(req: Request) {
   try {
     const b = Body.parse(await req.json());
-    const r = await recordSend({ signature: b.signature, from: b.from, toHandle: b.to, symbol: b.symbol, amountBase: BigInt(b.amountBase) });
+    const r = await recordSend({ signature: b.signature, from: b.from, toHandle: b.to, symbol: b.symbol, amountBase: BigInt(b.amountBase), draftId: b.draftId });
     return json(r, { status: r.status === "pending" ? 202 : 200 });
   } catch (e) {
     return handle(e);

@@ -1,0 +1,207 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowLeft, CheckCircle, CurrencyCircleDollar, Plus, WarningCircle } from "@phosphor-icons/react";
+import { GlassCard } from "@/components/glass/glass-card";
+import { Orb } from "@/components/glass/orb";
+import { Amount } from "@/components/glass/amount";
+import { PillButton } from "@/components/glass/pill-button";
+import { formatRinggit, formatUnits } from "@/lib/money";
+import { canAfford, tableLabel, type PaySymbol } from "@/lib/orders/pay";
+import type { BalancesResponse } from "@/lib/client/hooks";
+import type { PayOption, PayReview } from "@/server/orders";
+import type { Check } from "@/server/quote";
+import { cn } from "@/lib/cn";
+
+// v7 "Pay the café": the order, the pay token (MYRC direct or USDC swapped
+// to MYRC), what was checked, then one button to the approve sheet.
+
+export interface OptionState {
+  option: PayOption;
+  amountBase: bigint | null;
+  balanceBase: bigint | null;
+  affordable: boolean;
+  usable: boolean;
+}
+
+/** Each pay option with the user's balance and whether it can be picked. */
+export function optionStates(review: PayReview, balances: BalancesResponse | null): OptionState[] {
+  return review.options.map((option) => {
+    const q = option.quote;
+    const amountBase = q ? BigInt(q.pay.estimateBase) : null;
+    const row = q && balances ? balances.tokens.find((t) => t.mint === q.pay.token.mint) : null;
+    const balanceBase = balances ? BigInt(row?.base ?? "0") : null;
+    const affordable = amountBase === null ? false : canAfford(balanceBase, amountBase);
+    return { option, amountBase, balanceBase, affordable, usable: Boolean(option.available && q?.ok && affordable) };
+  });
+}
+
+/** The option to start on: MYRC if it can pay, else the first one that can. */
+export function defaultPick(states: OptionState[]): PaySymbol | null {
+  return (states.find((s) => s.usable && s.option.symbol === "MYRC") ?? states.find((s) => s.usable))?.option.symbol ?? null;
+}
+
+/** One "Checked before you pay" line per group: the first failure, or the first check. */
+function groupLine(checks: Check[], group: Check["group"]): Check | null {
+  const g = checks.filter((c) => c.group === group);
+  return g.find((c) => !c.ok) ?? g[0] ?? null;
+}
+
+function CheckLine({ ok, text }: { ok: boolean; text: string }) {
+  return (
+    <li className="flex items-start gap-2.5 py-1.5 text-[14px]">
+      {ok ? (
+        <CheckCircle size={18} weight="fill" className="mt-px shrink-0 text-green" aria-label="Passed" />
+      ) : (
+        <WarningCircle size={18} weight="fill" className="mt-px shrink-0 text-red" aria-label="Failed" />
+      )}
+      <span className={ok ? "" : "font-semibold text-red"}>{text}</span>
+    </li>
+  );
+}
+
+export function PayReviewScreen({
+  review,
+  balances,
+  picked,
+  onPick,
+  onBack,
+  onPay,
+  busy,
+  error,
+}: {
+  review: PayReview;
+  balances: BalancesResponse | null;
+  picked: PaySymbol | null;
+  onPick: (s: PaySymbol) => void;
+  onBack: () => void;
+  onPay: () => void;
+  busy: boolean;
+  error: string | null;
+}) {
+  const states = optionStates(review, balances);
+  const current = states.find((s) => s.option.symbol === picked) ?? null;
+  const q = current?.option.quote ?? null;
+  const anyAffordable = states.some((s) => s.option.available && s.option.quote && s.affordable);
+  const broke = balances !== null && !anyAffordable && states.some((s) => s.option.available);
+  const canPay = Boolean(current?.usable && review.shopWallet.ok) && !busy;
+
+  const price = q ? groupLine(q.checks, "price") : null;
+  const liquidity = q ? groupLine(q.checks, "liquidity") : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header data-rise className="flex items-center gap-3">
+        <button type="button" onClick={onBack} aria-label="Back to the menu" className="glass press grid h-12 w-12 place-items-center rounded-full" style={{ borderRadius: 999 }}>
+          <ArrowLeft size={22} />
+        </button>
+        <h1 className="text-[22px] font-bold leading-tight">Pay {review.shop.name}</h1>
+      </header>
+
+      <GlassCard strong className="p-5">
+        <p className="text-[14px] text-sub">Your order · {tableLabel(review.shop.table)}</p>
+        <Amount sen={review.totalSen} className="mt-1 text-[40px]" />
+        <ul className="mt-3 border-t border-line pt-2">
+          {review.lines.map((l) => (
+            <li key={l.itemId} className="flex items-center justify-between gap-3 py-1.5 text-[15px]">
+              <span>
+                {l.qty} × {l.name}
+              </span>
+              <span className="tabular font-semibold">{formatRinggit(l.lineSen)}</span>
+            </li>
+          ))}
+        </ul>
+      </GlassCard>
+
+      <section data-rise aria-labelledby="pay-with">
+        <h2 id="pay-with" className="mb-2 px-1 text-[15px] font-semibold text-sub">
+          Pay with
+        </h2>
+        <div role="radiogroup" aria-labelledby="pay-with" className="flex flex-col gap-2">
+          {states.map((s) => {
+            const o = s.option;
+            const oq = o.quote;
+            const on = picked === o.symbol;
+            const sub = !o.available
+              ? o.reason
+              : !oq
+                ? "Can't quote this right now"
+                : !oq.ok
+                  ? oq.reason
+                  : oq.swap
+                    ? `Swapped to ${oq.settle.token.symbol} via Jupiter`
+                    : "Direct · no conversion";
+            return (
+              <button
+                key={o.symbol}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={!s.usable}
+                onClick={() => onPick(o.symbol)}
+                className={cn(
+                  "press flex min-h-16 w-full items-center gap-3 rounded-[18px] px-3.5 py-2.5 text-left disabled:opacity-55",
+                  on ? "border-2 border-[var(--accent)] bg-[var(--chip-teal-bg)]" : "glass border border-line",
+                )}
+              >
+                <Orb tone={o.symbol === "MYRC" ? "gold" : "blue"} size="md">
+                  <CurrencyCircleDollar size={22} weight="fill" />
+                </Orb>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] font-bold">
+                    {o.symbol}
+                    {oq && s.amountBase !== null ? <span className="tabular"> {formatUnits(s.amountBase, oq.pay.token.decimals, 2)}</span> : null}
+                  </span>
+                  <span className="block text-[13px] text-sub">{sub}</span>
+                </span>
+                {oq && s.balanceBase !== null ? (
+                  <span className={cn("tabular shrink-0 text-right text-[13px]", s.affordable ? "text-sub" : "font-semibold text-red")}>
+                    {s.affordable ? `${formatUnits(s.balanceBase, oq.pay.token.decimals, 2)} left` : "Not enough"}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {broke ? (
+        <GlassCard className="flex items-center gap-3 p-4" role="status">
+          <Orb tone="gold" size="md">
+            <WarningCircle size={20} weight="fill" />
+          </Orb>
+          <div className="flex-1">
+            <p className="text-[16px] font-bold">Not enough money for this order</p>
+            <p className="text-[13px] text-sub">Add money to your wallet, then come back to pay.</p>
+          </div>
+          <Link href="/add" className="btn-secondary press inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold">
+            <Plus size={16} weight="bold" /> Add money
+          </Link>
+        </GlassCard>
+      ) : null}
+
+      <GlassCard className="p-4">
+        <h2 className="text-[15px] font-semibold text-sub">Checked before you pay</h2>
+        <ul className="mt-1">
+          {price ? <CheckLine ok={price.ok} text={price.detail} /> : null}
+          {liquidity ? <CheckLine ok={liquidity.ok} text={liquidity.detail} /> : null}
+          <CheckLine ok={review.shopWallet.ok} text={review.shopWallet.detail} />
+        </ul>
+        <p className="mt-1 text-[12px] text-sub">Price and liquidity data by CoinGecko</p>
+      </GlassCard>
+
+      {error ? (
+        <p role="alert" className="px-1 text-[14px] font-semibold text-red">
+          {error}
+        </p>
+      ) : null}
+
+      <div data-rise className="flex flex-col items-center gap-1.5">
+        <PillButton size="lg" onClick={onPay} disabled={!canPay} aria-busy={busy}>
+          {busy ? "Preparing your payment…" : `Pay ${formatRinggit(review.totalSen)}`}
+        </PillButton>
+        <p className="text-[13px] text-sub">You review and approve on the next step</p>
+      </div>
+    </div>
+  );
+}

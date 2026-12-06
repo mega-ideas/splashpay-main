@@ -13,14 +13,16 @@ import { Amount } from "@/components/glass/amount";
 import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { MenuIcon } from "@/components/shop/menu-icon";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
+import { PayReviewScreen, defaultPick, optionStates } from "@/components/pay/pay-review";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
-import { postJson } from "@/lib/client/hooks";
+import { postJson, useBalances } from "@/lib/client/hooks";
 import { base64ToBytes, waitForPaid } from "@/lib/client/pay";
-import { formatRate, formatRinggit, formatUnits } from "@/lib/money";
+import { formatRinggit, formatUnits } from "@/lib/money";
+import { formatUnitsCeil, rateLine, tableLabel, type PaySymbol } from "@/lib/orders/pay";
 import { EASE } from "@/lib/motion";
 import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
-import type { CreatedCheckout } from "@/server/orders";
+import type { CreatedCheckout, PayReview } from "@/server/orders";
 
 interface Item {
   id: string;
@@ -28,9 +30,21 @@ interface Item {
   description: string;
   priceMyrSen: number;
   icon: string;
+  /** Menu section ("Drinks"); empty = none. */
+  category: string;
 }
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+
+/** Non-empty categories in menu order. Tabs show only when there are two or more. */
+export function menuCategories(menu: ReadonlyArray<{ category: string }>): string[] {
+  const out: string[] = [];
+  for (const m of menu) {
+    const c = m.category.trim();
+    if (c && !out.includes(c)) out.push(c);
+  }
+  return out;
+}
 
 export function MenuScreen({
   shop,
@@ -44,12 +58,22 @@ export function MenuScreen({
   const router = useRouter();
   const wallet = useSplashWallet();
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [tab, setTab] = useState<string>("All");
+  const [review, setReview] = useState<PayReview | null>(null);
+  const [picked, setPicked] = useState<PaySymbol | null>(null);
   const [checkout, setCheckout] = useState<CreatedCheckout | null>(null);
   const [open, setOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [paying, setPaying] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const balances = useBalances(review ? wallet.address : null);
+  const states = review ? optionStates(review, balances.data) : [];
+  // Start on MYRC when it can pay; the customer can switch.
+  const pick = picked && states.some((s) => s.option.symbol === picked && s.usable) ? picked : defaultPick(states);
+  const categories = useMemo(() => menuCategories(menu), [menu]);
+  const shown = tab === "All" ? menu : menu.filter((m) => m.category.trim() === tab);
 
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const totalSen = useMemo(() => menu.reduce((t, m) => t + (cart[m.id] ?? 0) * m.priceMyrSen, 0), [menu, cart]);
@@ -74,10 +98,33 @@ export function MenuScreen({
     }
     setPreparing(true);
     try {
+      const r = await postJson<PayReview>("/api/orders/quote", {
+        shop: shop.slug,
+        table,
+        payer: wallet.address,
+        items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
+      });
+      setReview(r);
+      setPicked(null);
+      window.scrollTo({ top: 0 });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't start the payment.");
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  /** From the review: create the order in the picked token and open the approve sheet. */
+  async function startPayment() {
+    if (!wallet.address || !pick) return;
+    setError(null);
+    setPreparing(true);
+    try {
       const c = await postJson<CreatedCheckout>("/api/orders", {
         shop: shop.slug,
         table,
         payer: wallet.address,
+        payWith: pick,
         items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
       });
       setCheckout(c);
@@ -112,20 +159,44 @@ export function MenuScreen({
   }
 
   const q = checkout?.quote;
-  const rate = q ? formatRate(BigInt(q.myrPerUsdc)) : null;
-  const payBase = checkout?.route?.payInBase ?? q?.pay.estimateBase;
-  const payText = q && payBase ? `${formatUnits(BigInt(payBase), q.pay.token.decimals, 2)} ${q.pay.token.symbol}` : "";
-  const getText = q ? `${formatUnits(BigInt(q.settle.amountBase), q.settle.token.decimals, 2)} ${q.settle.token.symbol}` : "";
+  const payBase = checkout?.payAmountBase ?? checkout?.route?.payInBase ?? q?.pay.estimateBase;
+  const paySym = q?.pay.token.symbol ?? "";
+  const payText = q && payBase ? `${formatUnits(BigInt(payBase), q.pay.token.decimals, 2)} ${paySym}` : "";
+  // What the test run proved: a swap spends at most the route's cap; a direct payment exactly the bill.
+  const simNote =
+    q && checkout?.route
+      ? `sends at most ${formatUnitsCeil(BigInt(checkout.route.maxPayInBase), q.pay.token.decimals, 2)} ${paySym}`
+      : q
+        ? `sends exactly ${payText}`
+        : undefined;
+  const where = tableLabel(table);
 
   return (
     <main className="min-h-dvh px-4 pb-36 pt-[calc(14px+env(safe-area-inset-top))]">
-      <RiseIn className="flex flex-col gap-4">
+      {review ? (
+        <RiseIn key="review" className="flex flex-col gap-4">
+          <PayReviewScreen
+            review={review}
+            balances={balances.data}
+            picked={pick}
+            onPick={setPicked}
+            onBack={() => {
+              setReview(null);
+              setError(null);
+            }}
+            onPay={startPayment}
+            busy={preparing}
+            error={!open ? error : null}
+          />
+        </RiseIn>
+      ) : (
+      <RiseIn key="menu" className="flex flex-col gap-4">
         <header data-rise className="flex items-center justify-between">
-          <Link href="/" aria-label="Back" className="glass press grid h-12 w-12 place-items-center rounded-full" style={{ borderRadius: 999 }}>
+          <Link href="/scan" aria-label="Back to Scan" className="glass press grid h-12 w-12 place-items-center rounded-full" style={{ borderRadius: 999 }}>
             <ArrowLeft size={22} />
           </Link>
           <span className="glass rounded-full px-4 py-2 text-[14px] font-bold" style={{ borderRadius: 999 }}>
-            Table {table}
+            {where}
           </span>
         </header>
 
@@ -142,8 +213,11 @@ export function MenuScreen({
           <div className="min-w-0">
             <h1 className="text-[26px] font-bold leading-tight tracking-tight">{shop.name}</h1>
             <p className="mt-1 text-[14px] text-sub">
-              {shop.city ? `${shop.city} · ` : ""}
-              {publicConfig.cluster === "mainnet-beta" ? "pay in USDC, the café gets MYRC" : "pay in devnet USDC"}
+              {(() => {
+                // Devnet has no MYRC, so judge mode says what really works there.
+                const how = publicConfig.cluster === "mainnet-beta" ? "pay in MYRC or USDC" : "pay in devnet USDC";
+                return shop.city ? `${shop.city} · ${how}` : how.charAt(0).toUpperCase() + how.slice(1);
+              })()}
             </p>
           </div>
         </GlassCard>
@@ -154,9 +228,26 @@ export function MenuScreen({
           </p>
         ) : null}
 
+        {categories.length >= 2 ? (
+          <div data-rise role="tablist" aria-label="Menu sections" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
+            {["All", ...categories].map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="tab"
+                aria-selected={tab === c}
+                onClick={() => setTab(c)}
+                className={cn("press min-h-11 shrink-0 rounded-full px-4 text-[15px] font-semibold", tab === c ? "btn-primary" : "btn-secondary")}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         <GlassCard className="px-4 py-1">
           <ul>
-            {menu.map((m, i) => {
+            {shown.map((m, i) => {
               const qty = cart[m.id] ?? 0;
               return (
                 <li key={m.id} className={cn("flex items-center gap-3 py-3.5", i > 0 && "border-t border-line")}>
@@ -219,9 +310,10 @@ export function MenuScreen({
           </p>
         ) : null}
       </RiseIn>
+      )}
 
       <AnimatePresence>
-        {count > 0 ? (
+        {count > 0 && !review ? (
           <motion.div
             className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[440px] px-4 pb-[calc(12px+env(safe-area-inset-bottom))]"
             initial={{ y: 120 }}
@@ -263,7 +355,7 @@ export function MenuScreen({
                   {!shop.isDemo ? <SealCheck size={18} weight="fill" className="text-teal" aria-label="Verified shop" /> : null}
                 </p>
                 <p className="text-[13px] text-sub">
-                  {shop.isDemo ? "Demo shop by Move Labs" : "Verified shop"} · Table {table}
+                  {shop.isDemo ? "Demo shop by Move Labs" : "Verified shop"} · {where}
                 </p>
               </div>
             </>
@@ -271,46 +363,55 @@ export function MenuScreen({
           amountSen={q.totalSen}
           summary={
             <span>
-              You pay <b className="text-ink">{payText}</b>
-              {q.swap ? (
-                <>
-                  {" "}
-                  → café gets <b className="text-ink">{getText}</b>
-                </>
-              ) : (
-                " → straight to the café"
-              )}
+              <b className="text-ink">{payText}</b> from your wallet
             </span>
           }
           rows={[
-            { label: "Rate", value: `1 USDC = RM ${rate} · CoinGecko` },
-            ...(q.swap ? [{ label: "Swap", value: `Jupiter · max 1% slippage` }] : []),
-            { label: "Network fee", value: "Paid by Splash" },
-            { label: "Splash fee", value: "RM 0.00" },
+            { label: "Pay with", value: payText },
+            { label: "Shop gets", value: `${formatRinggit(q.totalSen)} as ${q.settle.token.symbol}` },
+            { label: "Network fee", value: "Free for you" },
           ]}
           details={[
-            { label: "From", value: wallet.address ? short(wallet.address) : "-" },
-            { label: "To", value: `${shop.name} (its own wallet)` },
+            { label: "From", value: wallet.address ? `Your wallet · ${short(wallet.address)}` : "Your wallet" },
+            {
+              label: "To",
+              value: (
+                <span>
+                  {shop.name} · {short(checkout.shopWallet.wallet)}
+                  {checkout.shopWallet.ok ? (
+                    <span className="ml-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "var(--chip-green-bg)", color: "var(--green-text)" }}>
+                      verified
+                    </span>
+                  ) : null}
+                </span>
+              ),
+            },
+            {
+              label: "Swap",
+              value: checkout.route ? `${paySym} to ${q.settle.token.symbol} on Jupiter · ${checkout.route.label}` : `None, paid in ${paySym}`,
+            },
             ...(checkout.route
               ? [
-                  { label: "Route", value: checkout.route.label },
                   {
                     label: "Most you pay",
-                    value: `${formatUnits(BigInt(checkout.route.maxPayInBase), q.pay.token.decimals, 6)} ${q.pay.token.symbol}`,
+                    value: `${formatUnits(BigInt(checkout.route.maxPayInBase), q.pay.token.decimals, 6)} ${paySym}`,
                   },
                 ]
               : []),
-            { label: "Price", value: `CoinGecko, ${new Date(q.asOf).toLocaleTimeString("en-MY")}${q.stale ? " (last good)" : ""}` },
-            { label: "Order", value: `#${String(checkout.orderSeq).padStart(4, "0")} · Table ${table}` },
+            { label: "Rate", value: `${rateLine(paySym, BigInt(q.payRateMicro))} · CoinGecko${q.stale ? " (last good)" : ""}` },
+            { label: "Network fee", value: "Paid by Splash" },
+            { label: "Splash fee", value: "RM 0.00" },
+            { label: "Order", value: `#${String(checkout.orderSeq).padStart(4, "0")} · ${where}` },
             { label: "Payment ID", value: checkout.memo },
             ...q.checks.map((c) => ({ label: c.label, value: `${c.ok ? "✓" : "✗"} ${c.detail}` })),
           ]}
-          checks={{ ok: q.ok, text: q.ok ? "Price, peg and liquidity checked" : (q.reason ?? "A check failed") }}
+          checks={{ ok: q.ok, text: q.ok ? "Price, liquidity and shop wallet checked" : (q.reason ?? "A check failed") }}
           simulation={
             checkout.transaction
               ? { ran: true, ok: checkout.transaction.simulation.ok, error: checkout.transaction.simulation.error }
               : null
           }
+          simulationNote={simNote}
           onConfirm={confirm}
           busy={paying}
           status={status}

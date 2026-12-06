@@ -2,6 +2,8 @@ import { test, expect, fakeApi, signIn, json, NOW } from "./fixtures/api";
 import { E2E_WALLET } from "./fixtures/addresses";
 import { amount } from "./fixtures/ui";
 
+const SIG = "5".repeat(88);
+
 // Peg check answers (CoinGecko is never reached from a test).
 const held = (symbol: string, peg: "USD" | "MYR") => ({
   symbol,
@@ -55,10 +57,21 @@ test("assets: balance in RM or US$, tokens, and fiat is coming soon", async ({ p
   await page.getByRole("tab", { name: "Fiat" }).click();
   await expect(page.getByRole("tab", { name: "Fiat" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("RM and USD accounts")).toBeVisible();
-  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByText("Coming soon", { exact: true })).toBeVisible();
 
   await expect(page.getByRole("link", { name: /Deposit/ })).toHaveAttribute("href", "/add");
-  await expect(page.getByRole("link", { name: /Cash out/ })).toHaveAttribute("href", "/cash-out");
+  await expect(page.getByRole("link", { name: "Cash out", exact: true })).toHaveAttribute("href", "/cash-out");
+});
+
+test("assets shortcuts: Earn explores vaults, cash out to your own exchange, Shariah funds coming soon", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/assets");
+  await expect(page.getByRole("link", { name: /^Earn/ })).toHaveAttribute("href", "/grow/explore");
+  const more = page.getByRole("navigation", { name: "More with your money" });
+  await expect(more.getByRole("link", { name: /Cash out To your own exchange account/ })).toHaveAttribute("href", "/cash-out");
+  const funds = more.getByRole("link", { name: /Shariah funds/ });
+  await expect(funds).toHaveAttribute("href", "/grow/funds");
+  await expect(funds).toContainText("Coming soon");
 });
 
 test("a token row opens its detail: balance, peg check, its own activity", async ({ page }) => {
@@ -71,7 +84,7 @@ test("a token row opens its detail: balance, peg check, its own activity", async
     },
     "/api/activity": {
       items: [
-        { kind: "received", at: NOW(), id: "t1", who: "@aisyah", symbol: "USDC", decimals: 6, amountBase: "5000000", sen: "2095", txSig: null },
+        { kind: "received", at: NOW(), id: `tx_${SIG}`, who: "@aisyah", symbol: "USDC", decimals: 6, amountBase: "5000000", sen: "2095", txSig: SIG },
         { kind: "sent", at: NOW(), id: "t2", who: "@ravi_k", symbol: "USDT", decimals: 6, amountBase: "1000000", sen: "419", txSig: null },
       ],
     },
@@ -95,9 +108,12 @@ test("a token row opens its detail: balance, peg check, its own activity", async
   await expect(activity.getByText("From @aisyah")).toBeVisible();
   await expect(activity.getByText("+5.00")).toBeVisible();
   await expect(activity.getByText("@ravi_k")).toHaveCount(0);
+  // A receive opens its lasting receipt, not Solscan.
+  await expect(activity.getByRole("link", { name: /From @aisyah/ })).toHaveAttribute("href", `/receipt/send/tx_${SIG}`);
 
   const actions = page.getByRole("navigation", { name: "USDC actions" });
-  await expect(actions.getByRole("link", { name: "Earn" })).toHaveAttribute("href", "/grow");
+  await expect(actions.getByRole("link", { name: "Earn" })).toHaveAttribute("href", "/grow/explore");
+  await expect(actions.getByRole("link", { name: "Send" })).toHaveAttribute("href", "/send?token=USDC");
 });
 
 test("peg check that can't load says so, never guesses 1.00", async ({ page }) => {
@@ -122,7 +138,7 @@ test("MYRC detail on devnet: peg in RM, no balance claimed, no Shariah claim", a
   await expect(page.getByText("Ringgit stablecoin · MYRC")).toBeVisible();
   await expect(page.getByText(/MYRC isn't on devnet in this app/)).toBeVisible();
   await expect(page.getByText("1 MYRC = RM 1.000")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "MYRC actions" }).getByRole("link", { name: "Earn" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "MYRC actions" }).getByRole("link", { name: "Earn" })).toHaveAttribute("href", "/grow/explore");
   expect(await page.locator("body").innerText()).not.toMatch(/shariah/i);
 });
 

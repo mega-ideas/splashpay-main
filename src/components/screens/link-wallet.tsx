@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowSquareOut, CheckCircle, LinkSimple, ShieldCheck, Signature, Wallet, WarningCircle } from "@phosphor-icons/react";
+import { ArrowSquareOut, Bank, CaretRight, CheckCircle, LinkSimple, ShieldCheck, Signature, Wallet, WarningCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
@@ -302,13 +303,15 @@ function StartLink() {
         </h2>
         <GlassCard rise={false} className="px-4">
           <ul>
-            {WALLETS.map((w, i) => (
+            {WALLETS.map((w, i) => {
+              const linked = linkedList?.find((l) => l.kind === w.id) ?? null;
+              return (
               <li key={w.id} className={cn(i > 0 && "border-t border-line")}>
                 <button
                   type="button"
                   disabled={!w.ready || busy}
                   onClick={start}
-                  aria-label={w.ready ? `Link ${w.name}` : `${w.name}, coming soon`}
+                  aria-label={w.ready ? `Link ${w.name}${linked ? `, linked ··${linked.address.slice(-4)}` : ""}` : `${w.name}, coming soon`}
                   className="press flex min-h-[68px] w-full items-center gap-3 py-3 text-left disabled:cursor-default"
                 >
                   <Orb tone={w.tone} size="md">
@@ -318,17 +321,24 @@ function StartLink() {
                     <span className="block text-[16px] font-semibold">{w.name}</span>
                     <span className="block text-[13px] text-sub">{w.ready ? (busy ? "Getting a one-time code…" : "Solana · sign a message") : "Same steps, coming soon"}</span>
                   </span>
-                  {w.ready ? null : (
+                  {linked ? (
+                    <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-green-bg)", color: "var(--green-text)" }}>
+                      Linked ··{linked.address.slice(-4)}
+                    </span>
+                  ) : w.ready ? null : (
                     <span className="rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-neutral-bg)" }}>
                       Coming soon
                     </span>
                   )}
                 </button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </GlassCard>
       </section>
+
+      <ExchangeNote />
 
       <AnimatePresence>
         {code ? (
@@ -359,6 +369,36 @@ function StartLink() {
 
       <SafetyNote />
     </>
+  );
+}
+
+/** Exchange withdrawals can't be linked: point to the Hata and BLOX guides instead. */
+function ExchangeNote() {
+  const guide = "press flex min-h-11 items-center gap-1 text-[14px] font-semibold text-teal";
+  return (
+    <section data-rise aria-labelledby="exchange-h">
+      <GlassCard rise={false} className="flex items-start gap-3 p-4">
+        <Orb tone="gold" size="md">
+          <Bank size={20} weight="fill" />
+        </Orb>
+        <div className="min-w-0 flex-1">
+          <h2 id="exchange-h" className="text-[16px] font-semibold">
+            Sending from an exchange account?
+          </h2>
+          <p className="mt-1 text-[13px] text-sub">
+            Exchanges send from shared addresses, so nobody can prove it&apos;s yours. Tell us which one when it lands and we check the deposit before Splash uses it.
+          </p>
+          <div className="mt-1 flex flex-wrap gap-x-4">
+            <Link href="/add?guide=hata" className={guide}>
+              Hata guide <CaretRight size={14} weight="bold" aria-hidden="true" />
+            </Link>
+            <Link href="/add?guide=blox" className={guide}>
+              BLOX guide <CaretRight size={14} weight="bold" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </GlassCard>
+    </section>
   );
 }
 

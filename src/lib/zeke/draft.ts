@@ -35,10 +35,72 @@ export interface DraftIntent {
   expiresAt: string;
 }
 
+/** What the person signed, stored on the draft so a reload can check it again. */
+export interface DraftSending {
+  symbol: "USDC" | "USDT" | "MYRC";
+  amountBase: string;
+  /** When the server heard about the signature (ISO). */
+  at: string;
+}
+
 export interface ZekeDraft extends DraftIntent {
   id: string;
   status: "draft" | "approved" | "rejected" | "expired";
   createdAt: string;
+  /**
+   * The signature of the send the person signed for this draft. Set as soon
+   * as they sign, before Solana confirms: from then on the draft is never
+   * offered for approval again, so it can't be paid twice.
+   */
+  txSig?: string | null;
+  sending?: DraftSending | null;
+}
+
+/**
+ * Where a draft is, for the card:
+ * - open: waiting for the person to review and approve
+ * - sending: signed, waiting for Solana (never offered for approval again)
+ * - paid / cancelled / expired: closed
+ */
+export type DraftPhase = "open" | "sending" | "paid" | "cancelled" | "expired";
+
+export function draftPhase(d: Pick<ZekeDraft, "status" | "expiresAt" | "txSig">, now = Date.now()): DraftPhase {
+  if (d.status === "approved") return "paid";
+  if (d.status === "rejected") return "cancelled";
+  if (d.status === "expired") return "expired";
+  // Signed: money may be moving, so this wins over the expiry clock.
+  if (d.txSig) return "sending";
+  return isExpired(d, now) ? "expired" : "open";
+}
+
+/** Only an open draft can be reviewed, built and signed. */
+export function canReview(d: Pick<ZekeDraft, "status" | "expiresAt" | "txSig">, now = Date.now()): boolean {
+  return draftPhase(d, now) === "open";
+}
+
+export type SendingCheck = { ok: true; already: boolean } | { ok: false; code: "closed" | "other_signature"; reason: string };
+
+/**
+ * May the server note `signature` as this draft's send? Only while the draft
+ * is still a draft (even just past its expiry: the person already signed, so
+ * the money may be moving). Saying the same signature twice is fine; a second,
+ * different signature never is: that would be paying twice.
+ */
+export function checkMarkSending(d: Pick<ZekeDraft, "status" | "txSig">, signature: string): SendingCheck {
+  if (d.txSig) {
+    if (d.txSig === signature) return { ok: true, already: true };
+    return { ok: false, code: "other_signature", reason: "This draft is already being paid. Check Recent activity before paying again." };
+  }
+  if (d.status !== "draft") return { ok: false, code: "closed", reason: `This draft is already ${d.status}.` };
+  return { ok: true, already: false };
+}
+
+/** A send signed this long ago that Solana still hasn't seen has been dropped. */
+export const SENDING_STALE_MS = 5 * 60_000;
+
+export function sendingIsStale(d: Pick<ZekeDraft, "sending">, now = Date.now()): boolean {
+  const t = d.sending ? Date.parse(d.sending.at) : NaN;
+  return Number.isFinite(t) && now - t >= SENDING_STALE_MS;
 }
 
 export type DraftRefusalCode = "not_saved" | "unknown_handle" | "self" | "upload_not_saved";
@@ -98,10 +160,13 @@ export function msUntilExpiry(draft: Pick<DraftIntent, "expiresAt">, now = Date.
   return Math.min(Math.max(0, t - now), 2 ** 31 - 1);
 }
 
-/** Drafts still waiting on the person: status "draft" and not past expiry, oldest first. */
+/**
+ * Drafts still waiting on the person: status "draft", not past expiry, and
+ * not already signed (a signed draft is "sending", never open), oldest first.
+ */
 export function openDrafts(drafts: ZekeDraft[], now = Date.now()): ZekeDraft[] {
   return drafts
-    .filter((d) => d.status === "draft" && !isExpired(d, now))
+    .filter((d) => draftPhase(d, now) === "open")
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
 }
 

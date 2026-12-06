@@ -81,9 +81,10 @@ export function settlementToken(cluster: Cluster): TokenInfo {
   return t;
 }
 
-/** The token a customer pays with in the hero flow (D31). */
-export function payToken(cluster: Cluster): TokenInfo {
-  const t = tokenBySymbol(cluster, "USDC");
-  if (!t) throw new Error("no USDC for cluster");
-  return t;
+/**
+ * A token a customer can pay a café with: USDC (swapped to MYRC, D31) or
+ * MYRC direct. Returns null when the cluster doesn't have it (devnet has no MYRC).
+ */
+export function payToken(cluster: Cluster, symbol: "USDC" | "MYRC" = "USDC"): TokenInfo | null {
+  return tokenBySymbol(cluster, symbol) ?? null;
 }

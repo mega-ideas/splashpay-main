@@ -48,11 +48,12 @@ test.beforeEach(async ({ page }) => {
 
 test("the Grow tab links to its sub-pages", async ({ page }) => {
   await page.goto("/grow");
-  await expect(page.getByRole("link", { name: /Your Earn/ })).toHaveAttribute("href", "/grow/earn");
   await expect(page.getByRole("link", { name: /Shariah funds/ })).toHaveAttribute("href", "/grow/funds");
   await expect(page.getByRole("link", { name: /Jupiter Lend USDC/ })).toHaveAttribute("href", "/grow/jupiter-lend-usdc");
-  await expect(page.getByRole("link", { name: /5 more to compare/ })).toHaveAttribute("href", "/grow/explore");
-  await page.getByRole("link", { name: "See all" }).click();
+  // The count is the real list (6, the same as Your Earn and Explore); the
+  // range spans the reported 30-day averages, Jupiter Lend USDC's from /api/earn.
+  await expect(page.getByText("6 Solana vaults · 3.46% to 6.60% a year")).toBeVisible();
+  await page.getByRole("link", { name: "Explore vaults" }).click();
   await expect(page).toHaveURL(/\/grow\/explore$/);
   await expect(page.getByRole("heading", { name: "Explore vaults" })).toBeVisible();
 });
@@ -156,9 +157,9 @@ test("your Earn: honest empty state when there's no position", async ({ page }) 
   await expect(page.getByText("Mainnet only · live rates")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   await expect(page.getByText("Earn works on mainnet only", { exact: true })).toBeVisible();
-  await expect(page.getByText("Pay from Earn")).toBeVisible();
+  await expect(page.getByText("Pay from Earn", { exact: true })).toBeVisible();
   // Same "Pay from Earn" line as the Grow tab.
-  await expect(page.getByText("Your money earns until the second you pay")).toBeVisible();
+  await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
   await expect(page.getByText(/NEXT_PUBLIC_PRIVY_APP_ID/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Explore more vaults/ })).toHaveAttribute("href", "/grow/explore");
   await expect(page.getByText(/^Interest-based, not Shariah\./)).toBeVisible();
@@ -215,7 +216,7 @@ test("More: every section, live links only, stubs labelled", async ({ page }) =>
   await page.goto("/more");
   await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
   for (const [name, href] of [
-    ["Add money", "/add"],
+    ["Deposit", "/add"],
     ["Recipients", "/recipients"],
     ["Assets", "/assets"],
     ["Cash out", "/cash-out"],

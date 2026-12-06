@@ -9,12 +9,12 @@ import { useSplashWallet } from "@/components/wallet/wallet-provider";
 
 export const EXPORT_WARNINGS = [
   "Anyone with this key can take all your money.",
-  "No one from Splash will ever ask you for it. Anyone who does is trying to steal from you.",
-  "Only use it to move your wallet into Phantom or another wallet you trust. Don't screenshot it or paste it anywhere else.",
+  "Splash will never ask you for it. No one from Splash will.",
+  "Only use it to move your wallet into Phantom or another wallet you trust.",
 ] as const;
 
 /**
- * Export private key (spec 5.7a). A checkbox and three warnings first; then
+ * Export private key (spec 5.7a). Three warnings (v7 copy) and a tick first; then
  * Privy's own secure window shows the key (useExportWallet from
  * @privy-io/react-auth/solana, via the wallet provider). Splash's code never
  * receives the key.
@@ -66,8 +66,7 @@ export function ExportKeySheet({ open, onClose }: { open: boolean; onClose: () =
           </li>
         ))}
       </ol>
-      <p className="mt-3 px-1 text-[14px] font-semibold">Splash will never ask for your private key.</p>
-      <label className="mt-2 flex min-h-11 items-center gap-3 px-1 text-[14px] font-semibold">
+      <label className="mt-3 flex min-h-11 items-center gap-3 px-1 text-[14px] font-semibold">
         <input
           type="checkbox"
           checked={understood}

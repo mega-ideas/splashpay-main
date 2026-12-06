@@ -22,6 +22,13 @@
       "when": 1796477285787,
       "tag": "0002_saved_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796491446542,
+      "tag": "0003_v7_complete",
+      "breakpoints": true
     }
   ]
 }

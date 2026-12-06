@@ -13,7 +13,9 @@ import { formatRinggit, formatUnits } from "@/lib/money";
 import { PEG_BAND_BPS, pegLine, pegVerdict, type PegCheck } from "@/lib/peg";
 import { publicConfig, solscanTx } from "@/lib/config";
 import { tokenByMint, tokensFor, type TokenSymbol } from "@/lib/solana/tokens";
-import type { ActivityItem } from "@/lib/activity";
+import { depositTitle, type ActivityItem } from "@/lib/activity";
+import { sendHref } from "@/lib/send-link";
+import { isTransferId, receiptPath } from "@/lib/transfers/receipt";
 import { cn } from "@/lib/cn";
 
 const KIND: Record<TokenSymbol, string> = {
@@ -122,7 +124,7 @@ export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
       const checking = it.state === "checking" || it.state === "still-checking";
       out.push({
         key: it.id,
-        title: it.from ? `From ··${it.from}` : "Deposit",
+        title: depositTitle(it),
         sub: `Added · ${time(it.at)}`,
         amount: `+${amt}`,
         incoming: true,
@@ -135,6 +137,8 @@ export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
       continue;
     }
     const incoming = it.kind === "received";
+    // Sends and receives open the lasting receipt; cash-outs still go to Solscan.
+    const receipt = it.kind !== "cashout" && isTransferId(it.id);
     out.push({
       key: it.id,
       title: it.kind === "received" ? `From ${it.who}` : it.who,
@@ -144,8 +148,8 @@ export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
       chip: it.kind === "cashout" ? "Cashed out" : incoming ? "Received" : "Sent",
       tone: it.kind === "cashout" ? "violet" : incoming ? "green" : "blue",
       Icon: it.kind === "cashout" ? Bank : PaperPlaneTilt,
-      href: it.txSig ? solscanTx(it.txSig) : null,
-      external: true,
+      href: receipt ? receiptPath(it.id) : it.txSig ? solscanTx(it.txSig) : null,
+      external: !receipt,
     });
   }
   return out;
@@ -210,11 +214,11 @@ function ActivityList({ address, symbol }: { address: string; symbol: TokenSymbo
   );
 }
 
-const ACTIONS: Array<{ href: string; label: string; tone: OrbTone; Icon: typeof Scan; only?: TokenSymbol }> = [
-  { href: "/scan", label: "Pay", tone: "gold", Icon: Scan },
-  { href: "/send", label: "Send", tone: "blue", Icon: PaperPlaneTilt },
-  { href: "/receive", label: "Receive", tone: "green", Icon: QrCode },
-  { href: "/grow", label: "Earn", tone: "teal", Icon: Plant, only: "USDC" },
+const ACTIONS: Array<{ href: (s: TokenSymbol) => string; label: string; tone: OrbTone; Icon: typeof Scan; only?: TokenSymbol[] }> = [
+  { href: () => "/scan", label: "Pay", tone: "gold", Icon: Scan },
+  { href: (s) => sendHref({ token: s }), label: "Send", tone: "blue", Icon: PaperPlaneTilt },
+  { href: () => "/receive", label: "Receive", tone: "green", Icon: QrCode },
+  { href: () => "/grow/explore", label: "Earn", tone: "teal", Icon: Plant, only: ["USDC", "MYRC"] },
 ];
 
 export function AssetDetailScreen({ symbol }: { symbol: TokenSymbol }) {
@@ -263,8 +267,8 @@ export function AssetDetailScreen({ symbol }: { symbol: TokenSymbol }) {
           </p>
         ) : null}
         <nav aria-label={`${symbol} actions`} className="mt-4 grid grid-cols-4 gap-2">
-          {ACTIONS.filter((a) => !a.only || a.only === symbol).map(({ href, label, tone, Icon }) => (
-            <Link key={label} href={href} className="press flex flex-col items-center gap-1.5 py-1">
+          {ACTIONS.filter((a) => !a.only || a.only.includes(symbol)).map(({ href, label, tone, Icon }) => (
+            <Link key={label} href={href(symbol)} className="press flex flex-col items-center gap-1.5 py-1">
               <Orb tone={tone} size="md">
                 <Icon size={20} weight="bold" />
               </Orb>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Bread, BowlFood, CaretRight, Coffee, Cake, CookingPot, ForkKnife, Storefront } from "@phosphor-icons/react/dist/ssr";
 import { Orb } from "@/components/glass/orb";
 import { shopSubtitle, type ShopListItem } from "@/lib/shops";
+import { publicConfig } from "@/lib/config";
 
 // Server-safe pieces for Shops on Splash (Phosphor's SSR build, so they
 // render in server and client components alike).
@@ -31,6 +32,11 @@ export function Chip({ tone, children }: { tone: "teal" | "gold" | "neutral"; ch
   );
 }
 
+/** Who the demo shop is for. "Devnet" only where it really runs on devnet. */
+export function demoAudience(): string {
+  return publicConfig.cluster === "devnet" ? "Devnet · for judges and testers" : "For judges and testers";
+}
+
 /** One row in Shops on Splash. A demo shop always carries its label. */
 export function ShopRow({ shop }: { shop: ShopListItem }) {
   return (
@@ -44,6 +50,7 @@ export function ShopRow({ shop }: { shop: ShopListItem }) {
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {shop.takesOrders ? <Chip tone="teal">Order at the table</Chip> : <Chip tone="neutral">Not taking orders yet</Chip>}
           {shop.isDemo ? <Chip tone="gold">Demo shop by Move Labs</Chip> : null}
+          {shop.isDemo ? <Chip tone="neutral">{demoAudience()}</Chip> : null}
         </span>
       </span>
       <CaretRight size={18} aria-hidden="true" className="shrink-0 text-sub" />

@@ -32,8 +32,10 @@ import { useBalances, useJson } from "@/lib/client/hooks";
 import { formatRinggit, formatUnits, RATE_SCALE } from "@/lib/money";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
-import type { ActivityItem } from "@/lib/activity";
+import { depositTitle, type ActivityItem } from "@/lib/activity";
 import { solscanTx } from "@/lib/config";
+import { isTransferId, receiptPath } from "@/lib/transfers/receipt";
+import { greetName, initialsOf } from "@/lib/greet";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -188,7 +190,7 @@ function Activity({ address }: { address: string }) {
                     <ArrowDown size={20} weight="bold" />
                   </Orb>
                   <Link href="/add" className="min-w-0 flex-1">
-                    <p className="truncate text-[16px] font-semibold">{it.from ? `From ··${it.from}` : "Deposit"}</p>
+                    <p className="truncate text-[16px] font-semibold">{depositTitle(it)}</p>
                     <p className="text-[13px] text-sub">
                       Added · {it.symbol} · {time(it.at)}
                     </p>
@@ -218,12 +220,21 @@ function Activity({ address }: { address: string }) {
                 <Orb tone={it.kind === "cashout" ? "violet" : incoming ? "green" : "blue"} size="md">
                   {it.kind === "cashout" ? <Bank size={20} weight="fill" /> : <PaperPlaneTilt size={20} weight="fill" style={incoming ? { transform: "scaleX(-1)" } : undefined} />}
                 </Orb>
-                <a href={it.txSig ? solscanTx(it.txSig) : undefined} target="_blank" rel="noreferrer" className="min-w-0 flex-1">
-                  <p className="truncate text-[16px] font-semibold">{it.who}</p>
-                  <p className="text-[13px] text-sub">
-                    {label} · {it.symbol} · {time(it.at)}
-                  </p>
-                </a>
+                {it.kind !== "cashout" && isTransferId(it.id) ? (
+                  <Link href={receiptPath(it.id)} className="min-w-0 flex-1">
+                    <p className="truncate text-[16px] font-semibold">{it.who}</p>
+                    <p className="text-[13px] text-sub">
+                      {label} · {it.symbol} · {time(it.at)}
+                    </p>
+                  </Link>
+                ) : (
+                  <a href={it.txSig ? solscanTx(it.txSig) : undefined} target="_blank" rel="noreferrer" className="min-w-0 flex-1">
+                    <p className="truncate text-[16px] font-semibold">{it.who}</p>
+                    <p className="text-[13px] text-sub">
+                      {label} · {it.symbol} · {time(it.at)}
+                    </p>
+                  </a>
+                )}
                 <span className={cn("tabular text-[17px] font-semibold", incoming && "text-green")}>
                   {incoming ? "+" : "−"}
                   {amount}
@@ -251,7 +262,10 @@ function ShopsCount() {
 export function HomeScreen() {
   const wallet = useSplashWallet();
   const signedIn = wallet.authenticated && wallet.address;
-  const initials = signedIn ? wallet.address!.slice(0, 2).toUpperCase() : "SP";
+  // displayName comes from /api/me once the Me screen adds it; read it defensively.
+  const me = useJson<{ handle?: string | null; displayName?: string | null }>(signedIn ? `/api/me?wallet=${wallet.address}` : null);
+  const name = signedIn ? greetName(me.data, wallet.address!) : "Welcome";
+  const initials = signedIn ? initialsOf(me.data, wallet.address!) : "SP";
 
   return (
     <RiseIn className="flex flex-col gap-4">
@@ -263,7 +277,7 @@ export function HomeScreen() {
           <span className="min-w-0">
             <span className="block text-[13px] text-sub">{greeting()}</span>
             <span className="block truncate text-[18px] font-bold tracking-tight">
-              {signedIn ? `${wallet.address!.slice(0, 4)}…${wallet.address!.slice(-4)}` : "Welcome"}
+              {name}
             </span>
           </span>
         </Link>

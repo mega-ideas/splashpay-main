@@ -11,6 +11,7 @@ import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { formatUnits } from "@/lib/money";
 import { solscanTx, publicConfig } from "@/lib/config";
 import { tokenByMint } from "@/lib/solana/tokens";
+import { formatMytDateTime, rateLine, tableLabel } from "@/lib/orders/pay";
 import { cn } from "@/lib/cn";
 import type { OrderView } from "@/server/orders";
 
@@ -31,12 +32,21 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
   }, [order.id, order.status]);
 
   const settle = tokenByMint(publicConfig.cluster, order.settleMint);
+  const pay = order.payMint ? tokenByMint(publicConfig.cluster, order.payMint) : settle;
   const paid = order.status === "paid";
+  const settleText = `${formatUnits(BigInt(order.settleAmountBase), settle?.decimals ?? 6, 2)} ${settle?.symbol ?? ""}`;
+  const paidWith =
+    order.payAmountBase && pay ? `${formatUnits(BigInt(order.payAmountBase), pay.decimals, 2)} ${pay.symbol}` : settleText;
+  const swapped = Boolean(order.payMint && order.payMint !== order.settleMint);
   const rows = [
-    { label: "Café got", value: `${formatUnits(BigInt(order.settleAmountBase), settle?.decimals ?? 6, 2)} ${settle?.symbol ?? ""}` },
-    { label: "Order", value: `#${String(order.orderSeq).padStart(4, "0")} · Table ${order.table}` },
+    { label: paid ? "Paid with" : "Paying with", value: paidWith },
+    ...(swapped ? [{ label: "Café got", value: settleText }] : []),
+    ...(order.payRateMicro && pay ? [{ label: "Rate", value: rateLine(pay.symbol, BigInt(order.payRateMicro)) }] : []),
+    { label: "Network fee", value: "Free" },
+    { label: "Order", value: `#${String(order.orderSeq).padStart(4, "0")} · ${tableLabel(order.table)}` },
     { label: "Items", value: order.lines.map((l) => `${l.qty}× ${l.name}`).join(", ") },
   ];
+  const time = order.paidAt ?? order.createdAt;
 
   async function share() {
     const text = `Paid ${order.shop.name} RM ${(order.totalSen / 100).toFixed(2)} with Splash Pay`;
@@ -69,7 +79,7 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
         </div>
         {paid ? (
           <p data-rise className="text-[14px] font-semibold text-green">
-            {order.shop.name} has your order
+            {order.shop.name} has your order. Saved to Recent activity.
           </p>
         ) : null}
 
@@ -82,7 +92,7 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
               </div>
             ))}
             <div className="flex items-center justify-between border-t border-line py-3 text-[15px]">
-              <dt className="text-sub">Solana</dt>
+              <dt className="text-sub">Solana transaction</dt>
               <dd>
                 {order.txSig ? (
                   <a href={solscanTx(order.txSig)} target="_blank" rel="noreferrer" className="font-semibold text-teal underline-offset-2 hover:underline">
@@ -92,6 +102,10 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
                   <span className="text-sub">Waiting</span>
                 )}
               </dd>
+            </div>
+            <div className="flex items-center justify-between border-t border-line py-3 text-[15px]">
+              <dt className="text-sub">Time</dt>
+              <dd className="font-semibold">{formatMytDateTime(time)}</dd>
             </div>
           </dl>
         </GlassCard>

@@ -21,6 +21,9 @@ const schema = z.object({
   ZEKE_ENABLED: z.string().optional(),
   VOICE_ENABLED: z.string().optional(),
   ZEKE_ALLOWANCE_ENABLED: z.string().optional(),
+  // Cash at MoneyGram on Cash out. Nothing is live yet, so the row says
+  // "Coming soon" whichever way this is set.
+  MONEYGRAM_ENABLED: z.string().optional(),
   // Market's Shariah status: the SC Shariah Advisory Council's published
   // rulings (src/lib/coin-listings.ts). On unless "false"; Splash never rates
   // coins itself. "false" is a kill switch that hides every Shariah label.

@@ -10,7 +10,8 @@ import { Chip } from "@/components/shops/shop-bits";
 export const metadata: Metadata = { title: "Shop details" };
 
 // The shop's name, type, area, optional SSM number and the wallet takings go
-// to. Kept on this phone until "Send for approval". No personal ID is asked.
+// to. Sent for review when the owner continues: that creates the application,
+// and they can keep building the menu while it waits. No personal ID is asked.
 
 export default function ShopDetailsPage() {
   return (

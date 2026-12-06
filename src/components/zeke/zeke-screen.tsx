@@ -2,35 +2,43 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Microphone, Paperclip, ShieldWarning, Sparkle } from "@phosphor-icons/react";
+import { ArrowUp, Export, Microphone, Paperclip, ShieldCheck, ShieldWarning, Sparkle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
-import { PillButton, PillLink } from "@/components/glass/pill-button";
+import { PillButton } from "@/components/glass/pill-button";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { SuccessTick } from "@/components/pay/success-tick";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { postJson, useBalances, useJson } from "@/lib/client/hooks";
 import { base64ToBytes } from "@/lib/client/pay";
 import { cachedWalletProof, pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
-import { formatUnits } from "@/lib/money";
+import { formatRinggit, formatUnits } from "@/lib/money";
 import { publicConfig, solscanTx } from "@/lib/config";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
+import { formatBps } from "@/lib/earn";
+import { cn } from "@/lib/cn";
 import { tokensFor, type TokenSymbol } from "@/lib/solana/tokens";
-import { isExpired, type ZekeDraft } from "@/lib/zeke/draft";
+import type { ActivityItem } from "@/lib/activity";
+import { draftPhase, type DraftSending, type ZekeDraft } from "@/lib/zeke/draft";
 import { asLang, detectLang, zekeText, type Lang } from "@/lib/zeke/copy";
-import { fetchOpenDrafts, prepareUpload, proofForm, type ClientCaps } from "@/components/zeke/zeke-client";
+import { editHref, pickPayToken, spendingThisWeek, type WeekSpending } from "@/lib/zeke/insights";
+import { CLEAR_CHAT_EVENT, clearChat, fetchChat, fetchOpenDrafts, prepareUpload, proofForm, type ClientCaps } from "@/components/zeke/zeke-client";
 import { UploadSheet, VoiceSheet, useRecorder } from "@/components/zeke/zeke-sheets";
 import {
   Avatar,
   DraftCard,
+  EarnSuggestion,
   MessageIn,
   MyBubble,
   ReadCard,
   RefusalCard,
+  ResultBubble,
+  SpendingAnswer,
   StarterCards,
   ZekeBubble,
   displayName,
+  receiptHref,
   type ReadResult,
 } from "@/components/zeke/zeke-parts";
 
@@ -52,12 +60,57 @@ type Msg =
   | { id: string; kind: "me"; text: string; via: "typed" | "voice" | "upload"; seconds?: number }
   | { id: string; kind: "draft"; draft: ZekeDraft }
   | { id: string; kind: "refused"; reason: string; injection: boolean }
-  | { id: string; kind: "read"; read: ReadResult };
+  | { id: string; kind: "read"; read: ReadResult }
+  | { id: string; kind: "result"; text: string; tone: "paid" | "closed" | "failed"; receipt?: string | null; solscan?: string | null; lang: Lang }
+  | { id: string; kind: "spending"; data: WeekSpending; lang: Lang };
+
+/** A message as /api/zeke/messages returns it. */
+interface StoredMsg {
+  id: string;
+  role: "user" | "zeke";
+  kind: "text" | "draft" | "result" | "error";
+  text: string;
+  draftId: string | null;
+  lang: string;
+  draft?: ZekeDraft;
+}
 
 type DraftReply = ({ status: "draft"; draft: ZekeDraft } | { status: "refused"; code: string; reason: string }) & { lang?: Lang };
 type ExtractReply = ({ status: "ok" } & ReadResult) | { status: "refused" | "unreadable"; reason: string };
+type RecordReply = { status: "sent"; transferId?: string } | { status: "rejected"; reason?: string } | { status: "pending" };
 
 const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()));
+const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
+const UPLOAD_PREFIX = "From an upload: ";
+/** How long the screen keeps checking a signed draft before leaving it to the next visit. */
+const WATCH_MS = 10 * 60_000;
+
+/** Saved history back into chat messages. Draft and result cards use the draft as it is now. */
+function fromStored(m: StoredMsg): Msg | null {
+  if (m.role === "user") {
+    const upload = m.text.startsWith(UPLOAD_PREFIX);
+    return { id: m.id, kind: "me", text: upload ? m.text.slice(UPLOAD_PREFIX.length) : m.text, via: upload ? "upload" : "typed" };
+  }
+  switch (m.kind) {
+    case "draft":
+      return m.draft ? { id: m.id, kind: "draft", draft: m.draft } : { id: m.id, kind: "zeke", text: m.text };
+    case "result": {
+      const paid = m.draft?.status === "approved";
+      return {
+        id: m.id,
+        kind: "result",
+        text: m.text,
+        tone: paid ? "paid" : "closed",
+        receipt: paid && m.draft?.txSig ? receiptHref(m.draft.txSig) : null,
+        lang: asLang(m.lang),
+      };
+    }
+    case "error":
+      return { id: m.id, kind: "refused", reason: m.text, injection: false };
+    default:
+      return m.text ? { id: m.id, kind: "zeke", text: m.text } : null;
+  }
+}
 
 function SignInCard({ configured, login }: { configured: boolean; login: () => void }) {
   return (
@@ -95,6 +148,9 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
   const [readBusy, setReadBusy] = useState(false);
   /** The language the person last wrote in; Zeke's own replies follow it. */
   const [lang, setLang] = useState<Lang>("en");
+  const say = zekeText(lang);
+  /** A short note above the composer (tools not set up, chat cleared). */
+  const [note, setNote] = useState<string | null>(null);
 
   const [active, setActive] = useState<ZekeDraft | null>(null);
   const [built, setBuilt] = useState<Built | null>(null);
@@ -103,10 +159,22 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [paid, setPaid] = useState<{ signature: string; confirmed: boolean; at: string; built: Built } | null>(null);
+  const [paid, setPaid] = useState<{ signature: string; transferId: string; at: string; built: Built } | null>(null);
+  const [copied, setCopied] = useState(false);
+  /** The draft confirm() is checking itself; the background watcher leaves it alone. */
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
   const input = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const alive = useRef(true);
+  const watching = useRef(new Set<string>());
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!msgs.length) return;
@@ -114,18 +182,31 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
     end.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
   }, [msgs.length]);
 
-  // Drafts still open from before a reload come back as cards. Only with a
-  // proof already in this tab: opening Zeke never asks the wallet to sign.
+  useEffect(() => {
+    if (!note) return;
+    const t = window.setTimeout(() => setNote(null), 5_000);
+    return () => window.clearTimeout(t);
+  }, [note]);
+
+  // The saved chat and any drafts still open (or signed and waiting for
+  // Solana) come back after a reload. Only with a proof already in this tab:
+  // opening Zeke never asks the wallet to sign.
   useEffect(() => {
     const proof = cachedWalletProof(address);
     if (!proof) return;
     let live = true;
-    void fetchOpenDrafts<ZekeDraft>(proof).then((items) => {
-      if (!live || !items.length) return;
+    void Promise.all([fetchChat<StoredMsg>(proof), fetchOpenDrafts<ZekeDraft>(proof)]).then(([chat, drafts]) => {
+      if (!live) return;
+      const history = chat.map(fromStored).filter((m): m is Msg => m !== null);
+      if (!history.length && !drafts.items.length && !drafts.sending.length) return;
+      const last = chat.at(-1);
+      if (last) setLang(asLang(last.lang));
       setMsgs((prev) => {
-        const shown = new Set(prev.flatMap((m) => (m.kind === "draft" ? [m.draft.id] : [])));
-        const restored: Msg[] = items.filter((d) => !shown.has(d.id)).map((d) => ({ id: `restored-${d.id}`, kind: "draft", draft: d }));
-        return [...restored, ...prev];
+        const shown = new Set([...history, ...prev].flatMap((m) => (m.kind === "draft" ? [m.draft.id] : [])));
+        const extra: Msg[] = [...drafts.sending, ...drafts.items]
+          .filter((d) => !shown.has(d.id))
+          .map((d) => ({ id: `restored-${d.id}`, kind: "draft", draft: d }));
+        return [...history, ...extra, ...prev];
       });
     });
     return () => {
@@ -135,16 +216,134 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
 
   const push = useCallback((...m: Msg[]) => setMsgs((prev) => [...prev, ...m]), []);
   const updateDraft = useCallback(
-    (id: string, status: ZekeDraft["status"]) =>
-      setMsgs((prev) => prev.map((m) => (m.kind === "draft" && m.draft.id === id ? { ...m, draft: { ...m.draft, status } } : m))),
+    (id: string, patch: Partial<ZekeDraft>) =>
+      setMsgs((prev) => prev.map((m) => (m.kind === "draft" && m.draft.id === id ? { ...m, draft: { ...m.draft, ...patch } } : m))),
     [],
   );
 
-  const symbol: TokenSymbol = useMemo(() => {
-    const rows = balances.data?.tokens ?? [];
-    const held = tokens.map((t) => ({ symbol: t.symbol, base: BigInt(rows.find((r) => r.mint === t.mint)?.base ?? "0") }));
-    return held.sort((a, b) => (b.base > a.base ? 1 : b.base < a.base ? -1 : 0))[0]?.symbol ?? "USDC";
-  }, [balances.data, tokens]);
+  const decimalsOf = useCallback((symbol: string) => tokens.find((t) => t.symbol === symbol)?.decimals ?? 6, [tokens]);
+  const payFor = useCallback(
+    (d: Pick<ZekeDraft, "amountSen">) =>
+      balances.data
+        ? pickPayToken(
+            balances.data.tokens,
+            BigInt(d.amountSen),
+            tokens.map((t) => t.symbol),
+          )
+        : null,
+    [balances.data, tokens],
+  );
+  const tokenText = (s: DraftSending | null | undefined) => (s ? `${formatUnits(BigInt(s.amountBase), decimalsOf(s.symbol), 2)} ${s.symbol}` : null);
+
+  // ---- Closing drafts and posting the result in the chat -----------------
+
+  /** Tell the server a draft closed. Background calls only use a proof already in this tab. */
+  async function closeOnServer(d: ZekeDraft, body: Record<string, unknown>, ask: boolean) {
+    try {
+      const proof = ask ? await getProof() : cachedWalletProof(address);
+      if (!proof) return;
+      await proofJson(`/api/zeke/draft/${d.id}`, proof, body);
+    } catch {
+      /* the server also works out expiry and payment on its own */
+    }
+  }
+
+  function cancelDraft(d: ZekeDraft) {
+    updateDraft(d.id, { status: "rejected" });
+    push({ id: uid(), kind: "result", tone: "closed", text: say.cancelledResult(formatRinggit(BigInt(d.amountSen)), d.to.handle), lang });
+    void closeOnServer(d, { status: "rejected" }, true);
+  }
+
+  function expireDraft(d: ZekeDraft) {
+    // A signed draft never expires: its money may be moving.
+    if (d.txSig || d.status !== "draft") return;
+    updateDraft(d.id, { status: "expired" });
+    push({ id: uid(), kind: "result", tone: "closed", text: say.expiredResult(formatRinggit(BigInt(d.amountSen)), d.to.handle), lang });
+    void closeOnServer(d, { status: "rejected" }, false);
+  }
+
+  function settleSent(d: ZekeDraft, transferId?: string) {
+    updateDraft(d.id, { status: "approved" });
+    push({
+      id: uid(),
+      kind: "result",
+      tone: "paid",
+      text: say.paidResult(formatRinggit(BigInt(d.amountSen)), d.to.handle, tokenText(d.sending)),
+      receipt: transferId ? `/receipt/send/${transferId}` : d.txSig ? receiptHref(d.txSig) : null,
+      lang,
+    });
+    balances.reload();
+    contacts.reload();
+  }
+
+  function settleFailed(d: ZekeDraft) {
+    updateDraft(d.id, { status: "rejected" });
+    push({ id: uid(), kind: "result", tone: "failed", text: say.failedResult, solscan: d.txSig ? solscanTx(d.txSig) : null, lang });
+    void closeOnServer(d, { status: "rejected", failed: true }, false);
+  }
+
+  const recordBody = (d: ZekeDraft) => ({
+    signature: d.txSig,
+    from: address,
+    to: d.to.handle,
+    symbol: d.sending!.symbol,
+    amountBase: d.sending!.amountBase,
+    draftId: d.id,
+  });
+
+  // Signed drafts keep checking /api/send/record (idempotent) until Solana
+  // confirms or rejects them, also after a reload.
+  const sendingDrafts = useMemo(
+    () =>
+      msgs.flatMap((m) =>
+        m.kind === "draft" && m.draft.id !== confirmingId && draftPhase(m.draft) === "sending" && m.draft.txSig && m.draft.sending ? [m.draft] : [],
+      ),
+    [msgs, confirmingId],
+  );
+  const sendingKey = sendingDrafts.map((d) => d.id).join(",");
+  useEffect(() => {
+    for (const d of sendingDrafts) {
+      if (watching.current.has(d.id)) continue;
+      watching.current.add(d.id);
+      void (async () => {
+        const until = Date.now() + WATCH_MS;
+        try {
+          while (alive.current && Date.now() < until) {
+            try {
+              const r = await postJson<RecordReply>("/api/send/record", recordBody(d));
+              if (r.status === "sent") return settleSent(d, r.transferId);
+              if (r.status === "rejected") return settleFailed(d);
+            } catch {
+              /* transient: keep checking */
+            }
+            await sleep(4_000);
+          }
+        } finally {
+          watching.current.delete(d.id);
+        }
+      })();
+    }
+    // Keyed on the ids: the loop reads the draft it started with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sendingKey]);
+
+  // "Clear chat" from the How Zeke works sheet. Open and sending drafts stay.
+  useEffect(() => {
+    const onClear = async () => {
+      try {
+        await clearChat(await getProof());
+        setMsgs((prev) => prev.filter((m) => m.kind === "draft" && ["open", "sending"].includes(draftPhase(m.draft))));
+        setNote(zekeText(lang).cleared);
+      } catch (e) {
+        setNote(e instanceof Error ? e.message : "Couldn't clear the chat.");
+      }
+    };
+    const listener = () => void onClear();
+    window.addEventListener(CLEAR_CHAT_EVENT, listener);
+    return () => window.removeEventListener(CLEAR_CHAT_EVENT, listener);
+  }, [getProof, lang]);
+
+  // ---- Asking Zeke -------------------------------------------------------
 
   function showDraftReply(r: DraftReply) {
     if (r.lang) setLang(asLang(r.lang));
@@ -179,7 +378,25 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
     await sendTyped(t);
   }
 
-  const payText = (handle: string, sen: string) => `${zekeText(lang).payVerb} @${handle} RM${formatUnits(BigInt(sen), 2, 2)}`;
+  const payText = (handle: string, sen: string) => `${say.payVerb} @${handle} RM${formatUnits(BigInt(sen), 2, 2)}`;
+
+  /** "Spending this week": read-only, from the activity feed. Not a draft. */
+  async function showSpending() {
+    if (thinking) return;
+    const l = lang;
+    push({ id: uid(), kind: "me", text: zekeText(l).spendingChip, via: "typed" });
+    setThinking(true);
+    try {
+      const r = await fetch(`/api/activity?owner=${address}`, { cache: "no-store" });
+      if (!r.ok) throw new Error("activity");
+      const data = (await r.json()) as { items?: ActivityItem[] };
+      push({ id: uid(), kind: "spending", data: spendingThisWeek(data.items ?? []), lang: l });
+    } catch {
+      push({ id: uid(), kind: "zeke", tone: "error", text: zekeText(l).spendingError });
+    } finally {
+      setThinking(false);
+    }
+  }
 
   const onAudio = useCallback(
     async (audio: Blob, seconds: number) => {
@@ -210,9 +427,18 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
   );
   const rec = useRecorder(onAudio);
 
+  const voiceReady = caps.voice === "ready";
+  const uploadReady = caps.upload === "ready";
+
   function openVoice() {
+    if (!voiceReady) return setNote(say.voiceOff);
     setSheet("voice");
-    if (caps.voice === "ready") void rec.start();
+    void rec.start();
+  }
+
+  function openUpload() {
+    if (!uploadReady) return setNote(say.uploadOff);
+    setSheet("upload");
   }
 
   async function onFile(file: File) {
@@ -254,74 +480,121 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
     }
   }
 
-  async function closeDraft(d: ZekeDraft, next: "rejected" | "approved", signature?: string) {
-    try {
-      const proof = await getProof();
-      const r = await proofJson<{ draft: ZekeDraft }>(`/api/zeke/draft/${d.id}`, proof, next === "approved" ? { status: next, signature } : { status: next });
-      updateDraft(d.id, r.draft.status);
-    } catch {
-      if (next === "rejected") updateDraft(d.id, "rejected");
-    }
-  }
+  // ---- Review, sign, confirm --------------------------------------------
 
   async function review(d: ZekeDraft) {
-    if (isExpired(d)) {
-      updateDraft(d.id, "expired");
-      void closeDraft(d, "rejected");
-      push({ id: uid(), kind: "zeke", text: zekeText(lang).expired });
-      return;
-    }
+    const phase = draftPhase(d);
+    if (phase === "expired") return expireDraft(d);
+    // A signed ("sending") or closed draft is never offered for approval again.
+    if (phase !== "open") return;
     setError(null);
     setActive(d);
     setBusy(true);
     try {
-      const b = await postJson<Built>("/api/send/build", { from: address, to: d.to.handle, symbol, amountSen: d.amountSen });
-      // The send is built from the @handle; it must still be the wallet Zeke drafted to.
+      const proof = await getProof();
+      const symbol = payFor(d)?.symbol ?? "USDC";
+      // Built on the server from the draft itself; refused once it's signed.
+      const b = await proofJson<Built>(`/api/zeke/draft/${d.id}/build`, proof, { symbol });
       if (b.to.address !== d.to.address || b.amountSen !== d.amountSen) {
-        push({ id: uid(), kind: "refused", injection: false, reason: zekeText(lang).handleMoved(d.to.handle) });
+        push({ id: uid(), kind: "refused", injection: false, reason: say.handleMoved(d.to.handle) });
         return;
       }
       setBuilt(b);
       setAcked(!b.firstTime);
       setApproveOpen(true);
     } catch (e) {
-      push({ id: uid(), kind: "zeke", tone: "error", text: e instanceof Error ? e.message : zekeText(lang).couldntPrepare });
+      push({ id: uid(), kind: "zeke", tone: "error", text: e instanceof Error ? e.message : say.couldntPrepare });
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Note the signature on the draft right away, before Solana confirms. Retried briefly. */
+  async function markSending(d: ZekeDraft, signature: string, sending: DraftSending) {
+    for (let n = 0; n < 3; n++) {
+      try {
+        const proof = await getProof();
+        await proofJson(`/api/zeke/draft/${d.id}`, proof, { action: "sending", signature, symbol: sending.symbol, amountBase: sending.amountBase });
+        return;
+      } catch {
+        await sleep(800);
+      }
     }
   }
 
   async function confirm() {
     if (!built || !active) return;
+    const d = active;
+    const b = built;
     setBusy(true);
     setError(null);
     setStatus("Waiting for your approval…");
+    let signature: string;
     try {
-      const signature = await wallet.signAndSend(base64ToBytes(built.wire));
-      setStatus("Checking on Solana…");
-      const r = await pollRecord(() =>
-        postJson<{ status: string }>("/api/send/record", { signature, from: address, to: built.to.handle, symbol: built.symbol, amountBase: built.amountBase }),
-      );
-      if (r.status === "rejected") throw new Error("The transaction didn't move the expected amount. Check Solscan before trying again.");
-      if (r.status === "sent") void closeDraft(active, "approved", signature);
-      setApproveOpen(false);
-      setPaid({ signature, confirmed: r.status === "sent", at: new Date().toISOString(), built });
-      balances.reload();
-      contacts.reload();
+      signature = await wallet.signAndSend(base64ToBytes(b.wire));
     } catch (e) {
       setError(e instanceof Error ? e.message : "The send didn't go through. No money moved.");
+      setBusy(false);
+      setStatus(null);
+      return;
+    }
+    const sending: DraftSending = { symbol: b.symbol, amountBase: b.amountBase, at: new Date().toISOString() };
+    const signed: ZekeDraft = { ...d, txSig: signature, sending };
+    setConfirmingId(d.id);
+    updateDraft(d.id, { txSig: signature, sending });
+    setStatus("Checking on Solana…");
+    try {
+      await markSending(d, signature, sending);
+      const r = await pollRecord(() => postJson<RecordReply>("/api/send/record", recordBody(signed)));
+      if (r.status === "sent") {
+        settleSent(signed, "transferId" in r ? r.transferId : undefined);
+        setApproveOpen(false);
+        setPaid({ signature, transferId: ("transferId" in r && r.transferId) || `tx_${signature}`, at: new Date().toISOString(), built: b });
+      } else if (r.status === "rejected") {
+        settleFailed(signed);
+        setError("The transaction didn't move the expected amount. Check Solscan before trying again.");
+      } else {
+        // Still not confirmed: the card says "Sending…" and keeps checking.
+        setApproveOpen(false);
+      }
     } finally {
+      setConfirmingId(null);
       setBusy(false);
       setStatus(null);
     }
   }
 
+  // Idle USDC and Earn on: suggest moving it, with the live Jupiter Lend rate.
+  const usdc = balances.data?.tokens.find((t) => t.symbol === "USDC");
+  const usdcBase = BigInt(usdc?.base ?? "0");
+  const earn = useEarn(usdcBase > 0n);
+
+  // ---- Paid --------------------------------------------------------------
+
   if (paid) {
     const b = paid.built;
+    const amountText = formatRinggit(BigInt(b.amountSen));
+    const receipt = `/receipt/send/${paid.transferId}`;
+    const share = async () => {
+      const url = `${location.origin}${receipt}`;
+      const shareText = say.shareText(amountText, b.to.handle);
+      if (navigator.share) {
+        await navigator.share({ title: "Splash receipt", text: shareText, url }).catch(() => {});
+      } else {
+        await navigator.clipboard?.writeText(`${shareText} ${url}`).catch(() => {});
+        setCopied(true);
+      }
+    };
+    const back = () => {
+      setPaid(null);
+      setBuilt(null);
+      setActive(null);
+      setCopied(false);
+    };
     return (
       <div className="flex flex-col items-center gap-3 pt-4 text-center">
         <SuccessTick tone="violet" />
-        <p className="mt-2 text-[16px] text-sub">{paid.confirmed ? `Paid to ${displayName(b.to.handle)}` : "Sent. Still confirming on Solana…"}</p>
+        <p className="mt-2 text-[16px] text-sub">Paid to {displayName(b.to.handle)}</p>
         <Amount sen={BigInt(b.amountSen)} className="text-[52px]" countUp />
         <dl className="glass mt-3 w-full px-4 text-left">
           {[
@@ -345,26 +618,28 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
             </dd>
           </div>
         </dl>
-        <p className="text-[14px] text-sub">{paid.confirmed ? `@${b.to.handle} has it now. Saved to Recent activity.` : "It will show in Recent activity once Solana confirms it."}</p>
-        <div className="mt-4 grid w-full grid-cols-[1fr_1.4fr] gap-3">
-          <PillButton
-            variant="secondary"
-            size="lg"
-            onClick={() => {
-              setPaid(null);
-              setBuilt(null);
-              setActive(null);
-            }}
-          >
-            Back to Zeke
+        <p className="text-[14px] text-sub">{displayName(b.to.handle)} sees it now. Saved to Recent activity.</p>
+        <div className="mt-4 grid w-full grid-cols-2 gap-3">
+          <PillButton variant="secondary" size="lg" onClick={() => void share()}>
+            <Export size={20} aria-hidden="true" /> Share
           </PillButton>
-          <PillLink href="/" size="lg">
+          <PillButton size="lg" onClick={back}>
             Done
-          </PillLink>
+          </PillButton>
         </div>
+        {copied ? (
+          <p role="status" className="text-[13px] font-semibold text-green">
+            {say.copied}
+          </p>
+        ) : null}
+        <Link href={receipt} className="press inline-flex min-h-11 items-center text-[15px] font-semibold text-teal underline-offset-4 hover:underline">
+          {say.seeReceipt}
+        </Link>
       </div>
     );
   }
+
+  // ---- Chat --------------------------------------------------------------
 
   const people = contacts.data?.items ?? [];
   const noContacts = contacts.data !== undefined && people.length === 0;
@@ -373,13 +648,17 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
     input.current?.focus();
   };
   const chips = [
-    ...(caps.upload === "ready" ? [{ label: "Read a bill photo", run: () => setSheet("upload") }] : []),
+    ...(uploadReady ? [{ label: say.readBill, run: () => setSheet("upload") }] : []),
+    { label: say.spendingChip, run: () => void showSpending() },
     ...people.slice(0, 2).map((c, i) => {
       const example = i === 0 ? `Pay @${c.handle} RM10` : `Bayar @${c.handle} RM5`;
       return { label: example, run: () => fill(example) };
     }),
   ];
-  const ways = caps.voice === "ready" ? (caps.upload === "ready" ? "Type, talk, or upload a bill or receipt." : "Type or talk.") : caps.upload === "ready" ? "Type, or upload a bill or receipt." : "Type who to pay and how much.";
+  const ways = voiceReady ? (uploadReady ? "Type, talk, or upload a bill or receipt." : "Type or talk.") : uploadReady ? "Type, or upload a bill or receipt." : "Type who to pay and how much.";
+
+  const earnRate = earn && Number.isFinite(earn.vault?.rateBps) && earn.vault.rateBps > 0 ? formatBps(earn.vault.rateBps) : null;
+  const showEarn = msgs.length === 0 && usdcBase > 0n && earn?.available === true;
 
   return (
     <>
@@ -387,9 +666,8 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
         <ZekeBubble>
           Hi{me.data?.handle ? ` @${me.data.handle}` : ""}. {ways} I&apos;ll set up the payment; you approve it.
         </ZekeBubble>
-        {msgs.length === 0 ? (
-          <StarterCards caps={caps} name={people[0]?.handle} onType={fill} onSay={openVoice} onUpload={() => setSheet("upload")} />
-        ) : null}
+        {msgs.length === 0 ? <StarterCards caps={caps} name={people[0]?.handle} onType={fill} onSay={openVoice} onUpload={openUpload} /> : null}
+        {showEarn ? <EarnSuggestion usdc={formatUnits(usdcBase, usdc?.decimals ?? 6, 2)} rate={earnRate} lang={lang} /> : null}
         {msgs.map((m) => {
           let body: React.ReactNode;
           switch (m.kind) {
@@ -405,15 +683,25 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
             case "read":
               body = <ReadCard read={m.read} busy={readBusy || thinking} onDraft={draftFromRead} onTyped={draftFromTypedHandle} />;
               break;
+            case "result":
+              body = <ResultBubble text={m.text} tone={m.tone} receipt={m.receipt} solscan={m.solscan} lang={m.lang} />;
+              break;
+            case "spending":
+              body = <SpendingAnswer data={m.data} lang={m.lang} />;
+              break;
             case "draft":
               body = (
                 <DraftCard
                   draft={m.draft}
+                  lang={lang}
+                  capSen={caps.capSen}
+                  pay={payFor(m.draft)}
+                  decimalsOf={decimalsOf}
                   busy={busy && active?.id === m.draft.id}
                   onReview={() => void review(m.draft)}
-                  onEdit={() => fill(payText(m.draft.to.handle, m.draft.amountSen))}
-                  onCancel={() => void closeDraft(m.draft, "rejected")}
-                  onExpire={() => updateDraft(m.draft.id, "expired")}
+                  editHref={editHref(m.draft.to.handle, m.draft.amountSen, payFor(m.draft)?.symbol)}
+                  onCancel={() => cancelDraft(m.draft)}
+                  onExpire={() => expireDraft(m.draft)}
                 />
               );
               break;
@@ -437,6 +725,11 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
         className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[440px] px-4 pt-2 pb-[calc(92px+env(safe-area-inset-bottom))]"
         style={{ background: "var(--bg-base)" }}
       >
+        {note ? (
+          <p role="status" className="mb-2 rounded-2xl px-3 py-2 text-[13px] font-semibold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
+            {note}
+          </p>
+        ) : null}
         {chips.length || noContacts ? (
           <ul className="no-scrollbar mb-2 flex gap-2 overflow-x-auto" aria-label="Suggestions">
             {chips.map((c) => (
@@ -456,7 +749,13 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
           </ul>
         ) : null}
         <form onSubmit={submit} className="glass flex items-center gap-1 p-1.5" style={{ borderRadius: 999 }}>
-          <button type="button" onClick={() => setSheet("upload")} aria-label="Upload a photo or file" className="press grid h-11 w-11 shrink-0 place-items-center rounded-full text-sub">
+          <button
+            type="button"
+            onClick={openUpload}
+            aria-label={uploadReady ? "Upload a photo or file" : "Upload a photo or file (not set up on this deployment)"}
+            aria-disabled={uploadReady ? undefined : true}
+            className={cn("press grid h-11 w-11 shrink-0 place-items-center rounded-full text-sub", !uploadReady && "opacity-40")}
+          >
             <Paperclip size={22} />
           </button>
           <input
@@ -469,7 +768,13 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
             autoComplete="off"
             className="min-h-11 min-w-0 flex-1 bg-transparent px-1 text-[16px] outline-none"
           />
-          <button type="button" onClick={openVoice} aria-label="Speak to Zeke" className="press grid h-11 w-11 shrink-0 place-items-center rounded-full text-sub">
+          <button
+            type="button"
+            onClick={openVoice}
+            aria-label={voiceReady ? "Speak to Zeke" : "Speak to Zeke (not set up on this deployment)"}
+            aria-disabled={voiceReady ? undefined : true}
+            className={cn("press grid h-11 w-11 shrink-0 place-items-center rounded-full text-sub", !voiceReady && "opacity-40")}
+          >
             <Microphone size={22} />
           </button>
           <button type="submit" aria-label="Send to Zeke" disabled={!text.trim() || thinking} className="press btn-primary grid h-11 w-11 shrink-0 place-items-center rounded-full disabled:opacity-45">
@@ -488,6 +793,7 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
         rec={rec}
         sending={voiceSending}
         onUploadInstead={() => setSheet("upload")}
+        lang={lang}
       />
       <UploadSheet open={sheet === "upload"} onClose={() => setSheet("none")} caps={caps} onFile={(f) => void onFile(f)} />
 
@@ -519,16 +825,23 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
             { label: "RM price", value: `CoinGecko, ${new Date(built.priceAsOf).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" })}` },
           ]}
           notice={
-            built.firstTime ? (
-              <label className="flex items-start gap-3 rounded-2xl px-3 py-3 text-[13px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-                <ShieldWarning size={20} weight="fill" className="mt-0.5 shrink-0" />
-                <span className="flex-1">
-                  <span className="block font-semibold">First time sending to @{built.to.handle}</span>
-                  Check with them that their wallet ends in <span className="font-mono font-bold">{built.to.address.slice(-6)}</span>.
-                </span>
-                <input type="checkbox" checked={acked} onChange={(e) => setAcked(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--teal-text)]" aria-label="I checked the address" />
-              </label>
-            ) : null
+            <div className="flex flex-col gap-2">
+              {built.firstTime ? (
+                <label className="flex items-start gap-3 rounded-2xl px-3 py-3 text-[13px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
+                  <ShieldWarning size={20} weight="fill" className="mt-0.5 shrink-0" />
+                  <span className="flex-1">
+                    <span className="block font-semibold">First time sending to @{built.to.handle}</span>
+                    Check with them that their wallet ends in <span className="font-mono font-bold">{built.to.address.slice(-6)}</span>.
+                  </span>
+                  <input type="checkbox" checked={acked} onChange={(e) => setAcked(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--teal-text)]" aria-label="I checked the address" />
+                </label>
+              ) : null}
+              {/* The build already passed the daily cap check on the server. */}
+              <p className="flex items-center gap-1.5 px-1 text-[13px] text-sub">
+                <ShieldCheck size={16} weight="fill" className="shrink-0" style={{ color: "var(--green-text)" }} aria-hidden="true" />
+                {say.withinLimit(formatRinggit(BigInt(caps.capSen)))}
+              </p>
+            </div>
           }
           checks={built.firstTime ? { ok: acked, text: acked ? "Address checked" : "Tick the box once you've checked" } : { ok: true, text: `You've sent to @${built.to.handle} before` }}
           simulation={{ ran: true, ok: built.simulation.ok, error: built.simulation.error }}
@@ -541,4 +854,14 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
       ) : null}
     </>
   );
+}
+
+interface EarnInfo {
+  available: boolean;
+  vault: { rateBps: number };
+}
+
+/** /api/earn, only when there's USDC to suggest moving. */
+function useEarn(wanted: boolean): EarnInfo | null {
+  return useJson<EarnInfo>(wanted ? "/api/earn" : null).data ?? null;
 }

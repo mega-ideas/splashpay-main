@@ -7,6 +7,8 @@ import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { ShopRow } from "@/components/shops/shop-bits";
+import { ShareLinkButton } from "@/components/shops/share-link";
+import { publicConfig } from "@/lib/config";
 import { useJson } from "@/lib/client/hooks";
 import { categoryLabel, filterShops, presentCategories, shopCountLine, type ShopsResponse } from "@/lib/shops";
 import { cn } from "@/lib/cn";
@@ -117,10 +119,15 @@ export function ShopsScreen({ near }: { near: string | null }) {
 
       <section data-rise className="rounded-[20px] border border-dashed border-line p-4 text-center">
         <h2 className="text-[15px] font-semibold">Don&apos;t see your favourite shop?</h2>
-        <p className="mt-1 text-[13px] text-sub">For now Splash adds shops for you. Tell them about Splash for business.</p>
-        <PillLink href="/business" className="mt-3">
-          Invite a shop
-        </PillLink>
+        <p className="mt-1 text-[13px] text-sub">Send them a link. Setting up takes about 10 minutes.</p>
+        <ShareLinkButton
+          url={`${publicConfig.appUrl.replace(/\/+$/, "")}/business`}
+          title="Splash for business"
+          text="Take Splash Pay at your shop. Setting up takes about 10 minutes."
+          label="Invite a shop"
+          variant="primary"
+          className="mt-3"
+        />
       </section>
 
       <p data-rise className="px-1 text-center text-[12px] text-faint">

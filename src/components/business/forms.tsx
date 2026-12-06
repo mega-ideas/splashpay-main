@@ -2,19 +2,30 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LinkSimple, PaperPlaneTilt, Plus, Trash, Wallet } from "@phosphor-icons/react";
+import { Check, LinkSimple, PencilSimple, Plus, Trash, WarningCircle, Wallet, X } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Chip } from "@/components/shops/shop-bits";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
-import { Problem, useOwner } from "@/components/business/owner-session";
+import { Problem, invalidateMyShop, useMyShop, useOwner } from "@/components/business/owner-session";
 import { TableCodes } from "@/components/business/table-codes";
-import { EMPTY_DRAFT, detailsMissing, toApplicationInput, useShopDraft, writeDraft, type DraftItem } from "@/components/business/draft";
-import { proofJson } from "@/lib/client/wallet-proof";
-import { formatRinggit, parseRinggit } from "@/lib/money";
-import { MAX_ITEM_SEN, SHOP_CATEGORIES, categoryLabel } from "@/lib/shops";
-import { MAX_MENU_ITEMS, OWNER_STATUS, applicationSchema, firstProblem, type MyApplication, type SettlementOption } from "@/lib/shop-applications";
+import { detailsMissing, toApplicationInput, useShopDraft, type DraftItem } from "@/components/business/draft";
+import { proofJson, useWalletProof } from "@/lib/client/wallet-proof";
+import { formatRinggit } from "@/lib/money";
+import { SHOP_CATEGORIES, categoryLabel } from "@/lib/shops";
+import {
+  MAX_MENU_CATEGORY,
+  MENU_CATEGORY_SUGGESTIONS,
+  OWNER_STATUS,
+  applicationSchema,
+  checkMenuItem,
+  firstProblem,
+  ownerCanEdit,
+  type MenuItemEntry,
+  type MyApplication,
+  type SettlementOption,
+} from "@/lib/shop-applications";
 import { cn } from "@/lib/cn";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -30,6 +41,7 @@ export function Field({
   inputMode,
   maxLength,
   optional,
+  list,
 }: {
   label: string;
   hint?: string;
@@ -39,6 +51,8 @@ export function Field({
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   maxLength?: number;
   optional?: boolean;
+  /** id of a <datalist> with suggestions. */
+  list?: string;
 }) {
   const id = useId();
   return (
@@ -54,6 +68,7 @@ export function Field({
         placeholder={placeholder}
         inputMode={inputMode}
         maxLength={maxLength}
+        list={list}
         autoComplete="off"
         className={INPUT}
         style={{ borderRadius: 16 }}
@@ -75,6 +90,25 @@ export function LockedNotice({ app }: { app: MyApplication }) {
       <PillLink href="/business/shop/ready" variant="secondary" className="self-start">
         See your shop
       </PillLink>
+    </GlassCard>
+  );
+}
+
+/** "Not approved" with the admin's reason, on the screens where the owner fixes it. */
+export function RejectedNotice({ app }: { app: MyApplication }) {
+  return (
+    <GlassCard strong className="flex flex-col gap-2 p-5" role="status">
+      <div className="flex items-center gap-2">
+        <WarningCircle size={20} weight="fill" style={{ color: "var(--red-text)" }} aria-hidden="true" />
+        <h2 className="text-[17px] font-bold">{OWNER_STATUS.rejected.label}</h2>
+      </div>
+      {app.rejectReason ? (
+        <p className="text-[15px]">
+          <span className="text-sub">Splash says: </span>
+          <span className="font-semibold">{app.rejectReason}</span>
+        </p>
+      ) : null}
+      <p className="text-[14px] text-sub">Fix it here, then continue. That sends it again for review.</p>
     </GlassCard>
   );
 }
@@ -138,16 +172,21 @@ function SettlementPicker({ options, chosen, onChoose }: { options: SettlementOp
 export function DetailsForm() {
   const { wallet, me } = useOwner();
   const { draft, update } = useShopDraft(wallet);
-  if (me.application && me.application.status !== "pending") return <LockedNotice app={me.application} />;
+  const app = me.application;
+  if (app && !ownerCanEdit(app.status)) return <LockedNotice app={app} />;
   const chosen = draft.settlementWallet && me.settlementOptions.some((o) => o.address === draft.settlementWallet) ? draft.settlementWallet : wallet;
 
   return (
     <>
-      {me.application ? (
+      {app?.status === "rejected" ? (
+        <RejectedNotice app={app} />
+      ) : (
         <p data-rise className="px-1 text-[14px] text-sub">
-          You&apos;ve sent this already. Changes are saved when you send it again on the last step.
+          {app
+            ? "Sent for review. Your changes are saved when you continue."
+            : "When you continue, your details go to Splash for review. You can build your menu while we check."}
         </p>
-      ) : null}
+      )}
       <GlassCard className="flex flex-col gap-4 p-5">
         <Field label="Shop name" placeholder="Your shop's name" value={draft.name} maxLength={60} onChange={(name) => update({ name })} />
         <div className="flex flex-col gap-1.5">
@@ -196,69 +235,140 @@ export function DetailsForm() {
 
 // ------------------------------------------------------------ step 3: menu
 
+const toEntry = (m: DraftItem): MenuItemEntry => ({
+  name: m.name,
+  description: m.description,
+  price: formatRinggit(m.priceMyrSen, { bare: true }),
+  category: m.category ?? "",
+});
+const EMPTY_ENTRY: MenuItemEntry = { name: "", description: "", price: "", category: "" };
+
+/** Name, price, category and description of one item: used to add an item and to change one in place. */
+function ItemFields({ entry, onChange, listId }: { entry: MenuItemEntry; onChange: (e: MenuItemEntry) => void; listId: string }) {
+  return (
+    <>
+      <Field label="Item name" placeholder="e.g. Kopi O" value={entry.name} maxLength={60} onChange={(name) => onChange({ ...entry, name })} />
+      <Field label="Price (RM)" placeholder="3.50" inputMode="decimal" value={entry.price} maxLength={9} onChange={(price) => onChange({ ...entry, price })} />
+      <Field
+        label="Category"
+        optional
+        placeholder="e.g. Drinks"
+        hint="Your menu is grouped by category for customers."
+        list={listId}
+        value={entry.category}
+        maxLength={MAX_MENU_CATEGORY}
+        onChange={(category) => onChange({ ...entry, category })}
+      />
+      <Field
+        label="Description"
+        optional
+        placeholder="e.g. Black coffee, local roast"
+        value={entry.description}
+        maxLength={120}
+        onChange={(description) => onChange({ ...entry, description })}
+      />
+    </>
+  );
+}
+
 export function MenuEditor() {
   const { wallet, me } = useOwner();
   const { draft, update } = useShopDraft(wallet);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
+  const listId = useId();
+  const [entry, setEntry] = useState<MenuItemEntry>(EMPTY_ENTRY);
   const [problem, setProblem] = useState<string | null>(null);
-  if (me.application && me.application.status !== "pending") return <LockedNotice app={me.application} />;
+  const [editing, setEditing] = useState<{ index: number; entry: MenuItemEntry; problem: string | null } | null>(null);
+  const app = me.application;
+  if (app && !ownerCanEdit(app.status)) return <LockedNotice app={app} />;
+
+  const suggestions = [...new Set([...MENU_CATEGORY_SUGGESTIONS, ...draft.menu.map((m) => m.category ?? "").filter(Boolean)])];
 
   function add() {
     setProblem(null);
-    let sen: number;
-    try {
-      sen = Number(parseRinggit(price));
-    } catch {
-      setProblem("Type the price in ringgit, e.g. 3.50.");
-      return;
-    }
-    const item: DraftItem = { name: name.trim(), description: description.trim(), priceMyrSen: sen };
-    if (!item.name) return setProblem("Give the item a name.");
-    if (sen < 1 || sen > MAX_ITEM_SEN) return setProblem(`Prices go from RM 0.01 to ${formatRinggit(MAX_ITEM_SEN)}.`);
-    if (draft.menu.some((m) => m.name.toLowerCase() === item.name.toLowerCase())) return setProblem(`"${item.name}" is on the menu already.`);
-    if (draft.menu.length >= MAX_MENU_ITEMS) return setProblem(`Up to ${MAX_MENU_ITEMS} items for now.`);
-    update({ menu: [...draft.menu, item] });
-    setName("");
-    setDescription("");
-    setPrice("");
+    const r = checkMenuItem(entry, draft.menu);
+    if (!r.ok) return setProblem(r.problem);
+    update({ menu: [...draft.menu, r.item] });
+    // Keep the category: items are usually added a section at a time.
+    setEntry({ ...EMPTY_ENTRY, category: entry.category });
+  }
+
+  function save() {
+    if (!editing) return;
+    const r = checkMenuItem(editing.entry, draft.menu, editing.index);
+    if (!r.ok) return setEditing({ ...editing, problem: r.problem });
+    update({ menu: draft.menu.map((m, k) => (k === editing.index ? r.item : m)) });
+    setEditing(null);
   }
 
   return (
     <>
+      {app?.status === "rejected" ? <RejectedNotice app={app} /> : null}
+      <datalist id={listId}>
+        {suggestions.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
+
       {draft.menu.length > 0 ? (
         <section data-rise aria-labelledby="your-menu-h" className="flex flex-col gap-2">
           <h2 id="your-menu-h" className="px-1 text-[15px] font-semibold">
             Your menu · {draft.menu.length} {draft.menu.length === 1 ? "item" : "items"}
           </h2>
           <ul aria-label="Your menu" className="glass flex flex-col divide-y divide-line">
-            {draft.menu.map((m, i) => (
-              <li key={`${m.name}-${i}`} className="flex items-center gap-3 py-2 pl-4 pr-1.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold">{m.name}</span>
-                  {m.description ? <span className="block truncate text-[13px] text-sub">{m.description}</span> : null}
-                </span>
-                <span className="tabular shrink-0 text-[15px]">{formatRinggit(m.priceMyrSen)}</span>
-                <button
-                  type="button"
-                  aria-label={`Remove ${m.name}`}
-                  onClick={() => update({ menu: draft.menu.filter((_, k) => k !== i) })}
-                  className="press grid h-11 w-11 shrink-0 place-items-center rounded-full text-sub"
-                >
-                  <Trash size={18} />
-                </button>
-              </li>
-            ))}
+            {draft.menu.map((m, i) =>
+              editing?.index === i ? (
+                <li key={`edit-${i}`} className="flex flex-col gap-3 p-4" aria-label={`Change ${m.name}`}>
+                  <ItemFields entry={editing.entry} onChange={(e) => setEditing({ ...editing, entry: e })} listId={listId} />
+                  {editing.problem ? <Problem text={editing.problem} /> : null}
+                  <div className="flex flex-wrap gap-2">
+                    <PillButton onClick={save}>
+                      <Check size={18} weight="bold" />
+                      Save item
+                    </PillButton>
+                    <PillButton variant="secondary" onClick={() => setEditing(null)}>
+                      <X size={18} weight="bold" />
+                      Cancel
+                    </PillButton>
+                  </div>
+                </li>
+              ) : (
+                <li key={`${m.name}-${i}`} className="flex items-center gap-2 py-2 pl-4 pr-1.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-semibold">{m.name}</span>
+                    {m.category || m.description ? (
+                      <span className="block truncate text-[13px] text-sub">{[m.category, m.description].filter(Boolean).join(" · ")}</span>
+                    ) : null}
+                  </span>
+                  <span className="tabular shrink-0 text-[15px]">{formatRinggit(m.priceMyrSen)}</span>
+                  <button
+                    type="button"
+                    aria-label={`Change ${m.name}`}
+                    onClick={() => setEditing({ index: i, entry: toEntry(m), problem: null })}
+                    className="press grid h-11 w-11 shrink-0 place-items-center rounded-full text-sub"
+                  >
+                    <PencilSimple size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${m.name}`}
+                    onClick={() => {
+                      setEditing(null);
+                      update({ menu: draft.menu.filter((_, k) => k !== i) });
+                    }}
+                    className="press grid h-11 w-11 shrink-0 place-items-center rounded-full text-sub"
+                  >
+                    <Trash size={18} />
+                  </button>
+                </li>
+              ),
+            )}
           </ul>
         </section>
       ) : null}
 
       <GlassCard className="flex flex-col gap-4 p-5">
         <h2 className="text-[16px] font-bold">Add an item</h2>
-        <Field label="Item name" placeholder="e.g. Kopi O" value={name} maxLength={60} onChange={setName} />
-        <Field label="Description" optional placeholder="e.g. Black coffee, local roast" value={description} maxLength={120} onChange={setDescription} />
-        <Field label="Price (RM)" placeholder="3.50" inputMode="decimal" value={price} maxLength={9} onChange={setPrice} />
+        <ItemFields entry={entry} onChange={setEntry} listId={listId} />
         {problem ? <Problem text={problem} /> : null}
         <PillButton onClick={add} className="self-start">
           <Plus size={18} weight="bold" />
@@ -271,93 +381,93 @@ export function MenuEditor() {
 
 // ------------------------------------------------------------ step nav
 
-/** Next for a step: a link, or a disabled button saying what's missing (signed-in owners only). */
-export function StepNext({ href, label, step }: { href: string; label: string; step: "details" | "menu" }) {
+/**
+ * Next for a step. Signed out, a plain link: the steps can be looked through
+ * and nothing is sent. Signed in, it saves first: the details on leaving step
+ * 1 (which creates the application), the menu too on leaving step 3 and on
+ * Finish. An approved shop is locked, so it just moves on.
+ */
+export function StepNext({ href, label, step }: { href: string; label: string; step: "details" | "menu" | "tables" }) {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
   const { draft } = useShopDraft(address);
-  // Signed out: the steps can be looked through; nothing is saved or sent.
-  const missing = !address ? [] : step === "details" ? detailsMissing(draft) : draft.menu.length === 0 ? ["at least one menu item"] : [];
-  if (missing.length === 0) {
+  const { me } = useMyShop();
+  const getProof = useWalletProof();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const app = me?.application ?? null;
+
+  if (!address || (app && !ownerCanEdit(app.status))) {
     return (
       <PillLink href={href} size="lg">
         {label}
       </PillLink>
     );
   }
-  return (
-    <div className="flex flex-col items-center gap-1.5">
-      <PillButton size="lg" disabled>
-        {label}
-      </PillButton>
-      <span className="text-center text-[13px] text-sub">Add {missing.join(", ")} first.</span>
-    </div>
-  );
-}
 
-// ------------------------------------------------------------ step 4: send
+  const missing = [...detailsMissing(draft), ...(step !== "details" && draft.menu.length === 0 ? ["at least one menu item"] : [])];
+  if (missing.length > 0) {
+    return (
+      <div className="flex flex-col items-center gap-1.5">
+        <PillButton size="lg" disabled>
+          {label}
+        </PillButton>
+        <span className="text-center text-[13px] text-sub">Add {missing.join(", ")} first.</span>
+      </div>
+    );
+  }
 
-export function SubmitApplication() {
-  const { wallet, proof, me } = useOwner();
-  const { draft } = useShopDraft(wallet);
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const app = me.application;
-
-  if (app && app.status !== "pending") return <LockedNotice app={app} />;
-
-  const parsed = applicationSchema.safeParse(toApplicationInput(draft, wallet));
-  const fixAt = !parsed.success ? (parsed.error.issues[0]?.path[0] === "menu" ? "/business/shop/menu-photo" : "/business/shop/details") : null;
-
-  async function send() {
-    if (!parsed.success) return;
+  async function go() {
+    if (!address) return;
     setBusy(true);
     setProblem(null);
     try {
-      await proofJson("/api/business/shop", proof, toApplicationInput(draft, wallet));
-      // The server has it now. While it's pending, the set-up screens load it back from there.
-      writeDraft(wallet, { ...EMPTY_DRAFT, tables: draft.tables });
-      router.push("/business/shop/ready");
+      const input = toApplicationInput(draft, address, { withMenu: step !== "details" });
+      const parsed = applicationSchema.safeParse(input);
+      if (!parsed.success) throw new Error(firstProblem(parsed.error));
+      const proof = await getProof();
+      await proofJson("/api/business/shop", proof, input);
+      invalidateMyShop();
+      router.push(href);
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Couldn't send it. Try again.");
-    } finally {
+      setProblem(e instanceof Error && e.message ? e.message : "Couldn't save it. Try again.");
       setBusy(false);
     }
   }
 
   return (
-    <GlassCard className="flex flex-col gap-3 p-5">
-      <h2 className="text-[18px] font-bold">{app ? "Send your changes" : "Send for approval"}</h2>
-      <p className="text-[14px] text-sub">
-        A Splash admin checks every shop before it appears in Shops on Splash and takes payments. Takings go straight to{" "}
-        <span className="tabular font-mono">{short(toApplicationInput(draft, wallet).settlementWallet)}</span>, your own wallet.
-      </p>
-      {!parsed.success ? (
-        <>
-          <Problem text={firstProblem(parsed.error)} />
-          {fixAt ? (
-            <PillLink href={fixAt} variant="secondary" className="self-start">
-              Fix it
-            </PillLink>
-          ) : null}
-        </>
-      ) : null}
-      {problem ? <Problem text={problem} /> : null}
-      <PillButton size="lg" onClick={send} disabled={busy || !parsed.success}>
-        <PaperPlaneTilt size={20} weight="fill" />
-        {busy ? "Sending…" : app ? "Send changes" : "Send for approval"}
+    <div className="flex flex-col gap-2">
+      <PillButton size="lg" onClick={go} disabled={busy}>
+        {busy ? "Saving…" : label}
       </PillButton>
-    </GlassCard>
+      {problem ? <Problem text={problem} /> : null}
+    </div>
   );
 }
 
+/** Step 4's note on what Finish does (inside OwnerSession, which also loads a saved application into the draft). */
+export function TablesNote() {
+  const { me } = useOwner();
+  const app = me.application;
+  if (app?.status === "rejected") return <RejectedNotice app={app} />;
+  if (app && !ownerCanEdit(app.status)) return null;
+  return (
+    <p data-rise className="px-1 text-[14px] text-sub">
+      {app ? "Finish saves your menu and shows where your shop stands." : "Finish sends your shop to Splash for review."}
+    </p>
+  );
+}
 
-/** Table codes whose count is kept in the set-up draft (for signed-in owners). */
+/**
+ * Table codes on step 4. The count is kept in the set-up draft. Once the
+ * owner has sent their details, the codes are their own shop's links.
+ */
 export function DraftTableCodes({ appUrl, demo }: { appUrl: string; demo: { slug: string } | null }) {
-  const wallet = useSplashWallet();
-  const address = wallet.authenticated ? wallet.address : null;
+  const { address, me } = useMyShop();
   const { draft, update } = useShopDraft(address);
   if (!address) return <TableCodes appUrl={appUrl} demo={demo} />;
-  return <TableCodes appUrl={appUrl} demo={demo} tables={draft.tables} onTables={(tables) => update({ tables })} />;
+  const app = me?.application ?? null;
+  const shop = app ? { slug: app.slug, label: app.name, live: app.status === "live" } : null;
+  return <TableCodes appUrl={appUrl} demo={demo} shop={shop} tables={draft.tables} onTables={(tables) => update({ tables })} />;
 }

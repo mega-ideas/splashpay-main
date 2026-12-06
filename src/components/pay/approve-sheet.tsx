@@ -31,6 +31,7 @@ export function ApproveSheet({
   checks,
   notice,
   simulation,
+  simulationNote,
   confirmLabel = "Confirm payment",
   onConfirm,
   busy,
@@ -49,6 +50,8 @@ export function ApproveSheet({
   /** Extra content above the checks (e.g. a first-time recipient check). */
   notice?: React.ReactNode;
   simulation: { ran: boolean; ok: boolean; error: string | null } | null;
+  /** What the passed test run proved, e.g. "sends at most 4.47 USDC". */
+  simulationNote?: string;
   confirmLabel?: string;
   onConfirm: () => void;
   busy?: boolean;
@@ -125,7 +128,7 @@ export function ApproveSheet({
 
       {simulation?.ran && simulation.ok ? (
         <p className="mt-2 flex items-center gap-2 px-1 text-[13px] text-green">
-          <CheckCircle size={16} weight="fill" /> Test run passed
+          <CheckCircle size={16} weight="fill" /> {simulationNote ? `Test run passed: ${simulationNote}` : "Test run passed"}
         </p>
       ) : null}
       {simulation?.ran && !simulation.ok ? (
@@ -146,6 +149,7 @@ export function ApproveSheet({
             {busy ? (status ?? "Confirming…") : confirmLabel}
           </PillButton>
         ) : null}
+        {canPay ? <p className="mt-2 text-center text-[13px] text-sub">Only you can approve this.</p> : null}
         <PillButton variant="ghost" className="mt-1 w-full" onClick={onClose} disabled={busy}>
           Cancel
         </PillButton>

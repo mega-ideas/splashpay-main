@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { QrCode } from "@phosphor-icons/react/dist/ssr";
+import { CaretRight, QrCode, Storefront } from "@phosphor-icons/react/dist/ssr";
 import { SubPage } from "@/components/shell/sub-page";
 import { ComingSoon } from "@/components/shell/coming-soon";
+import { GlassCard } from "@/components/glass/glass-card";
+import { Orb } from "@/components/glass/orb";
 
 export const metadata = { title: "DuitNow" };
 
@@ -20,6 +22,18 @@ export default function DuitNowPage() {
           </Link>
         </ComingSoon>
       </div>
+      <GlassCard className="mt-3">
+        <Link href="/shops" className="press flex min-h-16 items-center gap-3 p-4">
+          <Orb tone="gold" size="md">
+            <Storefront size={20} weight="fill" />
+          </Orb>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-bold">Shops on Splash Menus work today</span>
+            <span className="block text-[13px] text-sub">Pay them in MYRC or USDC from your own wallet</span>
+          </span>
+          <CaretRight size={16} aria-hidden="true" />
+        </Link>
+      </GlassCard>
     </SubPage>
   );
 }

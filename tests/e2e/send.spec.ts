@@ -52,15 +52,19 @@ test("send to @handle: lookup, keypad, first-time check, and the test wallet can
   await to.fill("nobody");
   await expect(page.getByText("Not found")).toBeVisible();
 
-  // Tapping a contact fills the handle; it's a Splash user.
+  // Tapping a contact picks them: the To card, with Change to Recipients.
   await page.getByRole("list", { name: "People you've sent to" }).getByRole("button", { name: "@aisyah" }).click();
-  await expect(to).toHaveValue("aisyah");
-  await expect(page.getByText("Splash user", { exact: true })).toBeVisible();
+  const card = page.getByRole("region", { name: "To", exact: true });
+  await expect(card).toContainText("@aisyah");
+  await expect(card).toContainText(`Splash user · ··${AISYAH_WALLET.slice(-4)}`);
+  await expect(card.getByRole("link", { name: "Change" })).toHaveAttribute("href", "/recipients");
 
   await typeAmount(page, ["1", "0"]);
   await expect(amount(page, "RM 10.00")).toBeVisible();
-  // RM 10 / 4.19 = 2.386634 USDC, shown to 2 places.
-  await expect(page.getByText("2.39 USDC · free · lands in about a second")).toBeVisible();
+  // RM 10 / 4.19 = 2.386634 USDC, shown to 2 places, next to what's available.
+  await expect(page.getByText("≈ 2.39 USDC · 25.00 USDC available")).toBeVisible();
+  // Change keeps the amount for the way back.
+  await expect(card.getByRole("link", { name: "Change" })).toHaveAttribute("href", "/recipients?rm=10.00");
   await expect(review).toBeEnabled();
   await review.click();
 
@@ -119,6 +123,35 @@ test("sending to yourself is blocked", async ({ page }) => {
   await expect(page.getByText("That's you")).toBeVisible();
   await typeAmount(page, ["1"]);
   await expect(page.getByRole("button", { name: "Review" })).toBeDisabled();
+});
+
+test("prefilled from ?to=&rm=&token=: the To card, the amount, and Review ready", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, { "/api/handles/*": (route) => json(route, found("aisyah", AISYAH_WALLET)) });
+  await page.goto("/send?to=aisyah&rm=10.00&token=USDC");
+  await expect(page.getByRole("region", { name: "To", exact: true })).toContainText("@aisyah");
+  await expect(amount(page, "RM 10.00")).toBeVisible();
+  await expect(page.getByText("≈ 2.39 USDC · 25.00 USDC available")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review" })).toBeEnabled();
+  await expect(page.getByRole("region", { name: "To", exact: true }).getByRole("link", { name: "Change" })).toHaveAttribute("href", "/recipients?rm=10.00&token=USDC");
+});
+
+test("bad prefill values are dropped, not guessed", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/send?rm=1e9&token=DOGE");
+  await expect(amount(page, "RM 0.00")).toBeVisible();
+  await expect(page.getByText(/USDC available/)).toBeVisible();
+});
+
+test("send to: Splash user now, a bank account by DuitNow is coming soon", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/send");
+  const choice = page.getByRole("radiogroup", { name: "Send to" });
+  await expect(choice.getByRole("radio", { name: /Splash user to Splash user/ })).toHaveAttribute("aria-checked", "true");
+  const bank = choice.getByRole("radio", { name: /Malaysian bank account/ });
+  await expect(bank).toHaveAttribute("aria-disabled", "true");
+  await expect(bank).toContainText("Coming soon");
+  await expect(bank).toContainText("licensed payments partner");
 });
 
 test("claiming a @handle: rules shown as you type, signing needed", async ({ page }) => {

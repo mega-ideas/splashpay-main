@@ -3,7 +3,7 @@ import { ArrowsClockwise, ClipboardText, Coins, Lightning, Plant } from "@phosph
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { SetupFrame } from "@/components/business/setup-frame";
-import { SETUP_STEPS } from "@/lib/shops";
+import { SETUP_STEPS, SPLASH_FEE_BPS } from "@/lib/shops";
 
 export const metadata: Metadata = { title: "Set up your shop" };
 
@@ -11,7 +11,10 @@ const WHY: Array<{ tone: OrbTone; Icon: typeof Coins; title: string; body: strin
   { tone: "teal", Icon: ClipboardText, title: "The order comes with the payment", body: "Items and table number, no mix-ups" },
   { tone: "gold", Icon: Lightning, title: "Money in your own wallet in seconds", body: "Only you hold the key" },
   { tone: "green", Icon: Plant, title: "Move takings to Earn", body: "One tap at closing" },
-  { tone: "blue", Icon: ArrowsClockwise, title: "Network fees paid by Splash", body: "Your customers pay in the app" },
+  // Only while Splash's cut really is zero: every shop is registered with SPLASH_FEE_BPS and every intent carries a zero fee.
+  SPLASH_FEE_BPS === 0
+    ? { tone: "blue", Icon: ArrowsClockwise, title: "No Splash payment fees", body: "Network fees paid by Splash" }
+    : { tone: "blue", Icon: ArrowsClockwise, title: "Network fees paid by Splash", body: "Your customers pay in the app" },
 ];
 
 export default function ShopStartPage() {

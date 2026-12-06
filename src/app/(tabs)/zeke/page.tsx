@@ -22,7 +22,7 @@ export default function Page() {
           <h1 className="text-[22px] font-bold leading-tight tracking-tight">Zeke</h1>
           <span className="block text-[13px] text-sub">Prepares payments. You approve.</span>
         </span>
-        <HowZekeWorks />
+        <HowZekeWorks chat={caps.enabled} />
       </header>
       {caps.enabled ? (
         <div data-rise>

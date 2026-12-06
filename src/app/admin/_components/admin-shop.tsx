@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowSquareOut, CheckCircle, Pause, Rocket, Signature, Trash, WarningCircle } from "@phosphor-icons/react";
+import { ArrowSquareOut, CheckCircle, Pause, Prohibit, Rocket, Signature, Trash, WarningCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Chip } from "@/components/shops/shop-bits";
@@ -11,7 +11,7 @@ import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { categoryLabel, type ShopStatus } from "@/lib/shops";
 import { formatRinggit } from "@/lib/money";
 import { solscanAccount, solscanTx } from "@/lib/config";
-import type { AdminAction } from "@/lib/shop-applications";
+import { MAX_REJECT_REASON, type AdminAction } from "@/lib/shop-applications";
 import { useAdmin } from "./admin-gate";
 import { Refused, StatusChip, adminFetch, short, type AdminResult } from "./admin-list";
 
@@ -27,6 +27,8 @@ interface Detail {
   ownerWallet: string | null;
   settlementWallet: string;
   ssmNo: string | null;
+  rejectReason: string | null;
+  rejectedAt: string | null;
   approvedBy: string | null;
   onchainShop: string | null;
   orderCount: number;
@@ -91,6 +93,7 @@ export function AdminShop({ id }: { id: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [reason, setReason] = useState("");
   const reload = useCallback(() => setTick((t) => t + 1), []);
   const base = `/api/admin/shops/${encodeURIComponent(id)}`;
 
@@ -115,12 +118,13 @@ export function AdminShop({ id }: { id: string }) {
   async function act(action: AdminAction) {
     setBusy(action);
     setProblem(null);
-    const r = await adminFetch<Detail | { deleted: true }>(base, proof, { action });
+    const r = await adminFetch<Detail | { deleted: true }>(base, proof, action === "reject" ? { action, reason } : { action });
     setBusy(null);
     if (!r.ok || !r.data) return setProblem(r.error);
     if ("deleted" in r.data) return router.push("/admin");
     setRes({ ...r, data: r.data });
     setConfirmDelete(false);
+    setReason("");
     reload();
   }
 
@@ -174,6 +178,12 @@ export function AdminShop({ id }: { id: string }) {
         </Row>
         <Row k="Tables">Chosen on the owner&apos;s phone; any table number works</Row>
         <Row k="Orders so far">{d.orderCount}</Row>
+        {d.rejectReason && d.rejectedAt ? (
+          <Row k={d.status === "rejected" ? "Not approved because" : "Last not approved because"}>
+            {d.rejectReason}
+            <span className="block text-[13px] font-normal text-sub">{new Date(d.rejectedAt).toLocaleString("en-MY")}</span>
+          </Row>
+        ) : null}
         <Row k="Approved by">{d.approvedBy ? (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(d.approvedBy) ? <Address a={d.approvedBy} /> : d.approvedBy) : "Not yet"}</Row>
       </dl>
 
@@ -196,7 +206,7 @@ export function AdminShop({ id }: { id: string }) {
         </ul>
       </section>
 
-      {d.status !== "pending" ? (
+      {d.status === "approved" || d.status === "live" ? (
         <section data-rise aria-labelledby="chain-h" className="flex flex-col gap-2">
           <h2 id="chain-h" className="px-1 text-[15px] font-semibold">
             On-chain (splash_pay program)
@@ -280,15 +290,31 @@ export function AdminShop({ id }: { id: string }) {
         ) : null}
         {can("pause") ? <p className="px-1 text-[13px] text-sub">Pausing stops new orders. The shop stays listed as not taking orders.</p> : null}
 
-        {d.status === "pending" ? (
+        {can("reject") ? (
           <GlassCard rise={false} className="flex flex-col gap-2 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[15px] font-semibold">Reject with a reason</span>
-              <Chip tone="gold">Coming soon</Chip>
-            </div>
-            <p className="text-[13px] text-sub">Showing the owner a reason needs a new column, waiting for approval. For spam or tests, delete the application instead.</p>
-            <PillButton variant="secondary" disabled className="self-start">
-              Reject
+            <label htmlFor="reject-reason" className="text-[15px] font-semibold">
+              Reject with a reason
+            </label>
+            <p id="reject-reason-hint" className="text-[13px] text-sub">
+              The owner sees this and can fix it and send it again. For spam or tests, delete the application instead.
+            </p>
+            <textarea
+              id="reject-reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={MAX_REJECT_REASON}
+              rows={3}
+              aria-describedby="reject-reason-hint reject-reason-count"
+              placeholder="e.g. The SSM number doesn't match the shop name."
+              className="glass w-full resize-none px-4 py-3 text-[16px] placeholder:text-faint"
+              style={{ borderRadius: 16 }}
+            />
+            <span id="reject-reason-count" className="tabular self-end text-[12px] text-sub">
+              {reason.length}/{MAX_REJECT_REASON}
+            </span>
+            <PillButton variant="secondary" onClick={() => act("reject")} disabled={busy !== null || reason.trim() === ""} className="self-start">
+              <Prohibit size={18} weight="bold" />
+              {busy === "reject" ? "Rejecting…" : "Reject"}
             </PillButton>
           </GlassCard>
         ) : null}

@@ -32,6 +32,16 @@ test("routes: My Hata (cheapest), My BLOX, and bank transfer marked Soon", async
   await expect(bank).toContainText("Soon");
 });
 
+test("Cash at MoneyGram is coming soon, and Back goes to Assets", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/cash-out");
+  const mg = page.locator("[data-moneygram-flag]");
+  await expect(mg).toContainText("Cash at MoneyGram");
+  await expect(mg).toContainText("Coming soon");
+  await expect(mg).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/assets");
+});
+
 test("the amount field keeps only digits and a point", async ({ page }) => {
   await signIn(page);
   await page.goto("/cash-out");

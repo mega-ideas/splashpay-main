@@ -13,7 +13,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
       city: shop.city,
       isDemo: shop.isDemo,
       live: shop.status === "live" && Boolean(shop.walletAddress),
-      menu: menu.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name, description: m.description, priceMyrSen: m.priceMyrSen, icon: m.icon })),
+      menu: menu.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name, description: m.description, priceMyrSen: m.priceMyrSen, icon: m.icon, category: m.category })),
     });
   } catch (e) {
     return handle(e);

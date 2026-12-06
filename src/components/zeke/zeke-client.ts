@@ -22,13 +22,26 @@ export async function proofForm<T>(url: string, proof: string, form: FormData): 
 }
 
 /**
- * The signed-in wallet's open drafts, to show again after a reload. Quiet on
- * any failure (an empty list): restoring is a convenience, and a stale proof
- * is left for the next real request to replace.
+ * The signed-in wallet's open drafts, and drafts it signed that Solana hasn't
+ * confirmed yet, to show again after a reload. Quiet on any failure (empty
+ * lists): restoring is a convenience, and a stale proof is left for the next
+ * real request to replace.
  */
-export async function fetchOpenDrafts<T>(proof: string): Promise<T[]> {
+export async function fetchOpenDrafts<T>(proof: string): Promise<{ items: T[]; sending: T[] }> {
   try {
     const r = await fetch("/api/zeke/drafts", { headers: { [WALLET_PROOF_HEADER]: proof }, cache: "no-store" });
+    if (!r.ok) return { items: [], sending: [] };
+    const data = (await r.json()) as { items?: T[]; sending?: T[] };
+    return { items: Array.isArray(data.items) ? data.items : [], sending: Array.isArray(data.sending) ? data.sending : [] };
+  } catch {
+    return { items: [], sending: [] };
+  }
+}
+
+/** The saved chat (latest 50, oldest first). Quiet on failure, like the drafts. */
+export async function fetchChat<T>(proof: string): Promise<T[]> {
+  try {
+    const r = await fetch("/api/zeke/messages", { headers: { [WALLET_PROOF_HEADER]: proof }, cache: "no-store" });
     if (!r.ok) return [];
     const data = (await r.json()) as { items?: T[] };
     return Array.isArray(data.items) ? data.items : [];
@@ -36,6 +49,18 @@ export async function fetchOpenDrafts<T>(proof: string): Promise<T[]> {
     return [];
   }
 }
+
+/** Delete the saved chat. Drafts and payments stay. */
+export async function clearChat(proof: string): Promise<void> {
+  const r = await fetch("/api/zeke/messages", { method: "DELETE", headers: { [WALLET_PROOF_HEADER]: proof }, cache: "no-store" });
+  if (!r.ok) {
+    const data = (await r.json().catch(() => ({}))) as { error?: string };
+    throw new Error(data.error ?? `Request failed (${r.status})`);
+  }
+}
+
+/** The How Zeke works sheet asks the chat to clear itself with this event. */
+export const CLEAR_CHAT_EVENT = "zeke:clear-chat";
 
 /** Re-encode big photos as JPEG at most 1800 px on the long edge. PDFs pass through. */
 export async function prepareUpload(file: File): Promise<Blob> {

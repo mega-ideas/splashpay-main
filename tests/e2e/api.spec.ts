@@ -30,6 +30,12 @@ test("a forged wallet proof is refused", async ({ request }) => {
   expect(r.status()).toBe(401);
 });
 
+test("changing your display name needs a wallet signature", async ({ request }) => {
+  const r = await request.patch("/api/me", { data: { displayName: "Sky" } });
+  expect(r.status()).toBe(401);
+  expect((await r.json()).error).toBe("Please confirm it's your wallet first.");
+});
+
 test("saved exchange addresses need a wallet signature", async ({ request }) => {
   expect((await request.get("/api/cash-out/accounts")).status()).toBe(401);
   expect((await request.post("/api/cash-out/build", { data: {} })).status()).toBeGreaterThanOrEqual(400);

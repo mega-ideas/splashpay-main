@@ -3,7 +3,8 @@ import { test, expect } from "./fixtures/api";
 import { throwawayWallet } from "./fixtures/keys";
 import { asWallet, e2eAdmin, serverKnowsAdmin, signInWithProof } from "./fixtures/admin";
 
-// The admin area (admin.splashz.xyz): owners apply, a Splash admin approves.
+// The admin area (admin.splashz.xyz): owners apply, a Splash admin approves
+// or rejects with a reason the owner sees.
 // Runs against the real server and test database. The admin is a throwaway
 // key made for this run (fixtures/admin.ts); owners are throwaway keys too.
 // Wallet-proof message signatures only: no money and no real keys anywhere.
@@ -78,7 +79,7 @@ test.describe("admin API", () => {
       ssmNo: "202401012345",
       settlementWallet: owner.address,
       settlementProof: { kind: "owner-splash-wallet" },
-      actions: ["approve", "delete"],
+      actions: ["approve", "reject", "delete"],
     });
     expect(detail.menu.map((m: { name: string; priceMyrSen: number }) => [m.name, m.priceMyrSen])).toEqual([
       ["Nasi goreng", 900],
@@ -105,6 +106,50 @@ test.describe("admin API", () => {
     expect((await request.post(`/api/admin/shops/${application.id}`, { headers: asWallet(admin), data: { action: "approve" } })).status()).toBe(409);
     const live = await request.post(`/api/admin/shops/${application.id}`, { headers: asWallet(admin), data: { action: "golive" } });
     expect([409, 503]).toContain(live.status());
+  });
+
+  test("reject needs a reason (max 280); the owner sees it, fixes it and sends it again", async ({ request }) => {
+    const { owner, application } = await apply(request);
+    const url = `/api/admin/shops/${application.id}`;
+    const noReason = await request.post(url, { headers: asWallet(admin), data: { action: "reject" } });
+    expect(noReason.status()).toBe(400);
+    expect((await noReason.json()).error).toBe("Give the owner a reason.");
+    expect((await request.post(url, { headers: asWallet(admin), data: { action: "reject", reason: "   " } })).status()).toBe(400);
+    expect((await request.post(url, { headers: asWallet(admin), data: { action: "reject", reason: "x".repeat(281) } })).status()).toBe(400);
+
+    const reason = "The menu prices look like test values. Please send your real menu.";
+    const rejected = await request.post(url, { headers: asWallet(admin), data: { action: "reject", reason } });
+    expect(rejected.status()).toBe(200);
+    const d = await rejected.json();
+    expect(d).toMatchObject({ status: "rejected", rejectReason: reason, actions: ["delete"] });
+    expect(Date.parse(d.rejectedAt)).not.toBeNaN();
+
+    // Not listed, can't be approved or rejected again.
+    const shops = (await (await request.get("/api/shops")).json()) as { shops: Array<{ slug: string }> };
+    expect(shops.shops.map((s) => s.slug)).not.toContain(application.slug);
+    expect((await request.post(url, { headers: asWallet(admin), data: { action: "approve" } })).status()).toBe(409);
+    const list = (await (await request.get("/api/admin/shops", { headers: asWallet(admin) })).json()) as { shops: Array<{ id: string; status: string }> };
+    expect(list.shops.find((s) => s.id === application.id)?.status).toBe("rejected");
+
+    // The owner sees the reason, and saving sends it again.
+    const mine = await (await request.get("/api/business/shop", { headers: asWallet(owner) })).json();
+    expect(mine.application).toMatchObject({ status: "rejected", rejectReason: reason });
+    const again = await request.post("/api/business/shop", {
+      headers: asWallet(owner),
+      data: { name: application.name, category: "restaurant", city: "Bangsar, Kuala Lumpur", settlementWallet: owner.address, menu: [{ name: "Nasi goreng", priceMyrSen: 900 }] },
+    });
+    expect(again.status()).toBe(201);
+    expect((await again.json()).application).toMatchObject({ status: "pending", rejectReason: null });
+    // The admin still sees the last reason on the next review.
+    const back = await (await request.get(url, { headers: asWallet(admin) })).json();
+    expect(back).toMatchObject({ status: "pending", rejectReason: reason, actions: ["approve", "reject", "delete"] });
+  });
+
+  test("an application with no menu yet can't be approved", async ({ request }) => {
+    const { application } = await apply(request, { menu: undefined });
+    const r = await request.post(`/api/admin/shops/${application.id}`, { headers: asWallet(admin), data: { action: "approve" } });
+    expect(r.status()).toBe(409);
+    expect((await r.json()).error).toMatch(/no menu yet/);
   });
 
   test("delete a pending application; unknown actions and ids are refused", async ({ request }) => {
@@ -168,7 +213,12 @@ test.describe("admin screens", () => {
     await expect(page.locator(`a[href*="solscan.io/account/${owner.address}"]`).first()).toBeVisible();
     await expect(page.getByText("The owner's own Splash wallet (proven by signature)")).toBeVisible();
     await expect(page.getByRole("list", { name: "Menu" }).getByRole("listitem")).toHaveCount(2);
+    // Reject waits for a reason.
     await expect(page.getByRole("button", { name: "Reject" })).toBeDisabled();
+    await page.getByRole("textbox", { name: "Reject with a reason" }).fill("Just checking");
+    await expect(page.getByRole("button", { name: "Reject" })).toBeEnabled();
+    await expect(page.getByText("13/280")).toBeVisible();
+    await page.getByRole("textbox", { name: "Reject with a reason" }).fill("");
 
     await page.getByRole("button", { name: "Approve" }).click();
     await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
@@ -177,5 +227,19 @@ test.describe("admin screens", () => {
 
     const shops = (await (await request.get("/api/shops")).json()) as { shops: Array<{ slug: string }> };
     expect(shops.shops.map((s) => s.slug)).toContain(application.slug);
+  });
+
+  test("reject an application with a reason", async ({ page, request }) => {
+    const { application } = await apply(request);
+    await signInWithProof(page, admin);
+    await page.goto(`/admin/shops/${application.id}`);
+    await expect(page.getByRole("heading", { name: application.name })).toBeVisible();
+    await page.getByRole("textbox", { name: "Reject with a reason" }).fill("Add your SSM number, please.");
+    await page.getByRole("button", { name: "Reject" }).click();
+    await expect(page.getByText("Not approved", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("definition").filter({ hasText: "Add your SSM number, please." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
+    await page.getByRole("link", { name: "All shops" }).click();
+    await expect(page.getByRole("list", { name: "Not approved" }).getByRole("link", { name: new RegExp(application.name) })).toBeVisible();
   });
 });

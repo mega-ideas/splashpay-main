@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import { transfers, users } from "@/server/db/schema";
+import { settleDraftBySignature } from "@/server/zeke/drafts";
 import { ApiError } from "@/server/errors";
 import { ensureUser } from "@/server/wallet-auth";
 import { getFx } from "@/server/coingecko";
@@ -117,7 +118,15 @@ export async function buildSend(input: { from: string; toHandle: string; symbol:
   };
 }
 
-export async function recordSend(input: { signature: string; from: string; toHandle: string; symbol: TokenSymbol; amountBase: bigint }) {
+export async function recordSend(input: {
+  signature: string;
+  from: string;
+  toHandle: string;
+  symbol: TokenSymbol;
+  amountBase: bigint;
+  /** Set when the send came from a Zeke draft: the draft closes in the same step. */
+  draftId?: string;
+}) {
   const to = await lookupHandle(input.toHandle);
   if (!to) throw new ApiError(404, "No Splash user with that handle.");
   const t = token(input.symbol);
@@ -125,15 +134,28 @@ export async function recordSend(input: { signature: string; from: string; toHan
   if (seen.status === "pending") return { status: "pending" as const };
   if (!seen.check.ok) return { status: "rejected" as const, reason: seen.check.reason };
   const db = await getDb();
+  const fx = await getFx().catch(() => null);
+  const amountSen = fx ? valueSen(t, input.amountBase, fx) : null;
+  const transferId = `tx_${input.signature}`;
   await db
     .insert(transfers)
-    .values({ id: `tx_${input.signature}`, fromUser: input.from, toUser: to.address, mint: t.mint, amountBase: input.amountBase, txSig: input.signature })
+    .values({
+      id: transferId,
+      fromUser: input.from,
+      toUser: to.address,
+      mint: t.mint,
+      amountBase: input.amountBase,
+      txSig: input.signature,
+      via: input.draftId ? "zeke" : "send",
+      myrSen: amountSen === null ? null : Number(amountSen),
+    })
     .onConflictDoNothing();
-  const fx = await getFx().catch(() => null);
+  if (input.draftId) await settleDraftBySignature(input.from, input.draftId, input.signature, to.address);
   return {
     status: "sent" as const,
     to,
+    transferId,
     signature: input.signature,
-    amountSen: fx ? valueSen(t, input.amountBase, fx).toString() : null,
+    amountSen: amountSen === null ? null : amountSen.toString(),
   };
 }

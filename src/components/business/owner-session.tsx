@@ -6,7 +6,7 @@ import { GlassCard } from "@/components/glass/glass-card";
 import { PillButton } from "@/components/glass/pill-button";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { cachedWalletProof, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
-import type { MyShopResponse } from "@/lib/shop-applications";
+import { ownerCanEdit, type MyShopResponse } from "@/lib/shop-applications";
 import { draftFromApplication, isBlank, useShopDraft } from "@/components/business/draft";
 
 // The signed-in owner behind the set-up screens: their wallet, a wallet proof
@@ -27,6 +27,48 @@ export function useOwner(): OwnerCtx {
   const v = useContext(Ctx);
   if (!v) throw new Error("useOwner outside OwnerSession");
   return v;
+}
+
+// ------------------------------------------------------------ my shop, no prompt
+
+const myShopCache = new Map<string, Promise<MyShopResponse>>();
+
+/** Forget the loaded application (after the owner saved it), so screens read it fresh. */
+export function invalidateMyShop() {
+  myShopCache.clear();
+}
+
+/**
+ * The signed-in owner's application, read with a wallet proof already in this
+ * tab. Never asks the wallet to sign. `loaded` is false while it's loading;
+ * `me` stays null when signed out, without a proof, or if it couldn't load.
+ */
+export function useMyShop(): { address: string | null; me: MyShopResponse | null; loaded: boolean } {
+  const wallet = useSplashWallet();
+  const address = wallet.authenticated ? wallet.address : null;
+  const proof = useSyncExternalStore(noSubscribe, () => cachedWalletProof(address), () => null);
+  const [got, setGot] = useState<{ proof: string; me: MyShopResponse | null } | null>(null);
+
+  useEffect(() => {
+    if (!proof) return;
+    let live = true;
+    let p = myShopCache.get(proof);
+    if (!p) {
+      p = proofJson<MyShopResponse>("/api/business/shop", proof);
+      myShopCache.set(proof, p);
+      p.catch(() => myShopCache.delete(proof));
+    }
+    p.then(
+      (me) => live && setGot({ proof, me }),
+      () => live && setGot({ proof, me: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [proof]);
+
+  const mine = got && got.proof === proof ? got.me : null;
+  return { address, me: mine, loaded: !address || !proof || (got !== null && got.proof === proof) };
 }
 
 export function Problem({ text }: { text: string }) {
@@ -145,7 +187,7 @@ export function OwnerSession({ children }: { children: React.ReactNode }) {
   }, [proof, tick, forget]);
 
   useEffect(() => {
-    if (me?.application && me.application.status === "pending" && isBlank(draft)) {
+    if (me?.application && ownerCanEdit(me.application.status) && isBlank(draft)) {
       update(draftFromApplication(me.application, me.wallet, draft.tables));
     }
   }, [me, draft, update]);

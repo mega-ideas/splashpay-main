@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Plant, Receipt, LockKey } from "@phosphor-icons/react";
+import { ArrowLeft, Check, Plant, Receipt, LockKey } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -13,7 +13,10 @@ import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useStored } from "@/lib/client/storage";
 import { encodeProof, ownerMessage } from "@/lib/owner-auth";
-import { formatRinggit, formatUnits } from "@/lib/money";
+import { useBalances, useJson, usePrices } from "@/lib/client/hooks";
+import { formatRinggit, formatUnits, usdBaseToSen } from "@/lib/money";
+import { formatMytTime, tableLabel } from "@/lib/orders/pay";
+import { JUPITER_LEND_USDC, type YieldsResponse } from "@/lib/yields";
 import { EASE } from "@/lib/motion";
 import { publicConfig } from "@/lib/config";
 import { tokenByMint } from "@/lib/solana/tokens";
@@ -31,6 +34,11 @@ function useFeed(slug: string, proof: string | null, enabled: boolean) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState<"stream" | "poll" | "off">("off");
+
+  /** Apply a "served" change (from this device or the stream). */
+  const markLocal = useCallback((id: string, servedAt: string) => {
+    setSnap((s) => (s ? { ...s, orders: s.orders.map((o) => (o.id === id && !o.servedAt ? { ...o, servedAt } : o)) } : s));
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -65,6 +73,10 @@ function useFeed(slug: string, proof: string | null, enabled: boolean) {
           return { orders: [o, ...s.orders], takings: { count: s.takings.count + 1, totalSen: s.takings.totalSen + o.totalSen, byMint } };
         });
       });
+      es.addEventListener("served", (e) => {
+        const { id, servedAt } = JSON.parse((e as MessageEvent).data) as { id: string; servedAt: string };
+        markLocal(id, servedAt);
+      });
       es.onerror = () => {
         // The server closes each stream after ~55 s; EventSource reconnects.
         // If it can't (401, no SSE support on a proxy), fall back to polling.
@@ -79,9 +91,9 @@ function useFeed(slug: string, proof: string | null, enabled: boolean) {
       es?.close();
       if (poll !== null) window.clearInterval(poll);
     };
-  }, [slug, proof, enabled]);
+  }, [slug, proof, enabled, markLocal]);
 
-  return { snap, error, live };
+  return { snap, error, live, markLocal };
 }
 
 export function TakingsScreen({
@@ -100,7 +112,35 @@ export function TakingsScreen({
 
   const isOwner = Boolean(wallet.address && wallet.address === shop.wallet);
   const allowed = openToAll || Boolean(proof);
-  const { snap, error, live } = useFeed(shop.slug, proof, allowed);
+  const { snap, error, live, markLocal } = useFeed(shop.slug, proof, allowed);
+  const prices = usePrices();
+  const shopBalances = useBalances(allowed ? shop.wallet : null);
+  const yields = useJson<YieldsResponse>(allowed ? "/api/yields" : null);
+  const [serving, setServing] = useState<string | null>(null);
+  const [serveError, setServeError] = useState<string | null>(null);
+
+  const usdc = shopBalances.data?.tokens.find((t) => t.symbol === "USDC");
+  const walletUsdc = usdc ? BigInt(usdc.base) : 0n;
+  const earnBps = yields.data?.vaults.find((v) => v.slug === JUPITER_LEND_USDC)?.apyBps ?? null;
+
+  async function serve(id: string) {
+    setServeError(null);
+    setServing(id);
+    try {
+      const r = await fetch(`/api/orders/${id}/served`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(proof ? { "x-owner-proof": proof } : {}) },
+        body: "{}",
+      });
+      const body = (await r.json().catch(() => ({}))) as { order?: OrderView; error?: string };
+      if (!r.ok || !body.order?.servedAt) throw new Error(body.error ?? "Couldn't mark it served.");
+      markLocal(id, body.order.servedAt);
+    } catch (e) {
+      setServeError(e instanceof Error ? e.message : "Couldn't mark it served.");
+    } finally {
+      setServing(null);
+    }
+  }
 
   const prove = useCallback(async () => {
     setProofError(null);
@@ -171,6 +211,8 @@ export function TakingsScreen({
               <div className="mt-3 flex flex-wrap gap-2">
                 {Object.entries(snap?.takings.byMint ?? {}).map(([mint, base]) => {
                   const t = tokenByMint(publicConfig.cluster, mint);
+                  const rate = t?.symbol === "USDT" ? prices.data?.myrPerUsdt : prices.data?.myrPerUsdc;
+                  const approx = t && t.peg === "USD" && rate ? usdBaseToSen(BigInt(base), BigInt(rate), t.decimals) : null;
                   return (
                     <span
                       key={mint}
@@ -181,18 +223,24 @@ export function TakingsScreen({
                       }}
                     >
                       {t?.symbol ?? "Token"} {formatUnits(BigInt(base), t?.decimals ?? 6, 2)}
+                      {approx !== null ? ` ≈ ${formatRinggit(approx)}` : ""}
                     </span>
                   );
                 })}
               </div>
-              <p className="mt-3 text-[13px] text-sub">In your own wallet · arrives in seconds · no Splash fees</p>
+              <p className="mt-3 text-[13px] text-sub">In your own wallet · arrives in seconds · no Splash payment fees</p>
             </GlassCard>
 
             <h2 data-rise className="px-1 text-[15px] font-semibold text-sub">
-              New orders
+              Orders
             </h2>
             <GlassCard className="px-4 py-1">
               {error ? <p className="py-4 text-[14px] text-red">{error}</p> : null}
+              {serveError ? (
+                <p role="alert" className="py-3 text-[14px] font-semibold text-red">
+                  {serveError}
+                </p>
+              ) : null}
               {snap && snap.orders.length === 0 ? <p className="py-4 text-[14px] text-sub">No orders yet today.</p> : null}
               <ul>
                 <AnimatePresence initial={false}>
@@ -204,33 +252,73 @@ export function TakingsScreen({
                       animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.42, ease: EASE.enter } }}
                       className={cn("flex items-center gap-3 py-3.5", i > 0 && "border-t border-line")}
                     >
-                      <Orb tone={i % 2 === 0 ? "gold" : "teal"} size="md">
+                      <Orb tone={o.servedAt ? "teal" : "gold"} size="md">
                         <Receipt size={20} weight="fill" />
                       </Orb>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[16px] font-bold">
-                          #{String(o.orderSeq).padStart(4, "0")} · Table {o.table}
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-bold">
+                          <span>#{String(o.orderSeq).padStart(4, "0")}</span>
+                          <span>{tableLabel(o.table)}</span>
+                          <span
+                            className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                            style={
+                              o.servedAt
+                                ? { background: "var(--chip-neutral-bg)", color: "var(--text-sub)" }
+                                : { background: "var(--chip-gold-bg)", color: "var(--gold-text)" }
+                            }
+                          >
+                            {o.servedAt ? "Served" : "New"}
+                          </span>
                         </p>
                         <p className="truncate text-[13px] text-sub">{o.lines.map((l) => `${l.qty}× ${l.name}`).join(" · ")}</p>
+                        <p className="text-[12px] text-sub">
+                          Paid {o.paidAt ? formatMytTime(o.paidAt) : ""}
+                          {o.payMint ? ` · in ${tokenByMint(publicConfig.cluster, o.payMint)?.symbol ?? "tokens"}` : ""}
+                        </p>
                       </div>
-                      <span className="tabular text-[17px] font-bold">{formatRinggit(o.totalSen)}</span>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="tabular text-[17px] font-bold">{formatRinggit(o.totalSen)}</span>
+                        {!o.servedAt ? (
+                          <button
+                            type="button"
+                            onClick={() => serve(o.id)}
+                            disabled={serving === o.id}
+                            aria-label={`Mark order ${String(o.orderSeq).padStart(4, "0")} served`}
+                            className="btn-secondary press inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-[13px] font-semibold disabled:opacity-45"
+                          >
+                            <Check size={14} weight="bold" />
+                            {serving === o.id ? "Saving…" : "Mark served"}
+                          </button>
+                        ) : null}
+                      </div>
                     </motion.li>
                   ))}
                 </AnimatePresence>
               </ul>
             </GlassCard>
 
-            <GlassCard className="flex items-center gap-3 p-4">
-              <Orb tone="green" size="md">
-                <Plant size={20} weight="fill" />
-              </Orb>
-              <div className="flex-1">
-                <p className="text-[16px] font-bold">Move today&apos;s USDC to Earn</p>
-                <p className="text-[13px] text-sub">MYRC stays for change · interest-based, not Shariah</p>
+            <GlassCard className="p-4">
+              <div className="flex items-center gap-3">
+                <Orb tone="green" size="md">
+                  <Plant size={20} weight="fill" />
+                </Orb>
+                <div className="flex-1">
+                  <p className="text-[16px] font-bold">At closing: move USDC to Earn</p>
+                  <p className="text-[13px] text-sub">
+                    MYRC stays for change and costs
+                    {earnBps !== null ? ` · ~${(earnBps / 100).toFixed(1)}% a year on USDC, variable` : ""}
+                  </p>
+                </div>
               </div>
-              <PillLink href="/grow?deposit=all" variant="secondary">
-                Move
-              </PillLink>
+              {walletUsdc > 0n ? (
+                <PillLink href="/grow?deposit=all" variant="secondary" className="mt-3 w-full">
+                  Move USDC to Earn
+                </PillLink>
+              ) : null}
+              <p className="mt-2 text-[12px] text-sub">
+                {walletUsdc > 0n ? `${formatUnits(walletUsdc, usdc?.decimals ?? 6, 2)} USDC in the shop wallet · ` : ""}
+                Interest-based, not Shariah · withdraw any time
+              </p>
             </GlassCard>
           </>
         )}

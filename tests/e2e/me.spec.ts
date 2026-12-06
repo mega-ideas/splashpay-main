@@ -1,4 +1,5 @@
 import { test, expect, signIn, fakeApi } from "./fixtures/api";
+import { sheet } from "./fixtures/ui";
 
 // Me, Change photo, .sns link-out and Verify once. /api/me is faked by the
 // fixtures ({ handle: "sky" }); the watch-only wallet stands in for sign-in.
@@ -23,7 +24,9 @@ test("signed in: handle, wallet, links to security, appearance and verify", asyn
     },
   });
   await page.goto("/me");
+  // No display name yet: the @handle is the big line, with a way to add a name.
   await expect(page.getByText("@sky", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add your name" })).toBeVisible();
   await expect(page.getByText("CJgN…CX7T")).toBeVisible();
   expect(asked).toContain("wallet=CJgNr76mw4yX4ED6LabDQjKdn64x7d4ySzVDLUgdCX7T");
   await expect(page.getByRole("link", { name: /ID not verified/ })).toHaveAttribute("href", "/me/verify");
@@ -33,17 +36,54 @@ test("signed in: handle, wallet, links to security, appearance and verify", asyn
   await expect(account.getByRole("link", { name: /Appearance/ })).toHaveAttribute("href", "/me/appearance");
   await expect(account.getByRole("link", { name: /Verify once/ })).toHaveAttribute("href", "/me/verify");
   await expect(account.getByRole("link", { name: /Splash for business/ })).toHaveAttribute("href", "/business");
+  await expect(account.getByRole("link", { name: /Splash for business/ }).getByText("New", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Change profile photo" })).toHaveAttribute("href", "/me/photo");
   await expect(page.getByRole("link", { name: "Find my name" })).toHaveAttribute("href", "/me/sns");
+  await expect(page.getByText("Get your .sns name")).toBeVisible();
+  await expect(page.getByText("Friends pay sky.sns instead of a 44-character address")).toBeVisible();
+  await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
   await expect(page.getByRole("link", { name: "More" })).toHaveAttribute("href", "/more");
   await expect(page.getByText("Splash never holds your money. Your wallet and keys are yours.")).toBeVisible();
 });
 
-test("no @handle yet: points to where you claim one", async ({ page }) => {
+test("display name: shown big with @handle · address under it; Edit name opens a checked sheet", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, { "/api/me": { handle: "sky", displayName: "Sky" } });
+  await page.goto("/me");
+  await expect(page.getByText("Sky", { exact: true })).toBeVisible();
+  await expect(page.getByText("@sky", { exact: true })).toBeVisible();
+  await expect(page.getByText("CJgN…CX7T")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit name" }).click();
+  const s = sheet(page, "Your name");
+  const input = s.getByRole("textbox", { name: "Your name" });
+  await expect(input).toHaveValue("Sky");
+  const save = s.getByRole("button", { name: "Save name" });
+  // Same name: nothing to save.
+  await expect(save).toBeDisabled();
+  await input.fill("@sky");
+  await expect(s.getByText("Leave out the @. Your @handle shows under your name.")).toBeVisible();
+  await expect(save).toBeDisabled();
+  await input.fill("   ");
+  await expect(save).toBeDisabled();
+  await input.fill("Sky Han");
+  await expect(save).toBeEnabled();
+  // The test wallet can't sign the "this is my wallet" message, so it says so.
+  await save.click();
+  await expect(s.getByRole("alert")).toBeVisible();
+});
+
+test("no @handle yet: claim one right here", async ({ page }) => {
   await signIn(page);
   await fakeApi(page, { "/api/me": { handle: null } });
   await page.goto("/me");
-  await expect(page.getByRole("link", { name: "Get your @handle" })).toHaveAttribute("href", "/send");
+  await page.getByRole("button", { name: "Get your @handle" }).click();
+  const s = sheet(page, "Choose your @handle");
+  await s.getByRole("textbox", { name: "Handle" }).fill("ab");
+  await expect(s.getByText("At least 3 characters.")).toBeVisible();
+  await s.getByRole("textbox", { name: "Handle" }).fill("sky_e2e");
+  await expect(s.getByRole("button", { name: "Claim @sky_e2e" })).toBeEnabled();
+  await expect(page.getByText("Friends pay yourname.sns instead of a 44-character address")).toBeVisible();
 });
 
 test("crypto details: simple by default, saved on this device", async ({ page }) => {
@@ -99,6 +139,11 @@ test(".sns: a link out to sns.id in a new tab; Splash sells no names", async ({ 
   await expect(out).toHaveAttribute("target", "_blank");
   await expect(out).toHaveAttribute("rel", /noopener/);
   await expect(page.getByText(/Splash Pay doesn't sell names/)).toBeVisible();
+  // The outside-site banner sits above the button.
+  await expect(page.getByRole("note").filter({ hasText: "You're leaving Splash" })).toContainText("sns.id is a separate site");
+  // Checking your wallet for a name isn't built: labelled, no button.
+  await expect(page.getByText("Bought a name?")).toBeVisible();
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
   await expect(page.getByRole("button")).toHaveCount(0);
 });
 

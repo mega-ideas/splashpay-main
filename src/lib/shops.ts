@@ -6,9 +6,16 @@
 import { z } from "zod";
 import { isAddress } from "@solana/kit";
 
-export type ShopStatus = "pending" | "approved" | "live";
+export type ShopStatus = "pending" | "approved" | "live" | "rejected";
 
-/** Only shops that have joined are ever listed: approved by an admin, or live. */
+/**
+ * Splash's own cut of a payment, in basis points. Every shop is registered
+ * on-chain with this (server/admin.ts) and every payment intent carries a zero
+ * fee (server/orders.ts), so "No Splash payment fees" is true while it's 0.
+ */
+export const SPLASH_FEE_BPS = 0;
+
+/** Only shops that have joined are ever listed: approved by an admin, or live. Never pending or rejected. */
 export function isListed(status: string): boolean {
   return status === "approved" || status === "live";
 }
@@ -106,6 +113,29 @@ export function presentCategories(list: ShopListItem[]): string[] {
 /** The link a table QR opens: the menu at that table (see lib/qr.ts). */
 export function tableLink(appUrl: string, slug: string, table: string | number): string {
   return `${appUrl.replace(/\/+$/, "")}/m/${slug}/t/${table}`;
+}
+
+/** The "table" of the counter QR: orders to take away. */
+export const TAKEAWAY_TABLE = "takeaway";
+
+/** The counter QR's link: /m/<slug>/t/takeaway. */
+export function takeawayLink(appUrl: string, slug: string): string {
+  return tableLink(appUrl, slug, TAKEAWAY_TABLE);
+}
+
+/** Table counts the owner can pick (plus the one takeaway code). */
+export const MIN_TABLES = 1;
+export const MAX_TABLES = 20;
+
+export function clampTables(n: unknown): number {
+  const v = typeof n === "number" ? n : typeof n === "string" ? Number.parseInt(n, 10) : NaN;
+  if (!Number.isFinite(v)) return 8;
+  return Math.min(MAX_TABLES, Math.max(MIN_TABLES, Math.round(v)));
+}
+
+/** A shop's public page, for sharing. */
+export function shopPageLink(appUrl: string, slug: string): string {
+  return `${appUrl.replace(/\/+$/, "")}/shops/${slug}`;
 }
 
 // ------------------------------------------------------------ owner set-up

@@ -27,6 +27,8 @@ test("lists the shops that joined, with the real count and the demo label", asyn
   await expect(kopi).toContainText("Café · SS2, Petaling Jaya");
   await expect(kopi).toContainText("Order at the table");
   await expect(kopi).toContainText("Demo shop by Move Labs");
+  // The test server runs in judge mode (devnet).
+  await expect(kopi).toContainText("Devnet · for judges and testers");
 
   // Search covers the menu too.
   const search = page.getByRole("searchbox", { name: "Search shops or food" });
@@ -40,6 +42,40 @@ test("lists the shops that joined, with the real count and the demo label", asyn
   await search.fill("");
   await kopi.click();
   await expect(page).toHaveURL(/\/shops\/kopi-corner$/);
+});
+
+test("don't see your favourite shop? Invite a shop shares the Splash for business link", async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: (d: ShareData) => {
+        (window as unknown as { __shared: ShareData }).__shared = d;
+        return Promise.resolve();
+      },
+    });
+  });
+  await page.goto("/shops");
+  await expect(page.getByRole("heading", { name: "Don't see your favourite shop?" })).toBeVisible();
+  await expect(page.getByText("Send them a link. Setting up takes about 10 minutes.")).toBeVisible();
+  await expect(page.getByText("For now Splash adds shops for you")).toHaveCount(0);
+  await page.getByRole("button", { name: "Invite a shop" }).click();
+  await expect(page).toHaveURL(/\/shops$/);
+  const shared = await page.evaluate(() => (window as unknown as { __shared?: ShareData }).__shared);
+  expect(shared?.url).toBe(`${baseURL}/business`);
+});
+
+test("Invite a shop copies the link where there's no share sheet", async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: (t: string) => ((window as unknown as { __copied: string }).__copied = t, Promise.resolve()) },
+    });
+  });
+  await page.goto("/shops");
+  await page.getByRole("button", { name: "Invite a shop" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __copied: string }).__copied)).toBe(`${baseURL}/business`);
 });
 
 test("category chips appear only for kinds that exist", async ({ page }) => {

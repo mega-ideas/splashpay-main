@@ -44,7 +44,7 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
   {
     title: "Money",
     items: [
-      { label: "Add money", href: "/add", tone: "gold", Icon: DownloadSimple },
+      { label: "Deposit", href: "/add", tone: "gold", Icon: DownloadSimple },
       { label: "Send", href: "/send", tone: "blue", Icon: PaperPlaneTilt },
       { label: "Receive", href: "/receive", tone: "green", Icon: QrCode },
       { label: "Recipients", href: "/recipients", tone: "violet", Icon: Users },

@@ -1,12 +1,14 @@
 import "server-only";
-import { and, asc, eq, like, or } from "drizzle-orm";
+import { and, asc, eq, inArray, like, or } from "drizzle-orm";
 import { getDb, type DB } from "@/server/db";
 import { linkedWallets, menuItems, shops, users, type Shop } from "@/server/db/schema";
 import { ApiError } from "@/server/errors";
 import { ensureUser } from "@/server/wallet-auth";
 import { menuItemId, shopIdFor, takesOrders, type ShopStatus } from "@/lib/shops";
 import {
+  ownerCanEdit,
   slugifyShopName,
+  statusAfterOwnerSave,
   uniqueSlug,
   type Application,
   type MyApplication,
@@ -14,9 +16,11 @@ import {
   type SettlementOption,
 } from "@/lib/shop-applications";
 
-// Business set-up: a signed-in owner applies, a Splash admin approves
-// (server/admin.ts). The application is a `shops` row with status 'pending'
-// and owner_user_id set; nothing is listed or paid until an admin acts.
+// Business set-up: a signed-in owner applies, a Splash admin approves or
+// rejects with a reason (server/admin.ts). The application is a `shops` row
+// with status 'pending' and owner_user_id set, created when the owner sends
+// their details (step 1); the menu follows on step 3. Nothing is listed or
+// paid until an admin approves. A rejected owner fixes it and sends it again.
 //
 // The settlement wallet must be one the owner has proven: their own Splash
 // wallet (the wallet proof on the request) or a wallet they linked by signing
@@ -47,7 +51,7 @@ async function applicationOf(userId: string): Promise<Shop | null> {
 async function view(shop: Shop): Promise<MyApplication> {
   const db = await getDb();
   const menu = await db
-    .select({ name: menuItems.name, description: menuItems.description, priceMyrSen: menuItems.priceMyrSen })
+    .select({ name: menuItems.name, description: menuItems.description, priceMyrSen: menuItems.priceMyrSen, category: menuItems.category })
     .from(menuItems)
     .where(and(eq(menuItems.shopId, shop.id), eq(menuItems.active, true)))
     .orderBy(asc(menuItems.sort));
@@ -59,6 +63,7 @@ async function view(shop: Shop): Promise<MyApplication> {
     city: shop.city,
     ssmNo: shop.ssmNo,
     status: shop.status as ShopStatus,
+    rejectReason: shop.status === "rejected" ? shop.rejectReason : null,
     settlementWallet: shop.walletAddress,
     menu,
     takesOrders: takesOrders(shop),
@@ -84,9 +89,12 @@ async function takenSlugs(q: Pick<DB, "select">, base: string): Promise<Set<stri
   return new Set(rows.map((r) => r.slug));
 }
 
+const LOCKED = "Your shop is already approved. Ask Splash to change its details.";
+
 /**
- * Create the owner's application, or update it while it's still pending.
- * Once approved, changes go through a Splash admin.
+ * Create the owner's application, or update it while it's pending or after
+ * it was rejected (which sends it again: back to pending). Once approved,
+ * changes go through a Splash admin. Without `menu`, the saved menu is kept.
  */
 export async function submitApplication(wallet: string, input: Application): Promise<MyApplication> {
   const user = await ownerFor(wallet);
@@ -97,9 +105,7 @@ export async function submitApplication(wallet: string, input: Application): Pro
 
   const db = await getDb();
   const existing = await applicationOf(user.id);
-  if (existing && existing.status !== "pending") {
-    throw new ApiError(409, "Your shop is already approved. Ask Splash to change its details.");
-  }
+  if (existing && !ownerCanEdit(existing.status as ShopStatus)) throw new ApiError(409, LOCKED);
   // Someone else's Splash account can't be your shop's wallet (linking already refuses it; this is belt and braces).
   if (input.settlementWallet !== wallet) {
     const other = await db.select({ id: users.id }).from(users).where(eq(users.walletAddress, input.settlementWallet)).limit(1);
@@ -112,6 +118,7 @@ export async function submitApplication(wallet: string, input: Application): Pro
     city: input.city,
     ssmNo: input.ssmNo,
     walletAddress: input.settlementWallet,
+    status: statusAfterOwnerSave((existing?.status as ShopStatus | undefined) ?? null),
   };
 
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -123,18 +130,19 @@ export async function submitApplication(wallet: string, input: Application): Pro
           const updated = await tx
             .update(shops)
             .set(fields)
-            .where(and(eq(shops.id, shopId), eq(shops.status, "pending")))
+            .where(and(eq(shops.id, shopId), inArray(shops.status, ["pending", "rejected"])))
             .returning({ id: shops.id });
-          if (updated.length === 0) throw new ApiError(409, "Your shop is already approved. Ask Splash to change its details.");
+          if (updated.length === 0) throw new ApiError(409, LOCKED);
         } else {
           const base = slugifyShopName(input.name);
           const slug = uniqueSlug(base, await takenSlugs(tx, base));
           shopId = shopIdFor(slug);
-          await tx.insert(shops).values({ id: shopId, slug, ownerUserId: user.id, status: "pending", isDemo: false, ...fields });
+          await tx.insert(shops).values({ id: shopId, slug, ownerUserId: user.id, isDemo: false, ...fields });
         }
+        if (!input.menu) return shopId;
         // Menu: stable ids by position, extra old items switched off (orders keep their names).
         for (const [i, m] of input.menu.entries()) {
-          const row = { name: m.name, description: m.description, priceMyrSen: m.priceMyrSen, icon: "food", active: true, sort: i };
+          const row = { name: m.name, description: m.description, priceMyrSen: m.priceMyrSen, category: m.category, icon: "food", active: true, sort: i };
           await tx
             .insert(menuItems)
             .values({ id: menuItemId(shopId, i), shopId, ...row })

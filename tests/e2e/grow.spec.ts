@@ -32,12 +32,57 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   expect(asked).toContain("owner=");
 
   // Not-yet-real features say Coming soon; the vault row says what's true.
-  await expect(page.getByText("Pay from Earn")).toBeVisible();
-  await expect(page.getByText("Your money earns until the second you pay")).toBeVisible();
+  await expect(page.getByText("Pay from Earn", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
   await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(1);
-  await expect(page.getByRole("link", { name: /5 more to compare/ })).toHaveAttribute("href", "/grow/explore");
-  await expect(page.getByText("Deposits coming soon")).toHaveCount(1);
+  // Earn on stablecoins: the real vault count; the range only from reported rates
+  // (DeFiLlama is down in the fixtures, so only Jupiter Lend USDC's 4.47%).
+  await expect(page.getByText("6 Solana vaults · 4.47% a year")).toBeVisible();
+  await expect(page.getByText("Compare vaults by risk before you put any money in. Your money stays in your wallet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explore vaults" })).toHaveAttribute("href", "/grow/explore");
+  await expect(page.getByText("Deposits coming soon")).toHaveCount(0);
   await expect(page.getByText("More vaults")).toHaveCount(0);
+  // No position: no Grow balance, no "Your vaults", no invented history.
+  await expect(page.getByText("Grow balance")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Your vaults" })).toHaveCount(0);
+  await expect(page.getByText(/yesterday/)).toHaveCount(0);
+});
+
+test("with money in Earn: Grow balance in RM and US$, earned so far, and Your vaults", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, {
+    "/api/earn": { ...defaults["/api/earn"], available: true, reason: null, position: { sharesBase: "195000000", underlyingBase: "200000000" }, earnedBase: "2500000" },
+  });
+  await page.goto("/grow");
+  await expect(page.getByText("Grow balance")).toBeVisible();
+  await expect(amount(page, "RM 838.00")).toBeVisible();
+  await expect(page.getByText("≈ US$ 200.00")).toBeVisible();
+  await expect(page.getByText(/^\+RM [\d.]+ earned so far$/)).toBeVisible();
+  await expect(page.getByText(/yesterday/)).toHaveCount(0);
+  const yours = page.getByRole("region", { name: "Your vaults" });
+  const row = yours.getByRole("link", { name: /Jupiter Lend USDC/ });
+  await expect(row).toHaveAttribute("href", "/grow/earn");
+  await expect(row.getByText("200.00 USDC")).toBeVisible();
+  await expect(row.getByText("3.25%")).toBeVisible();
+  await expect(row.getByText("now", { exact: true })).toBeVisible();
+});
+
+test("?deposit=all opens Add with all the wallet's USDC filled in", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, { "/api/earn": { ...defaults["/api/earn"], available: true, reason: null } });
+  await page.goto("/grow?deposit=all");
+  const s = sheet(page, "Add USDC to Earn");
+  await expect(s).toBeVisible();
+  await expect(s.getByText("You have 25.00 USDC in your wallet. All of it is filled in.")).toBeVisible();
+  await expect(s.getByRole("textbox", { name: "USDC amount" })).toHaveValue("25.000000");
+  await expect(s.getByRole("button", { name: "Review" })).toBeEnabled();
+});
+
+test("?deposit=all on devnet doesn't open a sheet it can't use", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/grow?deposit=all");
+  await expect(page.getByText("Earn works on mainnet only", { exact: true })).toBeVisible();
+  await expect(sheet(page, "Add USDC to Earn")).toHaveCount(0);
 });
 
 test("About Earn explains the risk and closes with Escape", async ({ page }) => {

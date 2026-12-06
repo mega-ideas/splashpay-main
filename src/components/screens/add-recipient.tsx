@@ -11,6 +11,7 @@ import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { cachedWalletProof, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { WALLET_PROOF_HEADER } from "@/lib/wallet-proof";
 import { normalizeHandle } from "@/lib/handles";
+import { NICKNAME_MAX, checkNickname } from "@/lib/nickname";
 import { cn } from "@/lib/cn";
 import type { Contact, RecipientAssessment } from "@/server/contacts";
 
@@ -41,7 +42,9 @@ function SplashUserForm({ address }: { address: string }) {
   const [ackedFor, setAckedFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<Contact | null>(null);
+  const [saved, setSaved] = useState<(Contact & { nickname?: string | null }) | null>(null);
+  const [nickname, setNickname] = useState("");
+  const nick = checkNickname(nickname);
 
   const h = normalizeHandle(input);
 
@@ -93,7 +96,7 @@ function SplashUserForm({ address }: { address: string }) {
   const check = found?.check ?? null;
   const needsAck = Boolean(check && (check.firstTime || check.lookalike || check.handleMoved));
   const acked = needsAck && ackedFor === found?.address;
-  const canSave = Boolean(found && check && !check.isMe && (!needsAck || acked) && !busy);
+  const canSave = Boolean(found && check && !check.isMe && (!needsAck || acked) && nick.ok && !busy);
 
   async function save() {
     if (!found || !canSave) return;
@@ -101,7 +104,12 @@ function SplashUserForm({ address }: { address: string }) {
     setError(null);
     try {
       const proof = await getProof();
-      const r = await proofJson<{ contact: Contact }>("/api/contacts", proof, { handle: found.handle, acknowledged: acked });
+      const named = nick.ok ? nick.nickname : null;
+      const r = await proofJson<{ contact: Contact & { nickname?: string | null } }>("/api/contacts", proof, {
+        handle: found.handle,
+        acknowledged: acked,
+        ...(named ? { nickname: named } : {}),
+      });
       setSaved(r.contact);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't save this recipient.");
@@ -116,7 +124,7 @@ function SplashUserForm({ address }: { address: string }) {
         <Orb tone="green" size="lg">
           <CheckCircle size={26} weight="fill" />
         </Orb>
-        <h2 className="text-[20px] font-bold">@{saved.handle} is saved</h2>
+        <h2 className="text-[20px] font-bold">{saved.nickname ? `${saved.nickname} (@${saved.handle}) is saved` : `@${saved.handle} is saved`}</h2>
         <p className="text-[15px] text-sub">Pinned to the wallet ending {tail(saved.address)}. If their handle ever points somewhere else, Splash will warn you.</p>
         <PillLink href={`/send?to=${encodeURIComponent(saved.handle)}`}>Send to @{saved.handle}</PillLink>
         <PillLink href="/recipients" variant="ghost">
@@ -160,6 +168,24 @@ function SplashUserForm({ address }: { address: string }) {
             <span className="block text-[13px] text-sub">Splash user · wallet {tail(found.address)}</span>
           </span>
         </GlassCard>
+      ) : null}
+
+      {found ? (
+        <label data-rise className="block">
+          <span className="px-1 text-[13px] font-semibold text-sub">Nickname (optional)</span>
+          <input
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            maxLength={NICKNAME_MAX}
+            placeholder="e.g. Abang Ravi"
+            aria-label="Nickname (optional)"
+            className="glass mt-1 min-h-14 w-full px-4 text-[17px] outline-none"
+            style={{ borderRadius: 18 }}
+          />
+          <span className={cn("mt-1 block px-1 text-[12px]", nick.ok ? "text-sub" : "text-red")}>
+            {nick.ok ? "Only you see this name." : nick.reason}
+          </span>
+        </label>
       ) : null}
 
       {found && found.checkError ? <Warning tone="red">{found.checkError} Try again in a moment.</Warning> : null}

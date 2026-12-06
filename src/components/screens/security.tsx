@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { CaretRight, CheckCircle, IdentificationCard, Key, PaintBrush, Plus, ShieldCheck } from "@phosphor-icons/react";
+import { useSyncExternalStore, useState } from "react";
+import { CaretRight, CheckCircle, DeviceMobile, Devices, IdentificationCard, Key, PaintBrush, Plus, ShieldCheck } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { ExportKeySheet } from "@/components/security/export-key-sheet";
+import { deviceLabel, type UaData } from "@/components/security/device-label";
 import { METHOD } from "@/components/security/methods";
 import { BackupOptions, useBackupLinker, usePrivyMethods } from "@/components/security/privy-link";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
@@ -94,6 +95,47 @@ function PrivySignIns() {
   );
 }
 
+const noSubscribe = () => () => {};
+
+/** "Chrome on Android" for this browser; "This browser" on the server. */
+function useThisDevice(): string {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => deviceLabel(navigator.userAgent, (navigator as Navigator & { userAgentData?: UaData }).userAgentData ?? null),
+    () => "This browser",
+  );
+}
+
+/**
+ * Only this device. Privy doesn't list sign-in sessions, so Splash doesn't
+ * show (or invent) any others.
+ */
+function DevicesCard() {
+  const label = useThisDevice();
+  return (
+    <GlassCard rise={false} className="px-4 py-1">
+      <div className="flex min-h-16 items-center gap-3 py-2">
+        <Orb tone="teal" size="md">
+          <DeviceMobile size={20} weight="fill" />
+        </Orb>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[16px] font-semibold">{label}</span>
+          <span className="block text-[13px] text-sub">This device · Active now</span>
+        </span>
+      </div>
+      <div className="flex min-h-16 items-center gap-3 border-t border-line py-2">
+        <Orb tone="ink" size="md">
+          <Devices size={20} weight="fill" />
+        </Orb>
+        <span className="flex-1">
+          <span className="block text-[16px] font-semibold">On a desktop or another phone?</span>
+          <span className="block text-[13px] text-sub">Sign in with the same Google, email or passkey.</span>
+        </span>
+      </div>
+    </GlassCard>
+  );
+}
+
 export function SecurityScreen() {
   const wallet = useSplashWallet();
   const [exporting, setExporting] = useState(false);
@@ -134,6 +176,13 @@ export function SecurityScreen() {
         )}
       </section>
 
+      {signedIn ? (
+        <section data-rise className="flex flex-col gap-2" aria-labelledby="sec-devices">
+          <SectionTitle id="sec-devices">Devices</SectionTitle>
+          <DevicesCard />
+        </section>
+      ) : null}
+
       <section data-rise className="flex flex-col gap-2" aria-labelledby="sec-pay">
         <SectionTitle id="sec-pay">Payments</SectionTitle>
         <GlassCard rise={false} className="px-4 py-1">
@@ -163,7 +212,7 @@ export function SecurityScreen() {
       <section data-rise className="flex flex-col gap-2" aria-labelledby="sec-keys">
         <SectionTitle id="sec-keys">Verification and keys</SectionTitle>
         <GlassCard rise={false} className="px-4 py-1">
-          <div className="flex min-h-16 items-center gap-3 py-2">
+          <Link href="/me/verify" className="press flex min-h-16 items-center gap-3 py-2">
             <Orb tone="violet" size="md">
               <IdentificationCard size={20} weight="fill" />
             </Orb>
@@ -171,8 +220,9 @@ export function SecurityScreen() {
               <span className="block text-[16px] font-semibold">Verify once</span>
               <span className="block text-[13px] text-sub">For DuitNow shops and bank cash-out</span>
             </span>
-            <Chip>Coming soon</Chip>
-          </div>
+            <Chip tone="neutral">Not yet</Chip>
+            <CaretRight size={16} className="text-sub" aria-hidden="true" />
+          </Link>
           <button
             type="button"
             onClick={() => setExporting(true)}

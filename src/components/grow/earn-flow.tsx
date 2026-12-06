@@ -69,7 +69,7 @@ export type EarnState = ReturnType<typeof useEarn>;
 /**
  * Add / Withdraw buttons with the amount sheet, approve sheet and result.
  * `prefillAll` opens the Add sheet with the whole wallet USDC filled in: the
- * café's "Move today's USDC to Earn" link lands here.
+ * café's "Move today's USDC to Earn" link and Zeke land here (/grow?deposit=all).
  */
 export function EarnActions({
   state,
@@ -84,9 +84,17 @@ export function EarnActions({
   onDone?: (kind: "deposit" | "withdraw") => void;
 }) {
   const { wallet, address, earn, balances, d, live, walletUsdc, position, rate } = state;
-  const [entry, setEntry] = useState<"deposit" | "withdraw" | null>(prefillAll ? "deposit" : null);
+  const [entry, setEntry] = useState<"deposit" | "withdraw" | null>(null);
   const [value, setValue] = useState("");
-  const [useAll, setUseAll] = useState(prefillAll);
+  const [useAll, setUseAll] = useState(false);
+  // ?deposit=all: open the Add sheet with all the wallet's USDC once, as soon
+  // as Earn is live, you're signed in and the wallet balance has loaded.
+  const [prefilled, setPrefilled] = useState(false);
+  if (prefillAll && !prefilled && live && address && balances.data) {
+    setPrefilled(true);
+    setEntry("deposit");
+    setUseAll(true);
+  }
   const [built, setBuilt] = useState<BuiltEarn | null>(null);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -214,7 +222,7 @@ export function EarnActions({
       <Sheet open={entry !== null} onClose={() => setEntry(null)} title={entry === "withdraw" ? "Withdraw from Earn" : "Add USDC to Earn"}>
         <p className="text-[14px] text-sub">
           {entry === "withdraw" ? `You have ${usdc(position)} USDC in Earn.` : `You have ${usdc(walletUsdc)} USDC in your wallet.`}
-          {prefillAll && entry === "deposit" ? " Today's USDC takings are filled in." : ""}
+          {prefilled && useAll && entry === "deposit" ? " All of it is filled in." : ""}
         </p>
         <div className="glass mt-3 flex items-center gap-2 p-1.5 pl-4" style={{ borderRadius: 18 }}>
           <input

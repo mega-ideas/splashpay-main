@@ -50,6 +50,15 @@ test("choose a wallet: Phantom now, MetaMask and Binance Web3 Wallet coming soon
   await expect(page.getByRole("main").getByRole("alert")).toContainText("watch-only test wallet");
 });
 
+test("sending from an exchange points to the Hata and BLOX guides", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/add/link");
+  const card = page.getByRole("region", { name: "Sending from an exchange account?" });
+  await expect(card.getByText(/Exchanges send from shared addresses/)).toBeVisible();
+  await expect(card.getByRole("link", { name: "Hata guide" })).toHaveAttribute("href", "/add?guide=hata");
+  await expect(card.getByRole("link", { name: "BLOX guide" })).toHaveAttribute("href", "/add?guide=blox");
+});
+
 test("a malformed or unknown code says so", async ({ page }) => {
   await page.goto("/add/link?code=bad");
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("That link isn't valid. Start again in Splash.");

@@ -76,6 +76,46 @@ test("with a proven wallet: saved contacts and my exchange accounts load without
   await expect(mine.getByRole("link", { name: /My Hata/ })).toHaveAttribute("href", "/cash-out");
   await expect(mine).toContainText(`··${HATA_DEPOSIT.slice(-4)} · RM to bank or Touch 'n Go`);
   await expect(page.getByRole("button", { name: "Confirm it's you to see saved recipients" })).toHaveCount(0);
+  // Saved contacts can be renamed; sent-only ones can't.
+  await expect(page.getByRole("button", { name: "Rename @ravi_k" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rename @aisyah" })).toHaveCount(0);
+});
+
+test("a nickname is the main line, the @handle under it; Rename saves with the proof", async ({ page }) => {
+  await signIn(page);
+  await cachedProof(page);
+  let patched: Record<string, unknown> | null = null;
+  await fakeApi(page, {
+    "/api/contacts": (route) => {
+      if (route.request().method() === "PATCH") {
+        patched = route.request().postDataJSON();
+        return json(route, { contact: { address: RAVI_WALLET, nickname: "Ravi (work)" } });
+      }
+      return json(route, { items: [{ handle: "ravi_k", address: RAVI_WALLET, nickname: "Ravi", saved: true, sentBefore: true }], includesSaved: true });
+    },
+    "/api/cash-out/accounts": { items: [] },
+  });
+  await page.goto("/recipients");
+  const row = page.getByRole("link", { name: "Send to @ravi_k" });
+  await expect(row).toContainText("Ravi");
+  await expect(row).toContainText("@ravi_k · Saved · Splash user");
+
+  await page.getByRole("button", { name: "Rename @ravi_k" }).click();
+  const s = page.getByRole("dialog", { name: "Name @ravi_k" });
+  const input = s.getByRole("textbox", { name: "Nickname" });
+  await expect(input).toHaveValue("Ravi");
+  await expect(input).toHaveAttribute("maxlength", "40");
+  await input.fill("Ravi (work)");
+  await s.getByRole("button", { name: "Save name" }).click();
+  await expect(s).toBeHidden();
+  expect(patched).toEqual({ address: RAVI_WALLET, nickname: "Ravi (work)" });
+});
+
+test("from Send's Change: picking someone hands the amount and token back", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/recipients?rm=10.00&token=USDC");
+  await expect(page.getByRole("link", { name: "Send to @aisyah" })).toHaveAttribute("href", "/send?to=aisyah&rm=10.00&token=USDC");
+  await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/send");
 });
 
 test("add recipient: lookup, first-time warning, tick, and the test wallet can't sign", async ({ page }) => {
@@ -134,6 +174,28 @@ test("add recipient: saves with the proof and offers Send", async ({ page }) => 
   await expect(page.getByRole("link", { name: "Send to @ravi_k" })).toHaveAttribute("href", "/send?to=ravi_k");
 });
 
+test("add recipient: an optional nickname goes with the save", async ({ page }) => {
+  await signIn(page);
+  await cachedProof(page);
+  let body: Record<string, unknown> | null = null;
+  await fakeApi(page, {
+    "/api/handles/*": (route) => json(route, { handle: "ravi_k", address: RAVI_WALLET }),
+    "/api/contacts/check": assessment(),
+    "/api/contacts": (route) => {
+      if (route.request().method() !== "POST") return json(route, { items: [], includesSaved: true });
+      body = route.request().postDataJSON();
+      return json(route, { contact: { handle: "ravi_k", address: RAVI_WALLET, nickname: "Abang Ravi", saved: true, sentBefore: false } }, 201);
+    },
+  });
+  await page.goto("/recipients/new");
+  await page.getByRole("textbox", { name: "Splash @handle" }).fill("ravi_k");
+  await page.getByRole("textbox", { name: "Nickname (optional)" }).fill("  Abang Ravi ");
+  await page.getByRole("checkbox", { name: "I checked it's really them" }).check();
+  await page.getByRole("button", { name: "Save recipient" }).click();
+  await expect(page.getByRole("heading", { name: "Abang Ravi (@ravi_k) is saved" })).toBeVisible();
+  expect(body).toEqual({ handle: "ravi_k", acknowledged: true, nickname: "Abang Ravi" });
+});
+
 test("add recipient: a lookalike of someone you know gets a red warning", async ({ page }) => {
   await signIn(page);
   await fakeApi(page, {
@@ -187,13 +249,19 @@ test("server: save a recipient, then list it only with the proof", async ({ requ
 
   const saved = await request.post("/api/contacts", { headers: mine, data: { handle: friendHandle, acknowledged: true } });
   expect(saved.status()).toBe(201);
-  expect((await saved.json()).contact).toEqual({ handle: friendHandle, address: friend.address, saved: true, sentBefore: false });
+  expect((await saved.json()).contact).toEqual({ handle: friendHandle, address: friend.address, nickname: null, saved: true, sentBefore: false });
 
   // Saving again is fine and keeps one row.
   expect((await request.post("/api/contacts", { headers: mine, data: { handle: friendHandle, acknowledged: true } })).status()).toBe(201);
 
   const listed = await request.get(`/api/contacts?wallet=${me.address}`, { headers: mine });
-  expect(await listed.json()).toEqual({ items: [{ handle: friendHandle, address: friend.address, saved: true, sentBefore: false }], includesSaved: true });
+  expect(await listed.json()).toEqual({ items: [{ handle: friendHandle, address: friend.address, nickname: null, saved: true, sentBefore: false }], includesSaved: true });
+
+  // A nickname: trimmed, private to me, and too-long names are refused.
+  const renamed = await request.patch("/api/contacts", { headers: mine, data: { address: friend.address, nickname: "  Kak Friend " } });
+  expect(await renamed.json()).toEqual({ contact: { address: friend.address, nickname: "Kak Friend" } });
+  expect((await request.patch("/api/contacts", { headers: mine, data: { address: friend.address, nickname: "x".repeat(41) } })).status()).toBe(400);
+  expect((await request.patch("/api/contacts", { data: { address: friend.address, nickname: "x" } })).status()).toBe(401);
 
   // Without the proof, saved contacts stay private.
   const anon = await request.get(`/api/contacts?wallet=${me.address}`);

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Plant } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
@@ -52,6 +53,7 @@ function WhereFrom({ v }: { v: VaultInfo }) {
 
 /** Jupiter Lend USDC: real rate, 30-day average, your position, deposit and withdraw. */
 function JupiterVault({ v }: { v: VaultInfo }) {
+  const router = useRouter();
   const state = useEarn();
   const { d, earn, position, live } = state;
   const rates = rateDisplay(d?.avg30dBps, d?.vault.rateBps);
@@ -97,7 +99,8 @@ function JupiterVault({ v }: { v: VaultInfo }) {
 
       <TrustLine />
 
-      <EarnActions state={state} addLabel="Add funds" />
+      {/* After a deposit lands, show it where your position lives. */}
+      <EarnActions state={state} addLabel="Add funds" onDone={(kind) => (kind === "deposit" ? router.push("/grow/earn") : undefined)} />
 
       <WhereFrom v={v} />
       <RiskCard />

@@ -1,4 +1,4 @@
-import { test, expect, signIn } from "./fixtures/api";
+import { test, expect, signIn, fakeApi } from "./fixtures/api";
 import { E2E_WALLET } from "./fixtures/addresses";
 
 const SCREENS = [
@@ -57,13 +57,25 @@ test("home, signed out: honest copy, no fake balance", async ({ page }) => {
 test("home, signed in: balance from the wallet and both units", async ({ page }) => {
   await signIn(page);
   await page.goto("/");
-  await expect(page.getByText(`${E2E_WALLET.slice(0, 4)}…${E2E_WALLET.slice(-4)}`)).toBeVisible();
+  // Greets by display name, else @handle (the faked /api/me has @sky), else the short wallet.
+  await expect(page.getByText("@sky", { exact: true })).toBeVisible();
   // 25 USDC at RM 4.19 (faked CoinGecko rate).
   await expect(page.locator('[aria-label="RM 104.75"]')).toBeVisible();
   await page.getByRole("radio", { name: "USD" }).click();
   await expect(page.getByRole("radio", { name: "USD" })).toHaveAttribute("aria-checked", "true");
   await expect(page.locator('[aria-label="US$ 25.00"]')).toBeVisible();
   await expect(page.getByText("No payments yet. Scan a café's table QR to order.")).toBeVisible();
+});
+
+test("home greets by display name, else the short wallet", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, { "/api/me": { handle: "sky", displayName: "Sky Firdaus" } });
+  await page.goto("/");
+  await expect(page.getByText("Sky Firdaus", { exact: true })).toBeVisible();
+  await expect(page.getByText("SF", { exact: true })).toBeVisible();
+  await fakeApi(page, { "/api/me": { handle: null } });
+  await page.reload();
+  await expect(page.getByText(`${E2E_WALLET.slice(0, 4)}…${E2E_WALLET.slice(-4)}`)).toBeVisible();
 });
 
 test("bottom nav moves between the tabs", async ({ page }) => {

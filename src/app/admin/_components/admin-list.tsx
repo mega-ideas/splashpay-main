@@ -14,7 +14,12 @@ import { useAdmin } from "./admin-gate";
 
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-export const STATUS_LABEL: Record<ShopStatus, string> = { pending: "Waiting for approval", approved: "Approved", live: "Live" };
+export const STATUS_LABEL: Record<ShopStatus, string> = {
+  pending: "Waiting for approval",
+  approved: "Approved",
+  live: "Live",
+  rejected: "Not approved",
+};
 
 export function StatusChip({ status }: { status: ShopStatus }) {
   return <Chip tone={status === "pending" ? "gold" : status === "live" ? "teal" : "neutral"}>{STATUS_LABEL[status]}</Chip>;
@@ -97,6 +102,7 @@ const GROUPS: Array<{ status: ShopStatus; title: string; empty: string }> = [
   { status: "pending", title: "Applications", empty: "No applications waiting." },
   { status: "approved", title: "Approved, not taking payments", empty: "None." },
   { status: "live", title: "Live", empty: "No live shops yet." },
+  { status: "rejected", title: "Not approved", empty: "None." },
 ];
 
 export function AdminList() {

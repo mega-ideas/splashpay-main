@@ -13,6 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ shop: str
 
 export default async function MenuPage({ params }: { params: Promise<{ shop: string; table: string }> }) {
   const { shop: slug, table } = await params;
+  // A table number or code, or "takeaway" (/m/<shop>/t/takeaway).
   if (!/^[A-Za-z0-9-]{1,8}$/.test(table)) notFound();
   const found = await getShopBySlug(slug);
   if (!found || (found.shop.status === "pending" && !found.shop.isDemo)) notFound();
@@ -29,7 +30,7 @@ export default async function MenuPage({ params }: { params: Promise<{ shop: str
       }}
       menu={menu
         .filter((m) => m.active)
-        .map((m) => ({ id: m.id, name: m.name, description: m.description, priceMyrSen: m.priceMyrSen, icon: m.icon }))}
+        .map((m) => ({ id: m.id, name: m.name, description: m.description, priceMyrSen: m.priceMyrSen, icon: m.icon, category: m.category }))}
     />
   );
 }

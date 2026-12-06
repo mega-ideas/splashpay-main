@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowDown, Bank, Buildings, CaretRight, Coins, Plant } from "@phosphor-icons/react";
+import { ArrowDown, Bank, Buildings, CaretRight, Coins, Plant, ShieldCheck } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -168,16 +168,39 @@ export function AssetsScreen() {
         <BalanceCard data={balances.data} error={balances.error} unit={unit} setUnit={setUnit} />
       </div>
 
-      <Link data-rise href="/grow" className="glass press flex min-h-16 items-center gap-3 p-3">
+      <Link data-rise href="/grow/explore" className="glass press flex min-h-16 items-center gap-3 p-3">
         <Orb tone="green" size="md">
           <Plant size={20} weight="fill" />
         </Orb>
         <span className="flex-1">
           <span className="block text-[15px] font-semibold">Earn</span>
-          <span className="block text-[13px] text-sub">Put idle USDC to work on Jupiter Lend</span>
+          <span className="block text-[13px] text-sub">Explore stablecoin vaults on Jupiter Lend</span>
         </span>
         <CaretRight size={16} className="text-sub" aria-hidden="true" />
       </Link>
+
+      <nav data-rise aria-label="More with your money" className="grid grid-cols-2 gap-3">
+        <Link href="/cash-out" className="glass press flex min-h-[112px] flex-col items-start gap-2 p-3.5">
+          <Orb tone="violet" size="md">
+            <Bank size={20} weight="fill" />
+          </Orb>
+          <span>
+            <span className="block text-[15px] font-semibold">Cash out</span>
+            <span className="block text-[13px] text-sub">To your own exchange account</span>
+          </span>
+        </Link>
+        <Link href="/grow/funds" className="glass press flex min-h-[112px] flex-col items-start gap-2 p-3.5">
+          <Orb tone="teal" size="md">
+            <ShieldCheck size={20} weight="fill" />
+          </Orb>
+          <span>
+            <span className="block text-[15px] font-semibold">Shariah funds</span>
+            <span className="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
+              Coming soon
+            </span>
+          </span>
+        </Link>
+      </nav>
 
       <div data-rise role="tablist" aria-label="Asset type" className="flex gap-5 border-b border-line px-1">
         {(

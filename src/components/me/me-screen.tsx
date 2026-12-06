@@ -13,6 +13,7 @@ import {
   Key,
   Lightning,
   Palette,
+  PencilSimple,
   ShieldCheck,
   SignOut,
   Tag,
@@ -24,8 +25,10 @@ import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { ProfileAvatar } from "@/components/me/avatar";
 import { useCryptoDetails } from "@/components/me/device-store";
 import { shortAddress } from "@/components/me/profile";
+import { HandleSheet, NameSheet } from "@/components/me/profile-sheets";
 import { Switch } from "@/components/me/switch";
-import { SoonChip } from "@/components/grow/bits";
+import { SoonChip, TagChip } from "@/components/grow/bits";
+import { PAY_FROM_EARN } from "@/lib/yields";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useJson } from "@/lib/client/hooks";
 import { cn } from "@/lib/cn";
@@ -97,9 +100,12 @@ function CopyAddress({ address }: { address: string }) {
 export function MeScreen() {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
-  const me = useJson<{ wallet?: string; handle: string | null }>(address ? `/api/me?wallet=${address}` : null);
+  const me = useJson<{ wallet?: string; handle: string | null; displayName?: string | null }>(address ? `/api/me?wallet=${address}` : null);
   const handle = me.data?.handle ?? null;
+  const displayName = me.data?.displayName ?? null;
   const [details, setDetails] = useCryptoDetails();
+  const [editingName, setEditingName] = useState(false);
+  const [claiming, setClaiming] = useState(false);
 
   if (!address) {
     return (
@@ -142,14 +148,34 @@ export function MeScreen() {
         </div>
         {me.loading ? (
           <div className="mt-2 h-7 w-28 animate-pulse rounded-lg" style={{ background: "var(--chip-neutral-bg)" }} />
-        ) : handle ? (
-          <p className="mt-2 text-[24px] font-bold tracking-tight">@{handle}</p>
         ) : (
-          <Link href="/send" className="mt-2 min-h-11 text-[16px] font-semibold text-teal">
-            Get your @handle
-          </Link>
+          <div className="mt-2 flex items-center justify-center gap-1">
+            {displayName || handle ? (
+              <p className="min-w-0 break-words text-[24px] font-bold tracking-tight">{displayName ?? `@${handle}`}</p>
+            ) : null}
+            {displayName ? (
+              <button type="button" onClick={() => setEditingName(true)} aria-label="Edit name" className="press grid h-11 w-11 shrink-0 place-items-center rounded-full text-sub">
+                <PencilSimple size={18} />
+              </button>
+            ) : (
+              <button type="button" onClick={() => setEditingName(true)} className="press min-h-11 shrink-0 rounded-full px-3 text-[14px] font-semibold text-teal">
+                Add your name
+              </button>
+            )}
+          </div>
         )}
+        {!me.loading && !handle ? (
+          <button type="button" onClick={() => setClaiming(true)} className="press min-h-11 rounded-full px-3 text-[16px] font-semibold text-teal">
+            Get your @handle
+          </button>
+        ) : null}
         <p className="flex items-center gap-1 text-[14px] text-sub">
+          {handle && displayName ? (
+            <>
+              <span>@{handle}</span>
+              <span aria-hidden="true">·</span>
+            </>
+          ) : null}
           <span className="tabular" title={address}>
             {shortAddress(address)}
           </span>
@@ -171,8 +197,10 @@ export function MeScreen() {
             <Tag size={20} weight="fill" />
           </Orb>
           <div className="flex-1">
-            <p className="text-[16px] font-bold">Get a .sns name</p>
-            <p className="text-[13px] text-sub">A readable name{handle ? `, like ${handle}.sns,` : ""} for your Solana wallet address. Bought on sns.id, not in Splash.</p>
+            <p className="text-[16px] font-bold">Get your .sns name</p>
+            <p className="text-[13px] text-sub">
+              Friends pay <span className="font-semibold text-ink">{handle ?? "yourname"}.sns</span> instead of a 44-character address
+            </p>
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -187,7 +215,7 @@ export function MeScreen() {
 
       <GlassCard className="px-4">
         <nav aria-label="Account">
-          <Row first href="/business" tone="gold" icon={<Briefcase size={20} weight="fill" />} title="Splash for business" hint="Take orders and payments at your shop" />
+          <Row first href="/business" tone="gold" icon={<Briefcase size={20} weight="fill" />} title="Splash for business" hint="Take orders and payments at your shop" badge={<TagChip tone="green">New</TagChip>} />
           <Row href="/me/security" tone="teal" icon={<ShieldCheck size={20} weight="fill" />} title="Security" hint="Sign-in methods, export key, backup" />
           <Row href="/me/appearance" tone="ink" icon={<Palette size={20} weight="fill" />} title="Appearance" hint="System, Light or Dark" />
           <Row href="/me/verify" tone="blue" icon={<IdentificationCard size={20} weight="fill" />} title="Verify once" hint="Not needed to use Splash today" badge={<SoonChip label="Soon" />} />
@@ -197,7 +225,7 @@ export function MeScreen() {
 
       <GlassCard className="px-4">
         <h2 className="pt-4 text-[14px] font-semibold text-sub">Payment settings</h2>
-        <Row first tone="gold" icon={<Lightning size={20} weight="fill" />} title="Pay from Earn" hint="Top up a payment from Earn" badge={<SoonChip label="Soon" />} />
+        <Row first tone="gold" icon={<Lightning size={20} weight="fill" />} title={PAY_FROM_EARN.title} hint={PAY_FROM_EARN.body} badge={<SoonChip label="Soon" />} />
         <div className="flex min-h-16 items-center gap-3 border-t border-line py-3">
           <span className="min-w-0 flex-1">
             <span className="block text-[16px] font-semibold">Crypto details</span>
@@ -225,6 +253,9 @@ export function MeScreen() {
       <p data-rise className="px-1 text-center text-[13px] text-sub">
         Splash never holds your money. Your wallet and keys are yours.
       </p>
+
+      <NameSheet key={displayName ?? ""} open={editingName} current={displayName} onClose={() => setEditingName(false)} onSaved={me.reload} />
+      <HandleSheet open={claiming} onClose={() => setClaiming(false)} onSaved={me.reload} />
     </>
   );
 }

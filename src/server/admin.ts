@@ -9,8 +9,8 @@ import { ADDRESS_RE, requireWallet } from "@/server/wallet-auth";
 import { withRpc } from "@/server/solana";
 import { buildAndSimulate, type BuiltTransaction } from "@/server/tx";
 import { publicConfig } from "@/lib/config";
-import { takesOrders, type ShopStatus } from "@/lib/shops";
-import { adminSort, allowedActions, nextStatus, type AdminAction } from "@/lib/shop-applications";
+import { SPLASH_FEE_BPS, takesOrders, type ShopStatus } from "@/lib/shops";
+import { adminSort, allowedActions, nextStatus, rejectReasonSchema, type AdminAction } from "@/lib/shop-applications";
 import { configPda, shopIdFromSlug, shopPda } from "@/lib/solana/splash-pay";
 import {
   decodeConfigAccount,
@@ -23,7 +23,8 @@ import {
 
 // The admin area (admin.splashz.xyz). Only wallets in ADMIN_WALLETS, each
 // proving itself with a fresh wallet-proof signature on every call. Admins
-// approve, pause and take shops live; approved_by records which wallet did.
+// approve, reject (with a reason the owner sees), pause and take shops live;
+// approved_by records which wallet approved.
 //
 // Going live needs the shop registered on-chain (register_shop plus ledger
 // page 0). The server only builds that transaction: the program admin signs
@@ -110,6 +111,9 @@ export type SettlementProof =
 
 export interface AdminShopDetail extends AdminShopRow {
   ssmNo: string | null;
+  /** The latest rejection, kept after the owner sends it again so the next review can see it. */
+  rejectReason: string | null;
+  rejectedAt: string | null;
   approvedBy: string | null;
   onchainShop: string | null;
   nextOrderSeq: number;
@@ -154,6 +158,8 @@ export async function detailForAdmin(id: string): Promise<AdminShopDetail> {
     settlementWallet: shop.walletAddress,
     menuCount: menu.filter((m) => m.active).length,
     ssmNo: shop.ssmNo,
+    rejectReason: shop.rejectReason,
+    rejectedAt: shop.rejectedAt ? shop.rejectedAt.toISOString() : null,
     approvedBy: shop.approvedBy,
     onchainShop: shop.onchainShop,
     nextOrderSeq: shop.nextOrderSeq,
@@ -258,7 +264,7 @@ export async function buildRegisterTransaction(id: string, adminWallet: string):
         admin,
         shopId: shopIdFromSlug(shop.slug),
         settlementWallet: address(shop.walletAddress),
-        feeBps: 0,
+        feeBps: SPLASH_FEE_BPS,
         isDemo: shop.isDemo,
       }),
     );
@@ -277,10 +283,23 @@ export async function buildRegisterTransaction(id: string, adminWallet: string):
 
 // ------------------------------------------------------------ review actions
 
-export async function act(id: string, action: AdminAction, adminWallet: string): Promise<AdminShopDetail | { deleted: true }> {
+const ACTION_PAST: Record<AdminAction, string> = {
+  approve: "approved",
+  reject: "rejected",
+  golive: "taken live",
+  pause: "paused",
+  delete: "deleted",
+};
+
+export async function act(
+  id: string,
+  action: AdminAction,
+  adminWallet: string,
+  opts: { reason?: string } = {},
+): Promise<AdminShopDetail | { deleted: true }> {
   const shop = await shopById(id);
   const status = shop.status as ShopStatus;
-  if (!allowedActions(status).includes(action)) throw new ApiError(409, `A ${status} shop can't be ${action === "golive" ? "taken live" : `${action}d`}.`);
+  if (!allowedActions(status).includes(action)) throw new ApiError(409, `A ${status} shop can't be ${ACTION_PAST[action]}.`);
   const db = await getDb();
 
   if (action === "delete") {
@@ -288,7 +307,10 @@ export async function act(id: string, action: AdminAction, adminWallet: string):
     if (Number(n) > 0) throw new ApiError(409, "This shop has orders, so it can't be deleted.");
     await db.transaction(async (tx) => {
       await tx.delete(menuItems).where(eq(menuItems.shopId, shop.id));
-      const gone = await tx.delete(shops).where(and(eq(shops.id, shop.id), eq(shops.status, "pending"))).returning({ id: shops.id });
+      const gone = await tx
+        .delete(shops)
+        .where(and(eq(shops.id, shop.id), inArray(shops.status, ["pending", "rejected"])))
+        .returning({ id: shops.id });
       if (gone.length === 0) throw new ApiError(409, "Someone else changed this shop. Reload and try again.");
     });
     return { deleted: true };
@@ -297,7 +319,19 @@ export async function act(id: string, action: AdminAction, adminWallet: string):
   const set: Partial<typeof shops.$inferInsert> = { status: nextStatus(status, action) };
   if (action === "approve") {
     if (!ADDRESS_RE.test(shop.walletAddress)) throw new ApiError(409, "This shop has no settlement wallet yet.");
+    // Owners send their details first and the menu after; a shop with no menu can't be approved.
+    const [{ n }] = (await db
+      .select({ n: count() })
+      .from(menuItems)
+      .where(and(eq(menuItems.shopId, shop.id), eq(menuItems.active, true)))) as [{ n: number }];
+    if (Number(n) === 0) throw new ApiError(409, "This shop has no menu yet. Wait for the owner to add it, or reject with a reason.");
     set.approvedBy = adminWallet;
+  }
+  if (action === "reject") {
+    const r = rejectReasonSchema.safeParse(opts.reason ?? "");
+    if (!r.success) throw new ApiError(400, r.error.issues[0]?.message ?? "Give the owner a reason.");
+    set.rejectReason = r.data;
+    set.rejectedAt = new Date();
   }
   if (action === "golive") {
     if (!ADDRESS_RE.test(shop.walletAddress)) throw new ApiError(409, "This shop has no settlement wallet yet.");

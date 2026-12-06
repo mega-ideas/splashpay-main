@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { getDb } from "@/server/db";
-import { exchangeAccts, orders, shops, transfers, users } from "@/server/db/schema";
+import { deposits, exchangeAccts, linkedWallets, orders, shops, transfers, users } from "@/server/db/schema";
 import { toView } from "@/server/orders";
-import type { ActivityItem } from "@/lib/activity";
+import { isLinkedWalletKind, type ActivityItem, type LinkedWalletKind } from "@/lib/activity";
 import { getFx } from "@/server/coingecko";
 import { valueSen } from "@/server/spend";
 import { handle, json } from "@/server/http";
@@ -14,6 +14,7 @@ import { listDeposits } from "@/server/deposits";
 
 // Home activity: café payments, sends and receives, cash-outs, deposits. A send shows
 // on both sides (spec 1: "receipt on both sides"). All public on-chain data.
+// Swaps and converts aren't listed: the app doesn't record them anywhere yet.
 
 export async function GET(req: Request) {
   try {
@@ -44,13 +45,27 @@ export async function GET(req: Request) {
     const exchangeByAddr = new Map(saved.map((s) => [s.address, EXCHANGES[s.exchange].name]));
     const fx = await getFx().catch(() => null);
 
+    // Money in from outside Splash, with its check state. A Splash send shows once, as "received".
+    const ins = (await listDeposits(owner, 10)).filter((d) => d.symbol !== "token" && !moves.some((m) => m.txSig === d.txSig));
+    // "From your Phantom": the kind of linked wallet each deposit came from.
+    const linkedIds = ins.filter((d) => d.sourceKind === "linked").map((d) => d.id);
+    const walletKinds = new Map<string, LinkedWalletKind>();
+    if (linkedIds.length && me[0]) {
+      const rows = await db
+        .select({ id: deposits.id, kind: linkedWallets.kind })
+        .from(deposits)
+        .innerJoin(linkedWallets, and(eq(linkedWallets.address, deposits.sourceAddress), eq(linkedWallets.userId, deposits.userId)))
+        .where(and(inArray(deposits.id, linkedIds), eq(deposits.userId, me[0].id)));
+      for (const r of rows) if (isLinkedWalletKind(r.kind)) walletKinds.set(r.id, r.kind);
+    }
+
     const items: ActivityItem[] = [
       ...paid.map((r) => ({ kind: "order" as const, at: (r.orders.paidAt ?? r.orders.createdAt).toISOString(), order: toView(r.orders, r.shops) })),
       ...moves.map((m) => {
         const outgoing = m.fromUser === owner;
         const other = outgoing ? m.toUser : m.fromUser;
         const token = tokenByMint(publicConfig.cluster, m.mint);
-        const exchange = outgoing ? exchangeByAddr.get(other) : undefined;
+        const exchange = outgoing ? (exchangeByAddr.get(other) ?? (m.via === "cashout" ? "exchange" : undefined)) : undefined;
         return {
           kind: exchange ? ("cashout" as const) : outgoing ? ("sent" as const) : ("received" as const),
           at: m.createdAt.toISOString(),
@@ -59,25 +74,25 @@ export async function GET(req: Request) {
           symbol: token?.symbol ?? "token",
           decimals: token?.decimals ?? 6,
           amountBase: m.amountBase.toString(),
-          sen: token && fx ? valueSen(token, m.amountBase, fx).toString() : null,
+          // The RM value stored at send time when there is one, else today's.
+          sen: m.myrSen !== null ? String(m.myrSen) : token && fx ? valueSen(token, m.amountBase, fx).toString() : null,
           txSig: m.txSig,
         };
       }),
-      // Money in from outside Splash, with its check state. A Splash send shows once, as "received".
-      ...(await listDeposits(owner, 10))
-        .filter((d) => d.symbol !== "token" && !moves.some((m) => m.txSig === d.txSig))
-        .map((d) => ({
-          kind: "deposit" as const,
-          at: d.at,
-          id: d.id,
-          from: d.from,
-          symbol: d.symbol,
-          decimals: d.decimals,
-          amountBase: d.amountBase,
-          sen: d.sen,
-          txSig: d.txSig,
-          state: d.state,
-        })),
+      ...ins.map((d) => ({
+        kind: "deposit" as const,
+        at: d.at,
+        id: d.id,
+        from: d.from,
+        source: d.sourceKind,
+        wallet: walletKinds.get(d.id) ?? null,
+        symbol: d.symbol,
+        decimals: d.decimals,
+        amountBase: d.amountBase,
+        sen: d.sen,
+        txSig: d.txSig,
+        state: d.state,
+      })),
     ].sort((a, b) => b.at.localeCompare(a.at));
 
     return json({ items: items.slice(0, 12) });

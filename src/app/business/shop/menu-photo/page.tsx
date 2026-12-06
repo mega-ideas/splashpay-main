@@ -13,7 +13,8 @@ import { formatRinggit } from "@/lib/money";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Menu from a photo" };
 
-// Type your menu in (prices in ringgit, saved as whole sen). Reading a photo
+// Type your menu in (prices in ringgit, saved as whole sen, each with an
+// optional category). It is saved when the owner continues. Reading a photo
 // of the menu is coming soon: no photo is taken or sent. The example list is
 // the real menu of the demo shop, clearly labelled.
 

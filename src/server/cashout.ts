@@ -165,7 +165,7 @@ export async function recordCashOut(wallet: string, input: { exchange: ExchangeI
   const db = await getDb();
   await db
     .insert(transfers)
-    .values({ id: `tx_${input.signature}`, fromUser: wallet, toUser: row.address, mint: token.mint, amountBase: input.amountBase, txSig: input.signature })
+    .values({ id: `tx_${input.signature}`, fromUser: wallet, toUser: row.address, mint: token.mint, amountBase: input.amountBase, txSig: input.signature, via: "cashout" })
     .onConflictDoNothing();
   if (!row.firstSendDone) await db.update(exchangeAccts).set({ firstSendDone: true }).where(eq(exchangeAccts.id, row.id));
   return { status: "sent" as const, signature: input.signature, exchange: input.exchange, next: EXCHANGES[input.exchange].next };

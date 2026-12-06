@@ -24,6 +24,8 @@ export const users = pgTable(
     id: id(),
     privyId: text("privy_id").notNull(),
     handle: text("handle"),
+    /** Name shown on Me and to people you pay, chosen by the user ("Sky"). */
+    displayName: text("display_name"),
     walletAddress: text("wallet_address"),
     displayMode: text("display_mode", { enum: ["simple", "crypto"] }).notNull().default("simple"),
     kycLevel: text("kyc_level", { enum: ["none", "verified", "enhanced"] }).notNull().default("none"),
@@ -84,8 +86,11 @@ export const shops = pgTable(
     acceptedMints: text("accepted_mints").array().notNull().default(sql`'{}'::text[]`),
     city: text("city"),
     ssmNo: text("ssm_no"),
-    status: text("status", { enum: ["pending", "approved", "live"] }).notNull().default("pending"),
+    status: text("status", { enum: ["pending", "approved", "live", "rejected"] }).notNull().default("pending"),
     approvedBy: text("approved_by"),
+    /** Why an admin turned the application down; shown to the owner. */
+    rejectReason: text("reject_reason"),
+    rejectedAt: timestamp("rejected_at", { withTimezone: true }),
     isDemo: boolean("is_demo").notNull().default(false),
     /** On-chain shop PDA, once registered with `register_shop`. */
     onchainShop: text("onchain_shop"),
@@ -102,6 +107,8 @@ export const menuItems = pgTable("menu_items", {
   description: text("description").notNull().default(""),
   priceMyrSen: integer("price_myr_sen").notNull(),
   icon: text("icon").notNull().default("coffee"),
+  /** Menu section ("Drinks", "Toast"); empty = no section. */
+  category: text("category").notNull().default(""),
   active: boolean("active").notNull().default(true),
   sort: integer("sort").notNull().default(0),
 });
@@ -117,6 +124,8 @@ export const orders = pgTable(
     orderSeq: integer("order_seq").notNull(),
     payMint: text("pay_mint"),
     payAmountBase: bigint("pay_amount_base", { mode: "bigint" }),
+    /** RM per 1 pay token at quote time, in millionths (4.19 = 4_190_000). */
+    payRateMicro: bigint("pay_rate_micro", { mode: "bigint" }),
     settleMint: text("settle_mint").notNull(),
     settleAmountBase: bigint("settle_amount_base", { mode: "bigint" }).notNull(),
     payer: text("payer"),
@@ -128,6 +137,8 @@ export const orders = pgTable(
     txSig: text("tx_sig"),
     createdAt: createdAt(),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    /** The café marked it served. Status stays "paid". */
+    servedAt: timestamp("served_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("orders_reference").on(t.referencePubkey),
@@ -163,6 +174,10 @@ export const transfers = pgTable("transfers", {
   mint: text("mint").notNull(),
   amountBase: bigint("amount_base", { mode: "bigint" }).notNull(),
   txSig: text("tx_sig"),
+  /** Where the send started: the Send screen, a Zeke draft, or a cash out. */
+  via: text("via", { enum: ["send", "zeke", "cashout"] }).notNull().default("send"),
+  /** RM value at the time, in sen, for the receipt. */
+  myrSen: integer("myr_sen"),
   createdAt: createdAt(),
 });
 
@@ -182,8 +197,29 @@ export const zekeDrafts = pgTable("zeke_drafts", {
   userId: text("user_id").notNull(),
   intentJson: jsonb("intent_json").notNull(),
   status: text("status", { enum: ["draft", "approved", "rejected", "expired"] }).notNull().default("draft"),
+  /** Set once the user signed and sent it, so it can never be paid twice. */
+  txSig: text("tx_sig"),
   createdAt: createdAt(),
 });
+
+/**
+ * The Zeke chat, so it survives a reload. Text only: Zeke never stores the
+ * photo or the recording, just what the user typed or what was transcribed.
+ */
+export const zekeMessages = pgTable(
+  "zeke_messages",
+  {
+    id: id(),
+    userId: text("user_id").notNull(),
+    role: text("role", { enum: ["user", "zeke"] }).notNull(),
+    kind: text("kind", { enum: ["text", "draft", "result", "error"] }).notNull().default("text"),
+    text: text("text").notNull().default(""),
+    draftId: text("draft_id"),
+    lang: text("lang", { enum: ["en", "ms"] }).notNull().default("en"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("zeke_messages_user").on(t.userId, t.createdAt)],
+);
 
 // Recipients the user saved on purpose (spec 5.4). The wallet address is
 // pinned at save time, so a handle that later points elsewhere is caught.
@@ -194,6 +230,8 @@ export const savedContacts = pgTable(
     userId: text("user_id").notNull(),
     handle: text("handle").notNull(),
     address: text("address").notNull(),
+    /** The user's own name for them ("Mak"); private to the user. */
+    nickname: text("nickname"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("saved_contacts_user_address").on(t.userId, t.address)],

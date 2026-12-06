@@ -43,8 +43,12 @@ test("your address, an empty deposits list, and the honest check copy", async ({
   await expect(page.getByText(E2E_WALLET, { exact: true })).toBeVisible();
   await expect(page.getByText("USDC on Solana devnet only")).toBeVisible();
   await expect(page.getByText(/Nothing yet\. Money you add shows here/)).toBeVisible();
-  await expect(page.getByText(/lands in your own wallet straight away/)).toBeVisible();
-  await expect(page.getByText(/US Treasury sanctions list/)).toBeVisible();
+  const checked = page.getByRole("region", { name: "Every deposit is checked first" });
+  await expect(checked.getByText(/lands in your own wallet straight away/)).toBeVisible();
+  await expect(checked.getByText(/US Treasury sanctions list · up to about 5 minutes/)).toBeVisible();
+  await expect(checked.getByText("Only wallets you linked count as yours")).toBeVisible();
+  await expect(checked.getByText("Spam tokens are ignored, never swapped")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Show my Solana address" })).toHaveAttribute("href", "/receive");
   // Devnet: no Jupiter, so no convert section at all.
   await expect(page.getByRole("heading", { name: "Convert to USDC?" })).toHaveCount(0);
 });
@@ -149,7 +153,12 @@ test("ways to add: Hata and BLOX guides, a friend, card coming soon", async ({ p
   await expect(card).toContainText("Card or Apple Pay");
   await expect(card).toContainText("Coming soon");
 
-  await ways.getByRole("button", { name: /From Hata/ }).click();
+  // Hata comes first and is marked the easiest way in.
+  const hataRow = ways.getByRole("button", { name: /From Hata/ });
+  await expect(hataRow).toContainText("Easiest");
+  await expect(ways.getByRole("listitem").first()).toContainText("From Hata");
+
+  await hataRow.click();
   const hata = sheet(page, "Add from Hata");
   await expect(hata.getByText("Pick the Solana network. Other networks won't arrive.")).toBeVisible();
   await expect(hata.getByText(/tap “My Hata” on the deposit/)).toBeVisible();
@@ -162,6 +171,25 @@ test("ways to add: Hata and BLOX guides, a friend, card coming soon", async ({ p
   const blox = sheet(page, "MYRC from BLOX");
   await expect(blox.getByText("Withdraw MYRC on the Solana network to your Splash address below.")).toBeVisible();
   await expect(blox.getByText(/Splash doesn't connect to it/)).toBeVisible();
+});
+
+test("?guide=blox opens the BLOX guide straight away (from Link wallet)", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/add?guide=blox");
+  await expect(sheet(page, "MYRC from BLOX")).toBeVisible();
+});
+
+test("Home names the linked wallet a deposit came from", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, {
+    "/api/activity": {
+      items: [
+        { kind: "deposit", at: NOW(), id: "dep_e2e5", from: "7Qm2", source: "linked", wallet: "phantom", symbol: "USDC", decimals: 6, amountBase: "20000000", sen: "8380", txSig: SIG, state: "checking" },
+      ],
+    },
+  });
+  await page.goto("/");
+  await expect(page.getByRole("listitem").filter({ hasText: "From your Phantom" })).toBeVisible();
 });
 
 test("Home shows a deposit that's still being checked", async ({ page }) => {

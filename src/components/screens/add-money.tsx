@@ -15,6 +15,7 @@ import {
   Copy,
   CreditCard,
   ShieldCheck,
+  QrCode,
   Sparkle,
   UsersThree,
   Wallet,
@@ -22,7 +23,7 @@ import {
 } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
-import { PillButton } from "@/components/glass/pill-button";
+import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
@@ -447,7 +448,7 @@ function Convert({ address }: { address: string }) {
   );
 }
 
-type Guide = "hata" | "blox" | null;
+export type Guide = "hata" | "blox" | null;
 
 function GuideSheet({ guide, onClose, address }: { guide: Guide; onClose: () => void; address: string }) {
   const hata = guide === "hata";
@@ -524,20 +525,14 @@ function Ways({ onGuide, handle }: { onGuide: (g: Exclude<Guide, null>) => void;
       <GlassCard rise={false} className="px-4">
         <ul>
           <li>
-            <Link href="/add/link" className={row}>
-              <Orb tone="violet" size="md">
-                <Wallet size={20} weight="fill" />
-              </Orb>
-              {text("From my own wallet", "Link Phantom once, then send from it")}
-              <CaretRight size={18} className="text-sub" />
-            </Link>
-          </li>
-          <li className="border-t border-line">
             <button type="button" className={row} onClick={() => onGuide("hata")}>
               <Orb tone="gold" size="md">
                 <Bank size={20} weight="fill" />
               </Orb>
               {text("From Hata", "Withdraw USDC or USDT on Solana")}
+              <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-green-bg)", color: "var(--green-text)" }}>
+                Easiest
+              </span>
               <CaretRight size={18} className="text-sub" />
             </button>
           </li>
@@ -549,6 +544,15 @@ function Ways({ onGuide, handle }: { onGuide: (g: Exclude<Guide, null>) => void;
               {text("MYRC from BLOX", "Guide · send MYRC on Solana")}
               <CaretRight size={18} className="text-sub" />
             </button>
+          </li>
+          <li className="border-t border-line">
+            <Link href="/add/link" className={row}>
+              <Orb tone="violet" size="md">
+                <Wallet size={20} weight="fill" />
+              </Orb>
+              {text("From my own wallet", "Link Phantom once, then send from it")}
+              <CaretRight size={18} className="text-sub" />
+            </Link>
           </li>
           <li className="border-t border-line">
             <Link href="/receive" className={row}>
@@ -576,9 +580,46 @@ function Ways({ onGuide, handle }: { onGuide: (g: Exclude<Guide, null>) => void;
   );
 }
 
-export function AddMoney() {
+/** What happens to every deposit before Splash uses it (D19). */
+function CheckedFirst() {
+  const points = [
+    "Only wallets you linked count as yours",
+    "Spam tokens are ignored, never swapped",
+    "Solana only: other networks won't arrive",
+  ];
+  return (
+    <section aria-labelledby="checked-h">
+      <GlassCard rise={false} className="p-4">
+        <div className="flex items-center gap-3">
+          <Orb tone="teal" size="md">
+            <ShieldCheck size={20} weight="fill" />
+          </Orb>
+          <div className="min-w-0 flex-1">
+            <h2 id="checked-h" className="text-[16px] font-semibold">
+              Every deposit is checked first
+            </h2>
+            <p className="text-[13px] text-sub">Where it came from, against the US Treasury sanctions list · up to about 5 minutes</p>
+          </div>
+        </div>
+        <ul className="mt-3 flex flex-col gap-2 text-[14px]">
+          {points.map((p) => (
+            <li key={p} className="flex items-start gap-2">
+              <Check size={16} weight="bold" className="mt-0.5 shrink-0 text-teal" aria-hidden="true" />
+              {p}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[13px] text-sub">
+          <b className="text-ink">Splash never holds your money.</b> What you add lands in your own wallet straight away; the check only decides when Splash uses it.
+        </p>
+      </GlassCard>
+    </section>
+  );
+}
+
+export function AddMoney({ initialGuide = null }: { initialGuide?: Guide }) {
   const wallet = useSplashWallet();
-  const [guide, setGuide] = useState<Guide>(null);
+  const [guide, setGuide] = useState<Guide>(initialGuide);
   const address = wallet.authenticated ? wallet.address : null;
   const me = useJson<{ handle: string | null }>(address ? `/api/me?wallet=${address}` : null);
 
@@ -606,18 +647,10 @@ export function AddMoney() {
       <Deposits address={address} />
       <Convert address={address} />
       <Ways onGuide={setGuide} handle={me.data?.handle ?? null} />
-      <GlassCard className="flex items-start gap-3 p-4">
-        <ShieldCheck size={22} weight="fill" className="mt-0.5 shrink-0 text-teal" />
-        <div className="text-[13px] text-sub">
-          <p>
-            <b className="text-ink">Splash never holds your money.</b> What you add lands in your own wallet straight away.
-          </p>
-          <p className="mt-1.5">
-            Before Splash uses new money in its own features, it checks where it came from against the US Treasury sanctions list. That takes up to about 5
-            minutes. Solana only: other networks won&apos;t arrive.
-          </p>
-        </div>
-      </GlassCard>
+      <CheckedFirst />
+      <PillLink href="/receive" variant="secondary" size="lg">
+        <QrCode size={20} aria-hidden="true" /> Show my Solana address
+      </PillLink>
       <p className="flex items-center justify-center gap-1.5 px-1 text-center text-[12px] text-faint">
         <ArrowsLeftRight size={14} /> Price data by CoinGecko
       </p>
