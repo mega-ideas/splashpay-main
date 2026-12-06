@@ -8,7 +8,8 @@ import { GSAP_EASE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
 /**
- * A big light-weight ringgit amount, cents smaller and dimmed (spec 7a).
+ * A big ringgit amount; the currency label and the cents are smaller and
+ * dimmed (spec 7a).
  * `countUp` animates from zero on mount with GSAP, stepping whole sen so the
  * display never shows a fractional cent. The accessible label always carries
  * the final value, so screen readers never hear the count.
@@ -62,7 +63,7 @@ export function Amount({
     <span ref={root} className={cn("amount inline-flex items-baseline", className)} aria-label={label} role="text">
       <span aria-hidden="true">
         {parts.sign}
-        {currency ? <span className="mr-[0.18em]">{currency}</span> : null}
+        {currency ? <span className="cur mr-[0.18em]">{currency}</span> : null}
         <span ref={wholeRef}>{parts.whole}</span>
         <span ref={centsRef} className="cents">
           .{parts.cents}

@@ -86,7 +86,7 @@ test("explore: vaults by risk, real rates only, higher risk hidden until asked",
   await expect(page.getByText("Ondo USDY")).toHaveCount(0);
   await expect(recommended).toHaveCount(0);
 
-  await expect(page.getByText(/Interest-based, not Shariah\./)).toBeVisible();
+  await expect(page.getByText(/Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
   await expect(page.getByText(/Yields from DeFiLlama/)).toBeVisible();
 });
 
@@ -129,7 +129,7 @@ test("vault detail: Jupiter Lend USDC rate, average, risks; deposits off on devn
   await expect(page.getByRole("button", { name: "Add funds" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Withdraw" })).toBeDisabled();
   await expect(page.getByText("Smart-contract risk: you can lose money")).toBeVisible();
-  await expect(page.getByText(/^Interest-based, not Shariah\..*Splashz never holds your money\./)).toBeVisible();
+  await expect(page.getByText(/^Interest-based, not Shariah-compliant in our assessment\..*Splashz never holds your money\./)).toBeVisible();
 });
 
 test("vault detail: other vaults are information only, deposits coming soon", async ({ page }) => {
@@ -140,7 +140,7 @@ test("vault detail: other vaults are information only, deposits coming soon", as
   await expect(page.getByText("Today 6.12% · variable")).toBeVisible();
   await expect(page.getByText("US$ 30.7M")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add funds · coming soon" })).toBeDisabled();
-  await expect(page.getByText(/Interest-based, not Shariah\./)).toBeVisible();
+  await expect(page.getByText(/Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
 });
 
 test("an unknown vault is a 404", async ({ page }) => {
@@ -162,7 +162,7 @@ test("your Earn: honest empty state when there's no position", async ({ page }) 
   await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
   await expect(page.getByText(/NEXT_PUBLIC_PRIVY_APP_ID/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Explore more vaults/ })).toHaveAttribute("href", "/grow/explore");
-  await expect(page.getByText(/^Interest-based, not Shariah\./)).toBeVisible();
+  await expect(page.getByText(/^Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
 });
 
 test("your Earn: the real position, and withdraw goes to the approve sheet; the test wallet can't sign", async ({ page }) => {
@@ -206,7 +206,7 @@ test("Shariah funds: coming soon, licensed fund manager, nothing to buy", async 
   await expect(page.getByRole("heading", { name: "Shariah funds" }).first()).toBeVisible();
   await expect(page.getByText("Licensed fund manager", { exact: true })).toHaveCount(3);
   await expect(page.getByText("Coming soon").first()).toBeVisible();
-  await expect(page.getByText(/Earn on Jupiter Lend is not one of these funds\. Interest-based, not Shariah\./)).toBeVisible();
+  await expect(page.getByText(/Earn on Jupiter Lend is not one of these funds\. Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
   await expect(page.getByText(/MYRC/)).toHaveCount(0);
   await expect(page.getByRole("button")).toHaveCount(0);
   await expect(page.getByRole("textbox")).toHaveCount(0);

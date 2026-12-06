@@ -320,7 +320,7 @@ export function TakingsScreen({
               )}
               <p className="mt-2 text-[12px] text-sub">
                 {walletUsdc > 0n ? `${formatUnits(walletUsdc, usdc?.decimals ?? 6, 2)} USDC in the shop wallet · ` : ""}
-                Interest-based, not Shariah · withdraw any time
+                Interest-based, not Shariah-compliant in our assessment · withdraw any time
               </p>
             </GlassCard>
           </>

@@ -46,7 +46,7 @@ function greeting(d = new Date()) {
 
 // Each icon has its own small motion (components/motion/action-icons).
 const ACTIONS: Array<{ href: string; label: string; tone: OrbTone; kind: ActionKind }> = [
-  { href: "/add", label: "Deposit", tone: "gold", kind: "deposit" },
+  { href: "/add", label: "Add", tone: "gold", kind: "deposit" },
   { href: "/receive", label: "Receive", tone: "green", kind: "receive" },
   { href: "/send", label: "Send", tone: "blue", kind: "send" },
   { href: "/more", label: "More", tone: "violet", kind: "more" },
@@ -63,10 +63,11 @@ function BalanceCard({ address }: { address: string }) {
 
   return (
     <>
-      <GlassCard strong className="p-5">
+      {/* No card: the balance sits straight on the page glow. */}
+      <section aria-label="Total balance" className="px-0.5 pt-1.5">
         <div className="flex items-center justify-between">
-          <p className="flex items-center gap-1 text-[15px] text-sub">
-            Wallet balance
+          <p className="flex items-center gap-0.5 text-[14px] font-medium text-sub">
+            Total balance
             <button
               type="button"
               onClick={() => setHidden((h) => !h)}
@@ -77,60 +78,62 @@ function BalanceCard({ address }: { address: string }) {
               {hidden ? <EyeSlash size={18} /> : <Eye size={18} />}
             </button>
           </p>
-          <div role="radiogroup" aria-label="Show in" className="relative flex rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
+          <div role="radiogroup" aria-label="Show in" className="relative flex rounded-full p-1" style={{ background: "var(--well-strong)" }}>
             {(["MYR", "USD"] as const).map((u) => (
               <button
                 key={u}
                 role="radio"
                 aria-checked={unit === u}
                 onClick={() => setUnit(u)}
-                className={cn(
-                  "relative min-h-11 rounded-full px-3.5 text-[13px] font-bold",
-                  unit === u ? "text-[var(--btn-primary-text)]" : "text-ink",
-                )}
+                className={cn("relative min-h-11 rounded-full px-3.5 text-[13px] font-bold", unit === u ? "text-ink" : "text-sub")}
               >
                 {unit === u ? (
-                  <motion.span layoutId="unit-pill" className="btn-primary absolute inset-0 rounded-full" transition={SHEET_SPRING} />
+                  <motion.span
+                    layoutId="unit-pill"
+                    className="absolute inset-0 rounded-full"
+                    style={{ background: "var(--surface)", boxShadow: "0 1px 3px rgba(16,24,40,.12)" }}
+                    transition={SHEET_SPRING}
+                  />
                 ) : null}
                 <span className="relative">{u}</span>
               </button>
             ))}
           </div>
         </div>
-        <div className="mt-4 min-h-[60px]">
+        <div className="mt-1 min-h-[56px]">
           {hidden ? (
-            <p className="amount text-[52px]" aria-label="Balance hidden">
+            <p className="amount text-[52px] leading-[1.05]" aria-label="Balance hidden">
               ••••••
             </p>
           ) : loading && totalSen === null ? (
-            <div className="h-[52px] w-56 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
+            <div className="h-[52px] w-56 animate-pulse rounded-2xl" style={{ background: "var(--well-strong)" }} />
           ) : error && totalSen === null ? (
             <p className="text-[15px] text-red">Couldn&apos;t load your balance. {error}</p>
           ) : unit === "MYR" && totalSen !== null ? (
-            <Amount sen={totalSen} countUp className="text-[52px]" />
+            <Amount sen={totalSen} countUp className="text-[52px] leading-[1.05]" />
           ) : usdCents !== null ? (
-            <Amount sen={usdCents} currency="US$" countUp className="text-[52px]" />
+            <Amount sen={usdCents} currency="US$" countUp className="text-[52px] leading-[1.05]" />
           ) : (
             <p className="text-[15px] text-sub">US$ view needs a CoinGecko rate.</p>
           )}
         </div>
-        <p className="mt-2 text-[13px] text-sub">
+        <p className="mt-1.5 text-[13px] text-sub">
           {hidden ? "Balance hidden · " : null}
           {!hidden && unit === "MYR" && usdCents !== null ? `≈ US$${formatUnits(usdCents, 2)} · ` : null}
           {!hidden && unit === "USD" && totalSen !== null ? `≈ ${formatRinggit(totalSen)} · ` : null}
           rates by CoinGecko{data?.priceStale ? " (last good price)" : ""}
         </p>
-        <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-          <span className="flex items-center gap-1.5 text-[13px] text-sub">
-            <ShieldCheck size={16} weight="fill" className="text-gold" aria-hidden="true" />
+        <div className="mt-1 flex items-center justify-between">
+          <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-sub">
+            <ShieldCheck size={16} weight="fill" className="shrink-0 text-green" aria-hidden="true" />
             Your keys · Splashz never holds it
           </span>
-          <Link href="/assets" className="press -my-2 flex min-h-11 items-center gap-1 text-[14px] font-semibold text-teal">
+          <Link href="/assets" className="press -my-1 flex min-h-11 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-accent">
             Assets
-            <CaretRight size={14} weight="bold" aria-hidden="true" />
+            <CaretRight size={13} weight="bold" aria-hidden="true" />
           </Link>
         </div>
-      </GlassCard>
+      </section>
       <BackupPromptSheet balanceSen={totalSen} />
     </>
   );
@@ -161,25 +164,25 @@ function Activity({ address }: { address: string }) {
   const { data } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000, headers: cachedProofHeaders(address) });
   const items = data?.items ?? [];
   return (
-    <GlassCard className="px-5 py-2">
+    <GlassCard className="px-[14px] py-1">
       {items.length === 0 ? (
         <p className="py-4 text-[14px] text-sub">No payments yet. Scan a café&apos;s table QR to order.</p>
       ) : (
         <ul>
           {items.slice(0, 5).map((it, i) => {
-            const row = cn("flex items-center gap-3 py-3", i > 0 && "border-t border-line");
+            const row = cn("flex items-center gap-3 py-[11px]", i > 0 && "border-t border-line");
             if (it.kind === "order") {
               const o = it.order;
               return (
                 <li key={o.id} className={row}>
-                  <Orb tone="gold" size="md">
+                  <Orb tone="gold" size="row">
                     <Coffee size={20} weight="fill" />
                   </Orb>
                   <Link href={`/receipt/${o.id}`} className="min-w-0 flex-1">
                     <p className="truncate text-[16px] font-semibold">{o.shop.name}</p>
                     <p className="text-[13px] text-sub">Splashz Menus · {time(it.at)}</p>
                   </Link>
-                  <span className="tabular text-[17px] font-semibold">−{formatRinggit(o.totalSen, { bare: true })}</span>
+                  <span className="tabular text-[16px] font-semibold">−{formatRinggit(o.totalSen, { bare: true })}</span>
                 </li>
               );
             }
@@ -188,7 +191,7 @@ function Activity({ address }: { address: string }) {
               const amount = it.sen !== null ? formatRinggit(BigInt(it.sen), { bare: true }) : `${formatUnits(BigInt(it.amountBase), it.decimals, 2)} ${it.symbol}`;
               return (
                 <li key={it.id} className={row}>
-                  <Orb tone={it.state === "rejected" ? "red" : checking ? "gold" : "green"} size="md">
+                  <Orb tone={it.state === "rejected" ? "red" : checking ? "gold" : "green"} size="row">
                     <ArrowDown size={20} weight="bold" />
                   </Orb>
                   <Link href="/add" className="min-w-0 flex-1">
@@ -198,7 +201,7 @@ function Activity({ address }: { address: string }) {
                     </p>
                   </Link>
                   <span className="flex flex-col items-end gap-0.5">
-                    <span className={cn("tabular text-[17px] font-semibold", it.state === "ready" && "text-green")}>+{amount}</span>
+                    <span className={cn("tabular text-[16px] font-semibold", it.state === "ready" && "text-green")}>+{amount}</span>
                     {it.state !== "ready" ? (
                       <span
                         className="rounded-full px-2 py-0.5 text-[11px] font-bold"
@@ -219,7 +222,7 @@ function Activity({ address }: { address: string }) {
             const amount = it.sen !== null ? formatRinggit(BigInt(it.sen), { bare: true }) : `${formatUnits(BigInt(it.amountBase), it.decimals, 2)} ${it.symbol}`;
             return (
               <li key={it.id} className={row}>
-                <Orb tone={it.kind === "cashout" ? "violet" : incoming ? "green" : "blue"} size="md">
+                <Orb tone={it.kind === "cashout" ? "violet" : incoming ? "green" : "blue"} size="row">
                   {it.kind === "cashout" ? <Bank size={20} weight="fill" /> : <PaperPlaneTilt size={20} weight="fill" style={incoming ? { transform: "scaleX(-1)" } : undefined} />}
                 </Orb>
                 {it.kind !== "cashout" && isTransferId(it.id) ? (
@@ -237,7 +240,7 @@ function Activity({ address }: { address: string }) {
                     </p>
                   </a>
                 )}
-                <span className={cn("tabular text-[17px] font-semibold", incoming && "text-green")}>
+                <span className={cn("tabular text-[16px] font-semibold", incoming && "text-green")}>
                   {incoming ? "+" : "−"}
                   {amount}
                 </span>
@@ -250,7 +253,7 @@ function Activity({ address }: { address: string }) {
   );
 }
 
-/** The real number of shops taking Splash (spec 5.7c: never an invented count). */
+/** The real number of shops taking Splashz (spec 5.7c: never an invented count). */
 function ShopsCount() {
   const { data } = useJson<{ count: number }>("/api/shops");
   const n = typeof data?.count === "number" ? data.count : null;
@@ -302,18 +305,18 @@ export function HomeScreen() {
         {signedIn ? <BalanceCard address={wallet.address!} /> : <SignedOutCard configured={wallet.configured} onLogin={wallet.login} />}
       </div>
 
-      <nav data-rise aria-label="Money actions" className="grid grid-cols-4 gap-2">
+      <nav data-rise aria-label="Money actions" className="mb-0.5 mt-1.5 grid grid-cols-4 gap-2">
         {ACTIONS.map((action, index) => (
           <MoneyActionLink key={action.href} {...action} index={index} />
         ))}
       </nav>
 
-      <div data-rise className="glass flex min-h-[60px] items-center gap-2 py-2 pl-2 pr-2" style={{ borderRadius: 999 }}>
-        <Link href="/zeke" className="press flex min-h-11 min-w-0 flex-1 items-center gap-3">
-          <Orb tone="violet" size="sm">
+      <div data-rise className="flex h-[54px] items-center gap-1.5 px-[5px]" style={{ borderRadius: 27, background: "var(--surface)", boxShadow: "var(--shadow)" }}>
+        <Link href="/zeke" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5 pl-1">
+          <Orb tone="ink" size="sm">
             <Sparkle size={18} weight="fill" />
           </Orb>
-          <span className="truncate text-[15px] text-sub">Ask Zeke: &ldquo;pay Aisyah RM50&rdquo;</span>
+          <span className="truncate text-[14.5px] text-sub">Ask Zeke: &ldquo;pay Aisyah RM50&rdquo;</span>
         </Link>
         <Link href="/zeke?mode=speak" aria-label="Speak to Zeke" className="btn-secondary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
           <Microphone size={20} />
@@ -337,7 +340,7 @@ export function HomeScreen() {
       {signedIn ? (
         <section data-rise aria-labelledby="recent-activity" className="flex flex-col gap-2">
           <div className="flex items-center justify-between px-1">
-            <h2 id="recent-activity" className="text-[18px] font-bold tracking-tight">
+            <h2 id="recent-activity" className="text-[17px] font-semibold tracking-tight">
               Recent activity
             </h2>
             <Link href="/assets" aria-label="See all: Recent activity" className="press grid h-11 w-11 place-items-center rounded-full text-sub">

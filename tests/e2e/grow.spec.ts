@@ -26,7 +26,7 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   await expect(page.getByText("About RM 32.50 a year on RM 1,000 at today's rate")).toBeVisible();
   await expect(page.getByText("Estimate. Rates change; not guaranteed.")).toBeVisible();
   await expect(page.getByText("In your own wallet · you sign every move · withdraw any time")).toBeVisible();
-  await expect(page.getByText(/^Interest-based, not Shariah\..*Splashz never holds your money\..*DeFiLlama\.$/)).toBeVisible();
+  await expect(page.getByText(/^Interest-based, not Shariah-compliant in our assessment\..*Splashz never holds your money\..*DeFiLlama\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add USDC" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Withdraw" })).toBeDisabled();
   expect(asked).toContain("owner=");
@@ -90,7 +90,7 @@ test("About Earn explains the risk and closes with Escape", async ({ page }) => 
   await page.getByRole("button", { name: "About Earn" }).click();
   const s = sheet(page, "About Earn");
   await expect(s).toBeVisible();
-  await expect(s.getByText(/Interest-based, not Shariah\./)).toBeVisible();
+  await expect(s.getByText(/Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
   await expect(s.getByText(/licensed fund manager/)).toBeVisible();
   await expect(s.getByText(/Contracts can fail/)).toBeVisible();
   await page.keyboard.press("Escape");

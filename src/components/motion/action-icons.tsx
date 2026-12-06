@@ -182,7 +182,7 @@ function Glyph({ kind }: { kind: ActionKind }) {
 export function MoneyActionLink({
   href,
   label,
-  tone,
+  tone: _tone,
   kind,
   index,
 }: {
@@ -238,7 +238,7 @@ export function MoneyActionLink({
       }}
     >
       {/* overflow-hidden: the plane and the arrow enter and leave at the orb's edge. */}
-      <Orb tone={tone} size="lg" className="overflow-hidden">
+      <Orb tone="action" size="lg" className="overflow-hidden">
         <svg
           ref={svg}
           data-action-icon={kind}
@@ -257,7 +257,7 @@ export function MoneyActionLink({
           <Glyph kind={kind} />
         </svg>
       </Orb>
-      <span className="text-[14px] font-semibold">{label}</span>
+      <span className="text-[13px] font-semibold">{label}</span>
     </Link>
   );
 }

@@ -278,6 +278,10 @@ body {
   color: var(--text-sub);
   letter-spacing: -0.02em;
 }
+.amount .cur {
+  font-size: 0.46em;
+  color: var(--text-sub);
+}
 
 .tabular {
   font-variant-numeric: tabular-nums;

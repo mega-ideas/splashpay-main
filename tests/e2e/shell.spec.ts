@@ -131,7 +131,7 @@ test("money actions open their screens", async ({ page }) => {
   await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Money actions" });
   for (const [label, path] of [
-    ["Deposit", "/add"],
+    ["Add", "/add"],
     ["Receive", "/receive"],
     ["Send", "/send"],
     ["More", "/more"],

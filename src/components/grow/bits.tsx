@@ -13,6 +13,24 @@ export function SoonChip({ label = "Coming soon", className }: { label?: string;
   );
 }
 
+/**
+ * Grow hero chip (spec 7a): 12px, weight 600, radius 12. Neutral on the
+ * strong well, "ok" in green on 16% green, "warn" in gold on a soft amber.
+ */
+export function Chip({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "ok" | "warn" }) {
+  const style =
+    tone === "ok"
+      ? { background: "color-mix(in srgb, var(--green-text) 16%, transparent)", color: "var(--green-text)" }
+      : tone === "warn"
+        ? { background: "rgba(245, 165, 36, 0.14)", color: "var(--gold-text)" }
+        : { background: "var(--well-strong)", color: "var(--text)" };
+  return (
+    <span className="rounded-[12px] px-2.5 py-[5px] text-[12px] font-semibold" style={style}>
+      {children}
+    </span>
+  );
+}
+
 /** Quiet neutral label, e.g. a risk tier. */
 export function TagChip({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "green" | "gold" | "red" }) {
   const bg = { neutral: "var(--chip-neutral-bg)", green: "var(--chip-green-bg)", gold: "var(--chip-gold-bg)", red: "var(--chip-red-bg)" }[tone];

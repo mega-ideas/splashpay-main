@@ -2,10 +2,10 @@ import { cn } from "@/lib/cn";
 
 export type OrbTone = "gold" | "teal" | "blue" | "green" | "red" | "violet" | "pink" | "ink" | "accent" | "action";
 
-const SIZES = { sm: 36, md: 44, lg: 58, xl: 96 } as const;
+const SIZES = { sm: 36, row: 40, md: 44, lg: 58, xl: 96 } as const;
 
 /**
- * Flat icon tile with the icon in the tone colour. `sm` and `md` are rounded
+ * Flat icon tile with the icon in the tone colour. `sm`, `row` and `md` are rounded
  * squares (the tile radius); `lg` and `xl` are circles. Decorative unless
  * given a label.
  */

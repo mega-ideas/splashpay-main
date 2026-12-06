@@ -129,13 +129,16 @@ export const RISK_LABEL: Record<VaultRisk, string> = {
  * The Earn risk lines (spec 5.5). Every Earn screen shows these and the
  * "Interest-based, not Shariah" label.
  */
+/** The Shariah label for Earn, exactly (D54). */
+export const EARN_SHARIAH_LABEL = "Interest-based, not Shariah-compliant in our assessment";
+
 export const EARN_RISK =
-  "Interest-based, not Shariah. The rate changes and isn't guaranteed. Smart-contract protocols can fail and you could lose money. Splashz never holds your money.";
+  "Interest-based, not Shariah-compliant in our assessment. The rate is variable and isn't guaranteed. Smart-contract protocols can fail and you could lose money. Splashz never holds your money.";
 
 export const EARN_RISK_POINTS = [
   "Smart-contract risk: you can lose money",
   "The rate can drop at any time",
-  "Interest-based (conventional), not Shariah",
+  "Interest-based (conventional), not Shariah-compliant in our assessment",
 ] as const;
 
 export function vaultBySlug(slug: string): VaultInfo | null {

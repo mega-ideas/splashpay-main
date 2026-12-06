@@ -1,13 +1,13 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures/api";
 
-// The Home "Money actions" icons move (Deposit drops, Receive assembles,
+// The Home "Money actions" icons move (Add drops, Receive assembles,
 // Send flies, More folds), and the More page's tiles settle in. Motion must
 // never get in the way: links keep their names and targets, touch targets
 // stay at least 44 px, and reduced motion means nothing moves at all.
 
 const ACTIONS = [
-  ["Deposit", "/add", "deposit"],
+  ["Add", "/add", "deposit"],
   ["Receive", "/receive", "receive"],
   ["Send", "/send", "send"],
   ["More", "/more", "more"],

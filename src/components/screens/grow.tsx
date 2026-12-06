@@ -12,14 +12,21 @@ import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { TabHeader } from "@/components/shell/tab-header";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
-import { MainnetChip, PayFromEarnCard, TrustLine } from "@/components/grow/bits";
+import { Chip, MainnetChip, PayFromEarnCard, TrustLine } from "@/components/grow/bits";
 import { CountAmount, CountRate, RateUnavailable } from "@/components/grow/rate-count";
 import { rangeText, vaultCountText, vaultRateRange } from "@/components/grow/summary";
 import { useJson } from "@/lib/client/hooks";
 import { formatBps } from "@/lib/earn";
 import { formatRinggit, usdBaseToSen } from "@/lib/money";
 import { EASE } from "@/lib/motion";
-import { EARN_RISK, ESTIMATE_NOTE, JUPITER_LEND_USDC, exampleEstimateText, rateDisplay, type YieldsResponse } from "@/lib/yields";
+import { EARN_RISK, EARN_SHARIAH_LABEL, ESTIMATE_NOTE, JUPITER_LEND_USDC, exampleEstimateText, rateDisplay, type YieldsResponse } from "@/lib/yields";
+
+/** ", 6 Dec 2026, 10:21 am" from the server's read time, or nothing if it didn't say. */
+function asOfText(iso: string | undefined) {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(t)) return "";
+  return `, ${new Date(t).toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}`;
+}
 
 export function GrowScreen() {
   const params = useSearchParams();
@@ -59,41 +66,43 @@ export function GrowScreen() {
 
       <div data-rise>
         <div ref={cardRef}>
-          <GlassCard rise={false} strong className="p-5">
-            <div className="flex items-center gap-3">
-              <Orb tone="green" size="md">
-                <Plant size={20} weight="fill" />
-              </Orb>
-              <p className="flex-1 text-[15px] text-sub">{position > 0n ? "Grow balance" : "Earn on USDC"}</p>
+          <GlassCard rise={false} className="p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[14px] font-medium text-sub">{position > 0n ? "Grow balance" : "Earn on USDC"}</p>
+              <Chip>Jupiter Lend</Chip>
             </div>
 
             {earn.loading ? (
-              <div className="mt-4 h-12 w-40 animate-pulse rounded-xl" style={{ background: "var(--chip-neutral-bg)" }} />
+              <div className="mt-3 h-12 w-40 animate-pulse rounded-xl" style={{ background: "var(--well-strong)" }} />
             ) : !d ? (
               <RateUnavailable className="mt-4" onRetry={earn.reload} />
             ) : position > 0n ? (
               <>
                 {/* The total in Earn: RM first, US dollars (USDC) small beside it. */}
-                <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-                  {rate ? <CountAmount sen={usdBaseToSen(position, rate)} className="text-[48px] leading-tight" /> : <span className="amount text-[48px] leading-tight">{usdc(position)}</span>}
-                  <span className="text-[15px] font-semibold text-sub">{rate ? `≈ US$ ${usdc(position)}` : "USDC"}</span>
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                  {rate ? <CountAmount sen={usdBaseToSen(position, rate)} className="text-[52px] leading-[1.05]" /> : <span className="amount text-[52px] leading-[1.05]">{usdc(position)}</span>}
+                  <span className="text-[14px] font-semibold text-sub">{rate ? `≈ US$ ${usdc(position)}` : "USDC"}</span>
                 </p>
-                {earnedLine ? <p className="mt-1 text-[14px] font-semibold text-green">{earnedLine}</p> : null}
-                <p className="text-[13px] text-sub">
+                {earnedLine ? <p className="mt-1.5 text-[13px] font-semibold text-green">{earnedLine}</p> : null}
+                <p className="mt-1 text-[13px] text-sub">
                   {rates.big} a year{rates.isAverage ? ` · 30-day avg · today ${formatBps(d.vault.rateBps)}` : ""} · variable, on Jupiter Lend
                 </p>
+                <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  <Chip tone="warn">{EARN_SHARIAH_LABEL}</Chip>
+                </div>
               </>
             ) : (
               <>
-                <p className="mt-3 flex items-baseline gap-2">
-                  <CountRate bps={d.avg30dBps ?? d.vault.rateBps} className="text-[48px] leading-tight" />
+                <p className="mt-1 flex items-baseline gap-2">
+                  <CountRate bps={d.avg30dBps ?? d.vault.rateBps} className="text-[52px] leading-[1.05]" />
                   <span className="text-[14px] text-sub">a year{rates.isAverage ? " · 30-day avg" : " now"}</span>
                 </p>
-                <p className="text-[13px] text-sub">{rates.isAverage ? `${rates.small} · ` : ""}variable, on Jupiter Lend</p>
-                <div className="mt-4 border-t border-line pt-3">
-                  <p className="text-[15px] font-semibold text-green">{exampleEstimateText(d.vault.rateBps)}</p>
-                  <p className="text-[12px] text-sub">{ESTIMATE_NOTE}</p>
+                <p className="mt-1 text-[13px] text-sub">{rates.isAverage ? `${rates.small} · ` : ""}variable, on Jupiter Lend</p>
+                <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  <Chip tone="ok">{exampleEstimateText(d.vault.rateBps)}</Chip>
+                  <Chip tone="warn">{EARN_SHARIAH_LABEL}</Chip>
                 </div>
+                <p className="mt-2 text-[12px] text-sub">{ESTIMATE_NOTE}</p>
               </>
             )}
           </GlassCard>
@@ -175,7 +184,7 @@ export function GrowScreen() {
       </GlassCard>
 
       <p data-rise className="px-1 text-[12px] leading-relaxed text-sub">
-        {EARN_RISK} Rate: Jupiter Lend. 30-day average: DeFiLlama.
+        {EARN_RISK} Rate: Jupiter Lend{asOfText(d?.asOf)}. 30-day average: DeFiLlama.
       </p>
 
       <Sheet open={about} onClose={() => setAbout(false)} title="About Earn">
@@ -183,7 +192,7 @@ export function GrowScreen() {
           <li>Your USDC goes into Jupiter Lend&apos;s USDC vault from your own wallet. You get vault shares back, in your name.</li>
           <li>The rate comes from borrowers paying interest, so it moves every day. Today: {d ? formatBps(d.vault.rateBps) : "–"} a year.</li>
           <li>
-            <strong>Interest-based, not Shariah.</strong> For Shariah-compliant options, funds from a licensed fund manager are coming soon.
+            <strong>{EARN_SHARIAH_LABEL}.</strong> For Shariah-compliant options, funds from a licensed fund manager are coming soon.
           </li>
           <li>Jupiter Lend is a smart-contract protocol. Contracts can fail, and withdrawals can wait if the vault is short of cash.</li>
           <li>Splashz never holds your money. Every deposit and withdrawal is a transaction you sign.</li>

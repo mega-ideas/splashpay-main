@@ -32,6 +32,8 @@ export interface EarnResponse {
   avg30dBps: number | null;
   position: { sharesBase: string; underlyingBase: string } | null;
   earnedBase: string | null;
+  /** When the server read the vault rate. */
+  asOf?: string;
 }
 
 interface BuiltEarn {

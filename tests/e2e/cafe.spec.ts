@@ -263,7 +263,7 @@ test("café owner view: demo feed, today's takings and Move to Earn", async ({ p
   await expect(page.getByText("In your own wallet · arrives in seconds · no Splashz payment fees")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
   await expect(page.getByText("At closing: move USDC to Earn")).toBeVisible();
-  await expect(page.getByText(/Interest-based, not Shariah · withdraw any time/)).toBeVisible();
+  await expect(page.getByText(/Interest-based, not Shariah-compliant in our assessment · withdraw any time/)).toBeVisible();
 });
 
 test("café owner view: Move USDC to Earn shows only when the shop wallet has USDC, with the live rate", async ({ page }) => {
