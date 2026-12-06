@@ -52,14 +52,21 @@ export const PALETTE_SWATCH: Record<Palette, { page: string; accent: string }> =
 };
 
 /**
- * A card image URL we'll render: https only, from the DAS CDN the NFT route
- * returned. Anything else is dropped.
+ * Hosts a card NFT image may load from: Helius's DAS image CDN (`cdn_uri`,
+ * checked in Helius's DAS docs 7 Dec 2026). The card never loads an image
+ * from a host the NFT's creator picked.
+ */
+export const CARD_NFT_IMAGE_HOSTS: ReadonlySet<string> = new Set(["cdn.helius-rpc.com"]);
+
+/**
+ * A card image URL we'll render: https only, on the DAS CDN, no port or
+ * credentials. Anything else is dropped.
  */
 export function isSafeImageUrl(v: unknown): v is string {
   if (typeof v !== "string" || v.length > 2048) return false;
   try {
     const u = new URL(v);
-    return u.protocol === "https:" && !u.username && !u.password;
+    return u.protocol === "https:" && !u.username && !u.password && !u.port && CARD_NFT_IMAGE_HOSTS.has(u.hostname);
   } catch {
     return false;
   }

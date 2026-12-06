@@ -86,7 +86,7 @@ test.describe("design screenshots", { tag: "@screens" }, () => {
     const art = (a: string, b: string) =>
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><circle cx="100" cy="90" r="44" fill="#fff" opacity=".85"/></svg>`;
     const colours = [["#f59e0b", "#7c3aed"], ["#10b981", "#1e3a8a"], ["#ef4444", "#f97316"], ["#0ea5e9", "#a855f7"]];
-    await page.route("https://cdn.example.test/**", (r) => {
+    await page.route("https://cdn.helius-rpc.com/cdn-cgi/image/**", (r) => {
       const n = Number(new URL(r.request().url()).pathname.replace(/\D/g, "")) || 1;
       const [a, b] = colours[(n - 1) % colours.length]!;
       return r.fulfill({ status: 200, contentType: "image/svg+xml", body: art(a!, b!) });
@@ -94,7 +94,7 @@ test.describe("design screenshots", { tag: "@screens" }, () => {
     await fakeApi(page, {
       "/api/card/nfts": (route) =>
         json(route, {
-          nfts: [1, 2, 3, 4].map((n) => ({ id: `Nft${n}`.padEnd(40, "1"), collectionName: `Sample collection ${n}`, cdnUri: `https://cdn.example.test/${n}.png`, mime: "image/png" })),
+          nfts: [1, 2, 3, 4].map((n) => ({ id: `Nft${n}`.padEnd(40, "1"), collectionName: `Sample collection ${n}`, cdnUri: `https://cdn.helius-rpc.com/cdn-cgi/image/${n}.png`, mime: "image/png" })),
         }),
       "/api/me/prefs": (route) =>
         json(route, { theme: "clean", appearance: "system", floatingZeke: false, cardColor: null, cardNftAssetId: null, cardNftImageUrl: null, cardNftCheckedAt: null, cardWaitlistAt: null }),

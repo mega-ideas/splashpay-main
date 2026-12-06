@@ -9,7 +9,7 @@ import { asWallet, signInWithProof } from "./fixtures/admin";
 // faked in the browser here; the DAS filtering itself (spam, unverified,
 // non-image, over 20 MB) runs against a mocked DAS in tests/unit/card-nfts.
 
-const CDN = "https://cdn.example.test";
+const CDN = "https://cdn.helius-rpc.com/cdn-cgi/image";
 const nftId = (n: number) => `Nft${n}`.padEnd(40, "1");
 const NFTS = [
   { id: nftId(1), collectionName: "Kopi Cats", cdnUri: `${CDN}/1.png`, mime: "image/png" },
