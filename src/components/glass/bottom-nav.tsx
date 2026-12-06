@@ -3,21 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { House, ChartLineUp, Plant, Sparkle, Scan } from "@phosphor-icons/react";
+import { ChartLineUp, CreditCard, House, Plant, Scan } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
 import { SHEET_SPRING } from "@/lib/motion";
 
 const ITEMS = [
   { href: "/", label: "Home", Icon: House, match: (p: string) => p === "/" },
-  { href: "/market", label: "Market", Icon: ChartLineUp, match: (p: string) => p.startsWith("/market") },
-  { href: "/scan", label: "Scan", Icon: Scan, match: (p: string) => p.startsWith("/scan"), center: true },
   { href: "/grow", label: "Grow", Icon: Plant, match: (p: string) => p.startsWith("/grow") },
-  { href: "/zeke", label: "Zeke", Icon: Sparkle, match: (p: string) => p.startsWith("/zeke") },
+  { href: "/scan", label: "Scan", Icon: Scan, match: (p: string) => p.startsWith("/scan") },
+  { href: "/card", label: "Card", Icon: CreditCard, match: (p: string) => p.startsWith("/card") },
+  { href: "/market", label: "Market", Icon: ChartLineUp, match: (p: string) => p.startsWith("/market") },
 ] as const;
 
 /**
- * Solid bar with five items and the big gold Scan button rising out of the middle.
- * The active item's dark pill slides between items (Motion layoutId).
+ * Floating nav pill (D48): five equal items, icon above label. The active
+ * item's indicator pill slides between items (Motion layoutId); the active
+ * icon is filled.
  */
 export function BottomNav() {
   const pathname = usePathname() ?? "/";
@@ -25,51 +26,40 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[440px] px-4 pb-[calc(12px+env(safe-area-inset-bottom))]"
+      className="fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[440px] px-[14px]"
     >
-      <ul className="glass flex h-[68px] items-center justify-between px-2.5" style={{ borderRadius: 999 }}>
-        {ITEMS.map((item) => {
-          const active = item.match(pathname);
-          const { Icon } = item;
-          if ("center" in item && item.center) {
-            return (
-              // The Scan button is a bigger gold circle that rises out of the
-              // bar. Its ring is the page colour, so it reads as cut out of the
-              // bar: flat, with no shadow or glow (Calm solid).
-              <li key={item.href} className="relative h-[68px] w-[76px]">
-                <Link
-                  href={item.href}
-                  aria-label="Scan a QR"
-                  aria-current={active ? "page" : undefined}
-                  className="press orb orb-accent absolute bottom-[14px] left-1/2 flex h-[76px] w-[76px] -translate-x-1/2 items-center justify-center"
-                  style={{ boxShadow: "0 0 0 6px var(--bg-base)" }}
-                >
-                  <Icon size={34} weight="bold" />
-                </Link>
-              </li>
-            );
-          }
+      <ul
+        className="grid h-[72px] grid-cols-5 items-center rounded-[36px] px-1.5"
+        style={{
+          background: "var(--nav-bg)",
+          backdropFilter: "blur(20px) saturate(180%)",
+          WebkitBackdropFilter: "blur(20px) saturate(180%)",
+          boxShadow: "var(--shadow)",
+        }}
+      >
+        {ITEMS.map(({ href, label, Icon, match }) => {
+          const active = match(pathname);
           return (
-            <li key={item.href} className="relative">
+            <li key={href} className="relative">
               <Link
-                href={item.href}
+                href={href}
                 aria-current={active ? "page" : undefined}
-                aria-label={item.label}
                 className={cn(
-                  "press relative flex h-12 min-w-12 items-center justify-center gap-2 rounded-full px-3.5 text-[15px] font-semibold",
-                  active ? "text-[var(--btn-primary-text)]" : "text-ink",
+                  "press relative flex h-[58px] flex-col items-center justify-center gap-[3px] text-[10.5px] font-semibold",
+                  active ? "text-ink" : "text-sub",
                 )}
               >
                 {active ? (
                   <motion.span
                     layoutId="nav-active"
-                    className="btn-primary absolute inset-0 rounded-full"
+                    className="absolute inset-0 rounded-[29px]"
+                    style={{ background: "var(--nav-ind)" }}
                     transition={SHEET_SPRING}
                     aria-hidden="true"
                   />
                 ) : null}
-                <Icon size={22} weight={active ? "fill" : "regular"} className="relative" />
-                {active ? <span className="relative">{item.label}</span> : null}
+                <Icon size={24} weight={active ? "fill" : "regular"} className="relative" aria-hidden="true" />
+                <span className="relative">{label}</span>
               </Link>
             </li>
           );

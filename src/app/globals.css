@@ -331,7 +331,7 @@ select:focus-visible {
 .no-scrollbar { scrollbar-width: none; }
 
 .pb-nav {
-  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
 }
 
 /* ------------------------------------------------------------ chart series */

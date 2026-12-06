@@ -126,14 +126,14 @@ function SignInCard({ configured, login }: { configured: boolean; login: () => v
   );
 }
 
-export function ZekeScreen({ caps }: { caps: ClientCaps }) {
+export function ZekeScreen({ caps, suggestion }: { caps: ClientCaps; suggestion?: string }) {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
   if (!wallet.configured || !address) return <SignInCard configured={wallet.configured} login={wallet.login} />;
-  return <ZekeChat caps={caps} address={address} />;
+  return <ZekeChat caps={caps} address={address} suggestion={suggestion} />;
 }
 
-function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
+function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: string; suggestion?: string }) {
   const wallet = useSplashWallet();
   const getProof = useWalletProof();
   const me = useJson<{ handle: string | null }>(`/api/me?wallet=${address}`);
@@ -672,7 +672,7 @@ function ZekeChat({ caps, address }: { caps: ClientCaps; address: string }) {
         <ZekeBubble>
           Hi{me.data?.handle ? ` @${me.data.handle}` : ""}. {ways} I&apos;ll set up the payment; you approve it.
         </ZekeBubble>
-        {msgs.length === 0 ? <StarterCards caps={caps} name={people[0]?.handle} onType={fill} onSay={openVoice} onUpload={openUpload} /> : null}
+        {msgs.length === 0 ? <StarterCards caps={caps} name={people[0]?.handle} suggestion={suggestion} onType={fill} onSay={openVoice} onUpload={openUpload} /> : null}
         {showEarn ? <EarnSuggestion usdc={formatUnits(usdcBase, usdc?.decimals ?? 6, 2)} rate={earnRate} lang={lang} /> : null}
         {msgs.map((m) => {
           let body: React.ReactNode;

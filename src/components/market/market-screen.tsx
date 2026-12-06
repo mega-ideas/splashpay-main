@@ -11,6 +11,7 @@ import { CoinBadge } from "@/components/market/coin-badge";
 import { PriceSource } from "@/components/market/price-source";
 import { Sparkline } from "@/components/market/sparkline";
 import { UnitToggle } from "@/components/market/unit-toggle";
+import { TabHeader } from "@/components/shell/tab-header";
 import { useJson } from "@/lib/client/hooks";
 import { LISTINGS_CHECKED, SC_DIGITAL_ASSETS_URL, hasShariahRuling } from "@/lib/coin-listings";
 import {
@@ -85,13 +86,10 @@ export function MarketScreen({
 
   return (
     <RiseIn className="flex flex-col gap-4">
-      <header data-rise className="flex items-center justify-between gap-3 pt-2">
-        <div className="min-w-0">
-          <h1 className="text-[28px] font-bold tracking-tight">Market</h1>
-          <p className="text-[13px] text-sub">Prices by CoinGecko · buy on a regulated exchange</p>
-        </div>
-        <UnitToggle value={vs} onChange={pickVs} />
-      </header>
+      <TabHeader title="Market" actions={<UnitToggle value={vs} onChange={pickVs} />} />
+      <p data-rise className="-mt-2 px-1 text-[13px] text-sub">
+        Prices by CoinGecko · buy on a regulated exchange
+      </p>
 
       <div data-rise role="tablist" aria-label="Market lists" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
         {SEGMENTS.map((s) => {

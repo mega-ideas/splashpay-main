@@ -1,20 +1,30 @@
-import { Sparkle } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
+import { ArrowLeft, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
 import { ComingSoon } from "@/components/shell/coming-soon";
 import { ZekeScreen } from "@/components/zeke/zeke-screen";
 import { HowZekeWorks } from "@/components/zeke/zeke-sheets";
 import { zekeCaps } from "@/server/zeke/config";
+import { ZEKE_FIRST_SUGGESTION, parseZekeContext, safeZekeFrom } from "@/lib/zeke/context";
 
 export const metadata = { title: "Zeke" };
 // Flags and provider keys are read per request, never baked in at build time.
 export const dynamic = "force-dynamic";
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const caps = zekeCaps();
+  const q = await searchParams;
+  // Back goes to the screen whose Zeke button opened this; its context picks the first suggestion.
+  const back = safeZekeFrom(q.from);
+  const context = parseZekeContext(q.context);
+  const suggestion = context ? ZEKE_FIRST_SUGGESTION[context] : undefined;
   return (
     <RiseIn className="flex flex-col gap-4">
       <header data-rise className="flex items-center gap-3 pt-2">
+        <Link href={back} aria-label="Back" className="glass press grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ borderRadius: 999 }}>
+          <ArrowLeft size={20} />
+        </Link>
         <Orb tone="violet" size="md">
           <Sparkle size={22} weight="fill" />
         </Orb>
@@ -26,7 +36,7 @@ export default function Page() {
       </header>
       {caps.enabled ? (
         <div data-rise>
-          <ZekeScreen caps={{ voice: caps.voice, upload: caps.upload, capSen: caps.capSen }} />
+          <ZekeScreen caps={{ voice: caps.voice, upload: caps.upload, capSen: caps.capSen }} suggestion={suggestion} />
         </div>
       ) : (
         <div data-rise>

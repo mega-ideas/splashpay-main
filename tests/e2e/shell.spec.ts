@@ -92,11 +92,39 @@ test("bottom nav moves between the tabs", async ({ page }) => {
   await expect(page).toHaveURL(/\/market$/);
   await expect(page.getByRole("heading", { name: "Market" })).toBeVisible();
 
-  await nav.getByRole("link", { name: "Zeke" }).click();
-  await expect(page).toHaveURL(/\/zeke$/);
+  await nav.getByRole("link", { name: "Card" }).click();
+  await expect(page).toHaveURL(/\/card$/);
+  await expect(page.getByRole("heading", { name: "Card", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Card" })).toHaveAttribute("aria-current", "page");
 
-  await nav.getByRole("link", { name: "Scan a QR" }).click();
+  await nav.getByRole("link", { name: "Scan" }).click();
   await expect(page).toHaveURL(/\/scan$/);
+});
+
+test("the nav is Home, Grow, Scan, Card, Market; Zeke is not a tab", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link")).toHaveText(["Home", "Grow", "Scan", "Card", "Market"]);
+  await expect(nav.getByRole("link", { name: "Zeke" })).toHaveCount(0);
+});
+
+test("every tab header has the Zeke button; Back returns to the tab it came from", async ({ page }) => {
+  await signIn(page);
+  for (const path of ["/", "/grow", "/card", "/market"]) {
+    await page.goto(path);
+    const zeke = page.locator("header").first().getByRole("link", { name: "Ask Zeke", exact: true });
+    await expect(zeke).toBeVisible();
+    await zeke.click();
+    await expect(page).toHaveURL(/\/zeke\?from=/);
+    await expect(page.getByRole("heading", { name: "Zeke", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${path === "/" ? "/" : path}$`));
+  }
+});
+
+test("Zeke ignores an unsafe from and goes back Home", async ({ page }) => {
+  await page.goto("/zeke?from=//evil.example&context=market");
+  await expect(page.getByRole("link", { name: "Back", exact: true })).toHaveAttribute("href", "/");
 });
 
 test("money actions open their screens", async ({ page }) => {

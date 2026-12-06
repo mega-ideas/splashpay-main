@@ -10,6 +10,7 @@ import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
+import { TabHeader } from "@/components/shell/tab-header";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
 import { MainnetChip, PayFromEarnCard, TrustLine } from "@/components/grow/bits";
 import { CountAmount, CountRate, RateUnavailable } from "@/components/grow/rate-count";
@@ -46,15 +47,15 @@ export function GrowScreen() {
 
   return (
     <RiseIn className="flex flex-col gap-4">
-      <header data-rise className="flex items-center justify-between pt-2">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-[28px] font-bold tracking-tight">Grow</h1>
-          {d && !live ? <MainnetChip /> : null}
-        </div>
-        <button type="button" onClick={() => setAbout(true)} aria-label="About Earn" className="glass press grid h-12 w-12 place-items-center rounded-full" style={{ borderRadius: 999 }}>
-          <Info size={22} />
-        </button>
-      </header>
+      <TabHeader
+        title="Grow"
+        badge={d && !live ? <MainnetChip /> : null}
+        actions={
+          <button type="button" onClick={() => setAbout(true)} aria-label="About Earn" className="glass press grid h-11 w-11 place-items-center rounded-full" style={{ borderRadius: 999 }}>
+            <Info size={20} />
+          </button>
+        }
+      />
 
       <div data-rise>
         <div ref={cardRef}>

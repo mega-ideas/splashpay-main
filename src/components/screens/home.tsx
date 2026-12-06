@@ -26,6 +26,7 @@ import { PillButton } from "@/components/glass/pill-button";
 import { MoneyActionLink } from "@/components/motion/action-icons";
 import type { ActionKind } from "@/components/motion/action-motion";
 import { NetworkChip } from "@/components/shell/judge-chip";
+import { ZekeButton } from "@/components/shell/zeke-button";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { BackupPromptSheet } from "@/components/security/backup-prompt";
 import { useBalances, useJson } from "@/lib/client/hooks";
@@ -270,22 +271,31 @@ export function HomeScreen() {
 
   return (
     <RiseIn className="flex flex-col gap-4">
-      <header data-rise className="flex items-center gap-3 pt-1">
-        <Link href="/me" aria-label="Me and settings" className="press flex min-w-0 flex-1 items-center gap-3">
-          <span className="orb orb-teal h-12 w-12 shrink-0 text-[16px] font-bold" aria-hidden="true">
+      <header data-rise className="flex min-h-[52px] items-center gap-2">
+        <Link href="/me" aria-label="Me and settings" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5">
+          <span
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-bold"
+            style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+            aria-hidden="true"
+          >
             {initials}
           </span>
           <span className="min-w-0">
-            <span className="block text-[13px] text-sub">{greeting()}</span>
-            <span className="block truncate text-[18px] font-bold tracking-tight">
-              {name}
-            </span>
+            <span className="block truncate text-[12.5px] text-sub">{greeting()}</span>
+            <span className="block truncate text-[16px] font-semibold tracking-tight">{name}</span>
           </span>
         </Link>
         <NetworkChip />
-        <Link href="/recipients" aria-label="Recipients" className="btn-secondary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
-          <UsersThree size={20} />
+        <Link href="/recipients" aria-label="Recipients" className="group grid h-11 w-11 shrink-0 place-items-center rounded-full">
+          <span
+            className="grid h-[42px] w-[42px] place-items-center rounded-full transition-transform duration-150 group-active:scale-90"
+            style={{ background: "var(--surface)", boxShadow: "var(--shadow)" }}
+            aria-hidden="true"
+          >
+            <UsersThree size={20} />
+          </span>
         </Link>
+        <ZekeButton />
       </header>
 
       <div data-rise>

@@ -68,6 +68,7 @@ const LANG_TAG: Record<Lang, string> = { en: "EN", ms: "BM" };
 export function StarterCards({
   caps,
   name,
+  suggestion,
   onType,
   onSay,
   onUpload,
@@ -75,6 +76,8 @@ export function StarterCards({
   caps: ClientCaps;
   /** A saved contact's handle for the examples, when there is one. */
   name?: string;
+  /** From the screen whose Zeke button opened this: tapping it only fills the box. */
+  suggestion?: string;
   onType: (example: string) => void;
   onSay: () => void;
   onUpload: () => void;
@@ -86,37 +89,50 @@ export function StarterCards({
     ...(caps.upload === "ready" ? [{ key: "upload", Icon: Paperclip, title: "Upload", sub: "Zeke reads names and amounts", examples: ex.upload, quote: false, run: () => onUpload() }] : []),
   ];
   return (
-    <ul className="flex flex-col gap-2" aria-label="Ways to ask Zeke">
-      {cards.map(({ key, Icon, title, sub, examples, quote, run }) => (
-        <li key={key} className="glass p-3.5">
-          <div className="flex items-center gap-3">
-            <Orb tone="violet" size="sm">
-              <Icon size={16} weight="fill" />
-            </Orb>
-            <span className="min-w-0">
-              <span className="block text-[15px] font-semibold">{title}</span>
-              <span className="block text-[13px] text-sub">{sub}</span>
-            </span>
-          </div>
-          <div className="mt-2.5 flex flex-col gap-2">
-            {(["en", "ms"] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                lang={l}
-                onClick={() => run(examples[l])}
-                className="press btn-secondary flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2 text-left text-[14px] font-semibold"
-              >
-                <span>{quote ? `“${examples[l]}”` : examples[l]}</span>
-                <span className="shrink-0 text-[11px] font-bold tracking-wide text-sub" aria-hidden="true">
-                  {LANG_TAG[l]}
-                </span>
-              </button>
-            ))}
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      {suggestion ? (
+        <button
+          type="button"
+          onClick={() => onType(suggestion)}
+          className="press glass mb-2 flex min-h-11 w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[14.5px] font-medium"
+          aria-label={`Suggestion: ${suggestion}`}
+        >
+          <Sparkle size={18} weight="fill" className="shrink-0 text-accent" aria-hidden="true" />
+          <span>{suggestion}</span>
+        </button>
+      ) : null}
+      <ul className="flex flex-col gap-2" aria-label="Ways to ask Zeke">
+        {cards.map(({ key, Icon, title, sub, examples, quote, run }) => (
+          <li key={key} className="glass p-3.5">
+            <div className="flex items-center gap-3">
+              <Orb tone="violet" size="sm">
+                <Icon size={16} weight="fill" />
+              </Orb>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold">{title}</span>
+                <span className="block text-[13px] text-sub">{sub}</span>
+              </span>
+            </div>
+            <div className="mt-2.5 flex flex-col gap-2">
+              {(["en", "ms"] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  lang={l}
+                  onClick={() => run(examples[l])}
+                  className="press btn-secondary flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2 text-left text-[14px] font-semibold"
+                >
+                  <span>{quote ? `“${examples[l]}”` : examples[l]}</span>
+                  <span className="shrink-0 text-[11px] font-bold tracking-wide text-sub" aria-hidden="true">
+                    {LANG_TAG[l]}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
