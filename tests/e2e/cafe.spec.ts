@@ -291,3 +291,127 @@ test("café owner view: order rows show the pay token and time, and Mark served 
   await expect(first.getByRole("button", { name: /served/ })).toHaveCount(0);
   expect(served).toContain("/api/orders/ord_e2ea/served");
 });
+
+// "Diterima": a new payment drops a banner, and with sound on, a chime and
+// the amount read aloud. Speech is stubbed so the test can hear it.
+
+const feedOrder = (id: string, seq: number, table: string, totalSen: number, paidAt: string) => ({
+  id,
+  orderSeq: seq,
+  status: "paid",
+  table,
+  lines: [{ itemId: "a", name: "Kopi O", qty: 2, unitSen: totalSen / 2, lineSen: totalSen }],
+  totalSen,
+  settleMint: DEVNET_USDC,
+  settleAmountBase: "1670000",
+  payMint: DEVNET_USDC,
+  payAmountBase: "1670000",
+  payRateMicro: "4190000",
+  txSig: null,
+  createdAt: paidAt,
+  paidAt,
+  servedAt: null,
+  shop: { slug: "kopi-corner", name: "Kopi Corner", isDemo: true },
+});
+
+/** A feed that holds back one new payment until `release()`. */
+async function feedWithNewPayment(page: Page) {
+  const shop = { slug: "kopi-corner", name: "Kopi Corner", isDemo: true };
+  const before = feedOrder("ord_old", 418, "4", 700, new Date(Date.now() - 60_000).toISOString());
+  let released = false;
+  await fakeApi(page, {
+    "/api/shops/kopi-corner/feed": (route) => {
+      const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+      const first = { shop, orders: [before], takings: { count: 1, totalSen: 700, byMint: { [DEVNET_USDC]: "1670000" } } };
+      if (!released) return route.fulfill({ status: 200, contentType: "text/event-stream", body: `retry: 250\n${sse("snapshot", first)}` });
+      const fresh = feedOrder("ord_new", 419, "7", 1250, new Date().toISOString());
+      return route.fulfill({ status: 200, contentType: "text/event-stream", body: `retry: 600000\n${sse("snapshot", first)}${sse("paid", fresh)}` });
+    },
+  });
+  return { release: () => (released = true) };
+}
+
+async function stubSpeech(page: Page, voices: { name: string; lang: string }[] = [{ name: "Malay", lang: "ms-MY" }, { name: "English", lang: "en-GB" }]) {
+  await page.addInitScript((list) => {
+    const w = window as unknown as Record<string, unknown> & { __spoken: { text: string; lang: string }[] };
+    w.__spoken = [];
+    class Utterance {
+      text: string;
+      lang = "";
+      voice: unknown = null;
+      rate = 1;
+      volume = 1;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+    const all = list.map((v) => ({ ...v, localService: true, default: false, voiceURI: v.name }));
+    const synth = {
+      speak: (u: Utterance) => {
+        if (u.volume !== 0) w.__spoken.push({ text: u.text, lang: u.lang });
+      },
+      cancel: () => undefined,
+      getVoices: () => all,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    };
+    Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+    w.SpeechSynthesisUtterance = Utterance;
+  }, voices);
+}
+
+const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __spoken: { text: string; lang: string }[] }).__spoken);
+
+test("café owner view: a new payment shows a Diterima banner and flash; sound stays off until turned on", async ({ page }) => {
+  await stubSpeech(page);
+  const feed = await feedWithNewPayment(page);
+  await page.goto("/shop/kopi-corner");
+  await expect(page.getByRole("listitem").filter({ hasText: "#0418" })).toBeVisible();
+  // The first load is never announced.
+  await expect(page.getByRole("status").filter({ hasText: "Diterima" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Read payments aloud" })).toHaveAttribute("aria-checked", "false");
+
+  feed.release();
+  const banner = page.getByRole("status").filter({ hasText: "Diterima RM 12.50" });
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText("Table 7 · #0419");
+  await expect(page.getByRole("listitem").filter({ hasText: "#0419" })).toBeVisible();
+  expect(await spoken(page)).toEqual([]);
+});
+
+test("café owner view: with sound on, each payment is read aloud in Malay, or in English", async ({ page }) => {
+  await stubSpeech(page);
+  const feed = await feedWithNewPayment(page);
+  await page.goto("/shop/kopi-corner");
+  await expect(page.getByRole("listitem").filter({ hasText: "#0418" })).toBeVisible();
+
+  await page.getByRole("switch", { name: "Read payments aloud" }).click();
+  await expect(page.getByRole("switch", { name: "Read payments aloud" })).toHaveAttribute("aria-checked", "true");
+  await expect.poll(() => spoken(page)).toEqual([{ text: "Bunyi dihidupkan.", lang: "ms-MY" }]);
+  await expect(page.getByText("Keeps the screen on while sound is on.", { exact: false })).toBeVisible();
+
+  feed.release();
+  await expect(page.getByRole("status").filter({ hasText: "Diterima RM 12.50" })).toBeVisible();
+  await expect.poll(() => spoken(page)).toContainEqual({ text: "Diterima, dua belas ringgit lima puluh sen.", lang: "ms-MY" });
+
+  await page.getByRole("radio", { name: "English" }).click();
+  await expect(page.getByText("A chime, then “Received RM 12.50”")).toBeVisible();
+  await page.getByRole("button", { name: "Hear a sample" }).click();
+  await expect.poll(() => spoken(page)).toContainEqual({ text: "Received, twelve ringgit fifty sen.", lang: "en-GB" });
+
+  // Remembered on this phone; after a reload one tap starts the sound again.
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Read payments aloud" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: "English" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: "Tap to start the sound" }).click();
+  await expect(page.getByRole("button", { name: "Tap to start the sound" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Hear a sample" })).toBeVisible();
+});
+
+test("café owner view: a phone with no Malay voice reads in English and says so", async ({ page }) => {
+  await stubSpeech(page, [{ name: "English", lang: "en-US" }]);
+  await page.goto("/shop/kopi-corner");
+  await page.getByRole("switch", { name: "Read payments aloud" }).click();
+  await expect(page.getByText("This phone has no Malay voice, so it reads in English.")).toBeVisible();
+  await expect.poll(() => spoken(page)).toEqual([{ text: "Sound on.", lang: "en-US" }]);
+});

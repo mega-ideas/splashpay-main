@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, Check, Plant, Receipt, LockKey } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -21,6 +21,9 @@ import { EASE } from "@/lib/motion";
 import { publicConfig } from "@/lib/config";
 import { tokenByMint } from "@/lib/solana/tokens";
 import { cn } from "@/lib/cn";
+import { takeNewPaid } from "@/lib/announce";
+import { useAnnouncer } from "@/lib/client/announcer";
+import { AnnounceCard, PaidFlash, PaymentNotice, type PaidNotice } from "@/components/shop/announce";
 import type { OrderView } from "@/server/orders";
 
 interface Snapshot {
@@ -30,8 +33,12 @@ interface Snapshot {
 
 const PROOF_KEY = (slug: string) => `splash-owner-proof:${slug}`;
 
-function useFeed(slug: string, proof: string | null, enabled: boolean) {
+function useFeed(slug: string, proof: string | null, enabled: boolean, onPaid: (orders: OrderView[]) => void) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
+  // Every order id this screen has shown. The first load fills it quietly;
+  // after that, any id it lacks is a payment that just landed.
+  const seen = useRef<Set<string> | null>(null);
+  const paid = useEffectEvent(onPaid);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState<"stream" | "poll" | "off">("off");
 
@@ -45,6 +52,14 @@ function useFeed(slug: string, proof: string | null, enabled: boolean) {
     const qs = proof ? `?proof=${encodeURIComponent(proof)}` : "";
     let poll: number | null = null;
     let es: EventSource | null = null;
+    const notice = (orders: OrderView[]) => {
+      if (!seen.current) {
+        seen.current = new Set(orders.map((o) => o.id));
+        return;
+      }
+      const fresh = takeNewPaid(seen.current, orders);
+      if (fresh.length) paid(fresh);
+    };
 
     const startPolling = () => {
       setLive("poll");
@@ -52,7 +67,10 @@ function useFeed(slug: string, proof: string | null, enabled: boolean) {
         const r = await fetch(`/api/shops/${slug}/feed${qs ? `${qs}&` : "?"}mode=poll`, { cache: "no-store" });
         const body = await r.json();
         if (!r.ok) setError(body.error ?? "Couldn't load orders.");
-        else setSnap(body);
+        else {
+          setSnap(body);
+          notice((body as Snapshot).orders);
+        }
       };
       void tick();
       poll = window.setInterval(tick, 3000);
@@ -61,12 +79,15 @@ function useFeed(slug: string, proof: string | null, enabled: boolean) {
     if (typeof EventSource !== "undefined") {
       es = new EventSource(`/api/shops/${slug}/feed${qs}`);
       es.addEventListener("snapshot", (e) => {
-        setSnap(JSON.parse((e as MessageEvent).data));
+        const next = JSON.parse((e as MessageEvent).data) as Snapshot;
+        setSnap(next);
+        notice(next.orders);
         setLive("stream");
         setError(null);
       });
       es.addEventListener("paid", (e) => {
         const o = JSON.parse((e as MessageEvent).data) as OrderView;
+        notice([o]);
         setSnap((s) => {
           if (!s || s.orders.some((x) => x.id === o.id)) return s;
           const byMint = { ...s.takings.byMint, [o.settleMint]: (BigInt(s.takings.byMint[o.settleMint] ?? "0") + BigInt(o.settleAmountBase)).toString() };
@@ -112,7 +133,17 @@ export function TakingsScreen({
 
   const isOwner = Boolean(wallet.address && wallet.address === shop.wallet);
   const allowed = openToAll || Boolean(proof);
-  const { snap, error, live, markLocal } = useFeed(shop.slug, proof, allowed);
+  const announcer = useAnnouncer(shop.slug);
+  const [paidNotice, setPaidNotice] = useState<PaidNotice | null>(null);
+  const { snap, error, live, markLocal } = useFeed(shop.slug, proof, allowed, (orders) => {
+    setPaidNotice({ id: Date.now(), orders });
+    announcer.play(orders.map((o) => o.totalSen));
+  });
+  useEffect(() => {
+    if (!paidNotice) return;
+    const t = window.setTimeout(() => setPaidNotice(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [paidNotice]);
   const prices = usePrices();
   const shopBalances = useBalances(allowed ? shop.wallet : null);
   const yields = useJson<YieldsResponse>(allowed ? "/api/yields" : null);
@@ -201,7 +232,9 @@ export function TakingsScreen({
           </GlassCard>
         ) : (
           <>
-            <GlassCard strong className="p-5">
+            <PaymentNotice notice={paidNotice} lang={announcer.settings.lang} />
+            <GlassCard strong className="relative p-5">
+              <PaidFlash id={paidNotice?.id ?? null} />
               <p className="text-[14px] text-sub">
                 Today&apos;s takings · {snap?.takings.count ?? 0} order{snap?.takings.count === 1 ? "" : "s"}
               </p>
@@ -230,6 +263,8 @@ export function TakingsScreen({
               </div>
               <p className="mt-3 text-[13px] text-sub">In your own wallet · arrives in seconds · no Splashz payment fees</p>
             </GlassCard>
+
+            <AnnounceCard a={announcer} />
 
             <h2 data-rise className="px-1 text-[15px] font-semibold text-sub">
               Orders
