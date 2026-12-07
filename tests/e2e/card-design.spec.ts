@@ -19,7 +19,7 @@ const NFTS = [
 // A 1×1 PNG for every CDN image: the test never reaches the network.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 
-async function fakeNfts(page: Page, opts: { list?: "ok" | "fail"; left?: boolean } = {}) {
+async function fakeNfts(page: Page, opts: { list?: "ok" | "fail" | "empty"; left?: boolean } = {}) {
   const calls = { list: 0, check: 0 };
   await page.route(`${CDN}/**`, (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG }));
   await page.route(
@@ -31,7 +31,7 @@ async function fakeNfts(page: Page, opts: { list?: "ok" | "fail"; left?: boolean
       }
       calls.list++;
       if (opts.list === "fail") return json(route, { error: "The NFT service didn't answer. Try again." }, 503);
-      return json(route, { nfts: NFTS });
+      return json(route, { nfts: opts.list === "empty" ? [] : NFTS });
     },
   );
   return calls;
@@ -159,6 +159,21 @@ test("if the NFT list can't load, the sheet offers colours only and still saves"
   await expect(page.getByRole("status").filter({ hasText: "Design saved. You're on the waitlist." })).toBeVisible();
   const prefs = await (await request.get("/api/me/prefs", { headers: asWallet(w) })).json();
   expect(prefs).toMatchObject({ cardColor: "lime", cardNftAssetId: null });
+});
+
+test("with no NFT that fits, step 2 says why and still saves the colour", async ({ page }) => {
+  const w = throwawayWallet();
+  await signInWithProof(page, w);
+  await fakeNfts(page, { list: "empty" });
+  await page.goto("/card");
+  await page.getByRole("button", { name: "Design your card" }).click();
+  await page.getByRole("radio", { name: "Midnight" }).click();
+  await page.getByRole("button", { name: "Next: add an NFT" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add an NFT (optional)" });
+  await expect(sheet.getByText("None of your NFTs can go on the card. It takes still images from verified collections, with a known file size up to 20 MB.")).toBeVisible();
+  await expect(sheet.getByRole("radiogroup", { name: "Your NFTs" }).getByRole("radio")).toHaveCount(1); // No NFT only
+  await sheet.getByRole("button", { name: "Join the waitlist" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Design saved. You're on the waitlist." })).toBeVisible();
 });
 
 test("server: the NFT list needs a wallet proof", async ({ request }) => {

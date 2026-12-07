@@ -15,7 +15,7 @@ function asset(n: number, over: Partial<DasAsset> = {}): DasAsset {
   return {
     id: ID(n),
     interface: "V1_NFT",
-    content: { files: [{ cdn_uri: `https://cdn.helius-rpc.com/cdn-cgi/image/img/${n}.png`, mime: "image/png" }] },
+    content: { files: [{ cdn_uri: `https://cdn.helius-rpc.com/cdn-cgi/image/img/${n}.png`, mime: "image/png", size: 2 * MB }] },
     grouping: [{ group_key: "collection", group_value: "Coll1111111111111111111111111111111", verified: true, collection_metadata: { name: "Kopi Cats" } }],
     creators: [{ verified: true }],
     ...over,
@@ -27,7 +27,7 @@ describe("toCardNft", () => {
     expect(toCardNft(asset(1), 20)).toEqual({ id: ID(1), collectionName: "Kopi Cats", cdnUri: "https://cdn.helius-rpc.com/cdn-cgi/image/img/1.png", mime: "image/png" });
   });
 
-  it("hides spam, burnt, unverified, collection-less, non-image, SVG, over-size and non-https items", () => {
+  it("hides spam, burnt, unverified, collection-less, non-image, SVG, over-size, unknown-size and non-https items", () => {
     const hidden: DasAsset[] = [
       asset(2, { spam: true }),
       asset(3, { burnt: true }),
@@ -38,6 +38,10 @@ describe("toCardNft", () => {
       asset(8, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/v.mp4", mime: "video/mp4" }] } }),
       asset(9, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/a.svg", mime: "image/svg+xml" }] } }),
       asset(10, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/big.png", mime: "image/png", size: 21 * MB }] } }),
+      // Strict size rule: no size, or one we can't read, means hidden.
+      asset(19, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/nosize.png", mime: "image/png" }] } }),
+      asset(20, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/junk.png", mime: "image/png", size: "big" }] } }),
+      asset(21, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/neg.png", mime: "image/png", size: -1 }] } }),
       asset(11, { content: { files: [{ cdn_uri: "http://cdn.helius-rpc.com/cdn-cgi/image/x.png", mime: "image/png" }] } }),
       asset(12, { content: { files: [] } }),
       asset(13, { interface: "FungibleToken" }),
@@ -46,15 +50,15 @@ describe("toCardNft", () => {
     for (const a of hidden) expect(toCardNft(a, 20), String(a.id)).toBeNull();
   });
 
-  it("keeps a file of exactly the limit, or of unknown size", () => {
+  it("keeps a file of known size up to exactly the limit, from size or file_size", () => {
     expect(toCardNft(asset(15, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/ok.png", mime: "image/png", size: 20 * MB }] } }), 20)).not.toBeNull();
-    expect(toCardNft(asset(16), 20)).not.toBeNull();
+    expect(toCardNft(asset(16, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/fs.png", mime: "image/png", file_size: String(3 * MB) }] } }), 20)).not.toBeNull();
     // 50 MB is one setting away (CARD_NFT_MAX_MB).
     expect(toCardNft(asset(17, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/b.png", mime: "image/png", size: 30 * MB }] } }), 50)).not.toBeNull();
   });
 
   it("never passes on names, descriptions or links", () => {
-    const withText = asset(18, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/t.png", mime: "image/png" }] } }) as DasAsset & Record<string, unknown>;
+    const withText = asset(18, { content: { files: [{ cdn_uri: "https://cdn.helius-rpc.com/cdn-cgi/image/t.png", mime: "image/png", size: MB }] } }) as DasAsset & Record<string, unknown>;
     (withText.content as Record<string, unknown>).metadata = { name: "Buy now at scam.example", description: "click", external_url: "https://scam.example" };
     expect(Object.keys(toCardNft(withText, 20)!).sort()).toEqual(["cdnUri", "collectionName", "id", "mime"]);
   });

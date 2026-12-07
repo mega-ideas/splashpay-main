@@ -3,9 +3,10 @@ import { isSafeImageUrl } from "@/lib/prefs";
 // NFTs a user may put on the Splashz Card concept (D58). Pure helpers: the
 // server route feeds them Helius DAS answers, and tests feed them fixtures.
 //
-// Only still images from verified collections, never spam, and never a source
-// file over CARD_NFT_MAX_MB when its size is known. We pass on the Helius CDN
-// copy (`cdn_uri`) only: no names, descriptions or links.
+// Only still images from verified collections, never spam, and only when the
+// source file's size is known and at most CARD_NFT_MAX_MB (strict: an unknown
+// size is hidden). We pass on the Helius CDN copy (`cdn_uri`) only: no names,
+// descriptions or links.
 
 export const CARD_NFT_DEFAULT_MAX_MB = 20;
 
@@ -66,7 +67,8 @@ export function toCardNft(asset: DasAsset, maxMb: number): CardNft | null {
   if (!mime.startsWith("image/") || mime === "image/svg+xml") return null;
   if (typeof file.cdn_uri !== "string" || !isSafeImageUrl(file.cdn_uri)) return null;
   const size = sizeBytes(file);
-  if (size !== null && size > maxMb * 1024 * 1024) return null;
+  // Strict: the size must be known, and within the limit.
+  if (size === null || size > maxMb * 1024 * 1024) return null;
 
   const name = collection.collection_metadata?.name;
   return {

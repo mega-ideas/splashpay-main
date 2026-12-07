@@ -228,7 +228,7 @@ export function CardDesigner() {
                 </div>
               )}
               {nfts.status === "ready" && nftList.length === 0 ? (
-                <p className="text-[13px] text-sub">No NFTs from verified collections in this wallet.</p>
+                <p className="text-[13px] text-sub">None of your NFTs can go on the card. It takes still images from verified collections, with a known file size up to 20 MB.</p>
               ) : null}
               {draftNft ? (
                 <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
