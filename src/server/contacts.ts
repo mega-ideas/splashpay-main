@@ -9,6 +9,7 @@ import { ensureUser, requireWallet } from "@/server/wallet-auth";
 import { WALLET_PROOF_HEADER } from "@/lib/wallet-proof";
 import { normalizeHandle } from "@/lib/handles";
 import { checkNickname } from "@/lib/nickname";
+import { addressesLookAlike } from "@/lib/lookalike";
 
 // Recipients (spec 3, 5.4). Two kinds of Splash contact:
 // - people this wallet has sent to (from transfers; public on-chain anyway);
@@ -61,10 +62,8 @@ function distance(a: string, b: string, max = 2): number {
   return prev[b.length]!;
 }
 
-/** Same first 4 and last 4 characters: the shape address-poisoning fakes. */
-export function addressesLookAlike(a: string, b: string): boolean {
-  return a !== b && a.slice(0, 4) === b.slice(0, 4) && a.slice(-4) === b.slice(-4);
-}
+// Same first or last 4 characters: the shape address-poisoning fakes (shared with Cash out).
+export { addressesLookAlike };
 
 export function handlesLookAlike(a: string, b: string): boolean {
   const x = normalizeHandle(a);
@@ -133,7 +132,8 @@ export async function listContacts(wallet: string, includeSaved: boolean): Promi
   return out;
 }
 
-async function knownTo(wallet: string, includeSaved: boolean): Promise<Contact[]> {
+/** Everyone this wallet knows: saved contacts first, then people it sent to. */
+export async function knownTo(wallet: string, includeSaved: boolean): Promise<Contact[]> {
   const [sent, saved] = await Promise.all([contactsOf(wallet, 50), includeSaved ? savedContactsOf(wallet) : Promise.resolve([])]);
   return [...saved.map((c) => ({ handle: c.handle, address: c.address })), ...sent];
 }

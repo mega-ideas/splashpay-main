@@ -19,6 +19,8 @@ const Body = z.object({
   exchange: z.enum(["hata", "blox"]),
   address: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/),
   memo: z.string().max(64).nullable().optional(),
+  /** The user ticked "I checked every character" for an address that looks like one they use. */
+  acknowledged: z.boolean().optional(),
 });
 
 export async function POST(req: Request) {

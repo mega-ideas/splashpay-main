@@ -208,6 +208,44 @@ test("add recipient: a lookalike of someone you know gets a red warning", async 
   await expect(page.getByRole("button", { name: "Save recipient" })).toBeDisabled();
 });
 
+test("add recipient: a wallet that copies the end of a known one is shown side by side", async ({ page }) => {
+  // Same last 4 as Aisyah's wallet, which is all the ··last4 label shows.
+  const poison = (AISYAH_WALLET[0] === "J" ? "K" : "J") + "z".repeat(AISYAH_WALLET.length - 5) + AISYAH_WALLET.slice(-4);
+  await signIn(page);
+  await fakeApi(page, {
+    "/api/handles/*": (route) => json(route, { handle: "aisyah_", address: poison }),
+    "/api/contacts/check": assessment({ handle: "aisyah_", address: poison, lookalike: { handle: "aisyah", address: AISYAH_WALLET } }),
+  });
+  await page.goto("/recipients/new");
+  await page.getByRole("textbox", { name: "Splashz @handle" }).fill("aisyah_");
+  await expect(page.getByText(/This looks like @aisyah/)).toBeVisible();
+  const compare = page.getByRole("group", { name: "Compare the two addresses" });
+  await expect(compare).toContainText("@aisyah_'s wallet");
+  await expect(compare).toContainText("@aisyah's wallet");
+  await expect(compare.getByLabel(poison)).toBeVisible();
+  await expect(compare.getByLabel(AISYAH_WALLET)).toBeVisible();
+  await expect(compare).toContainText("Same end. The underlined middle is different.");
+  // The matching end is dimmed, the different middle is marked.
+  const pasted = compare.getByLabel(poison);
+  expect((await pasted.locator('[data-part="different"]').allTextContents()).join("")).toBe(poison.slice(0, -4));
+  expect((await pasted.locator('[data-part="same"]').allTextContents()).join("")).toBe(AISYAH_WALLET.slice(-4));
+  await expect(page.getByRole("button", { name: "Save recipient" })).toBeDisabled();
+  await page.getByRole("checkbox", { name: "I checked it's really them" }).check();
+  await expect(page.getByRole("button", { name: "Save recipient" })).toBeEnabled();
+});
+
+test("add recipient: a name-only lookalike has no address comparison", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, {
+    "/api/handles/*": (route) => json(route, { handle: "a1syah", address: RAVI_WALLET }),
+    "/api/contacts/check": assessment({ handle: "a1syah", lookalike: { handle: "aisyah", address: AISYAH_WALLET } }),
+  });
+  await page.goto("/recipients/new");
+  await page.getByRole("textbox", { name: "Splashz @handle" }).fill("a1syah");
+  await expect(page.getByText(/This looks like @aisyah/)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Compare the two addresses" })).toHaveCount(0);
+});
+
 test("add recipient: someone already known needs no tick; yourself can't be added", async ({ page }) => {
   await signIn(page);
   await fakeApi(page, {

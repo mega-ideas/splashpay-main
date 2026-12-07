@@ -55,6 +55,17 @@ export function useWalletProof() {
 }
 
 /** JSON request with the wallet proof header. Throws the server's message on error. */
+/** A failed API call: the server's message, plus its status and whole JSON body. */
+export class RequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly data: Record<string, unknown>,
+  ) {
+    super(message);
+  }
+}
+
 export async function proofJson<T>(url: string, proof: string, body?: unknown): Promise<T> {
   const r = await fetch(url, {
     method: body === undefined ? "GET" : "POST",
@@ -65,7 +76,7 @@ export async function proofJson<T>(url: string, proof: string, body?: unknown): 
   const data = (await r.json().catch(() => ({}))) as T & { error?: string };
   if (!r.ok) {
     if (r.status === 401) sessionStorage.removeItem(key(decodeWalletProof(proof)?.wallet ?? ""));
-    throw new Error(data.error ?? `Request failed (${r.status})`);
+    throw new RequestError(data.error ?? `Request failed (${r.status})`, r.status, data as Record<string, unknown>);
   }
   return data;
 }

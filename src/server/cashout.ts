@@ -10,6 +10,8 @@ import { getFx } from "@/server/coingecko";
 import { releaseHold, releaseOldestHold, reserveDailyCap, SEND_HOLD_MS, senToTokenBase } from "@/server/spend";
 import { buildTokenTransfer, observeTransfer, resolveDestination } from "@/server/transfer";
 import { EXCHANGES, checkCashOut, cleanMemo, last4, type ExchangeId } from "@/lib/cashout";
+import { findLookalike, type KnownAddress } from "@/lib/lookalike";
+import { knownTo } from "@/server/contacts";
 import { publicConfig } from "@/lib/config";
 import { tokenByMint, tokenBySymbol, type TokenSymbol } from "@/lib/solana/tokens";
 
@@ -62,8 +64,29 @@ async function accountFor(wallet: string, exchange: ExchangeId) {
   return { user, row: rows[0] ?? null };
 }
 
-/** Save (or replace) my deposit address for an exchange. A new address starts with the first-send cap again. */
-export async function saveAccount(wallet: string, input: { exchange: ExchangeId; address: string; memo?: string | null }): Promise<ExchangeAccountView> {
+/**
+ * Addresses this wallet already uses: itself, its saved exchange addresses
+ * and its contacts. A new payout address that imitates one of them is the
+ * address-poisoning shape.
+ */
+export async function knownAddressesFor(wallet: string): Promise<KnownAddress[]> {
+  const [accounts, contacts] = await Promise.all([listAccounts(wallet), knownTo(wallet, true)]);
+  return [
+    { address: wallet, label: "your Splashz wallet" },
+    ...accounts.map((a) => ({ address: a.address, label: `your saved ${EXCHANGES[a.exchange].name} address` })),
+    ...contacts.map((c) => ({ address: c.address, label: `@${c.handle}` })),
+  ];
+}
+
+/**
+ * Save (or replace) my deposit address for an exchange. A new address starts
+ * with the first-send cap again. One that looks like an address the wallet
+ * already uses is refused (409, with `lookalike`) until the user confirms.
+ */
+export async function saveAccount(
+  wallet: string,
+  input: { exchange: ExchangeId; address: string; memo?: string | null; acknowledged?: boolean },
+): Promise<ExchangeAccountView> {
   mainnetOnly();
   const ex = EXCHANGES[input.exchange];
   let memo: string | null;
@@ -73,7 +96,12 @@ export async function saveAccount(wallet: string, input: { exchange: ExchangeId;
     throw new ApiError(400, "That memo doesn't look right. Copy it from the deposit screen.");
   }
   if (ex.memo === "required" && !memo) throw new ApiError(400, `${ex.name} needs the memo from its deposit screen.`);
-  if (input.address === wallet) throw new ApiError(400, "That's your Splash wallet. Paste the deposit address from the exchange app.");
+  if (input.address === wallet) throw new ApiError(400, "That's your Splashz wallet. Paste the deposit address from the exchange app.");
+
+  const lookalike = findLookalike(input.address, await knownAddressesFor(wallet));
+  if (lookalike && !input.acknowledged) {
+    throw new ApiError(409, `This looks like ${lookalike.label}, but it's a different address. Check every character.`, { lookalike });
+  }
 
   // Which of the exchange's tokens can this address receive?
   const accepted: string[] = [];

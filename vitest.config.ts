@@ -12,5 +12,8 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.ts"],
     environment: "node",
     testTimeout: 20_000,
+    // Several files start an in-memory Postgres and run every migration in
+    // beforeAll; in parallel that takes longer than the 10 s default.
+    hookTimeout: 60_000,
   },
 });

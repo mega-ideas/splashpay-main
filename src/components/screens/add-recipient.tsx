@@ -11,6 +11,8 @@ import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { cachedWalletProof, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { WALLET_PROOF_HEADER } from "@/lib/wallet-proof";
 import { normalizeHandle } from "@/lib/handles";
+import { addressesLookAlike } from "@/lib/lookalike";
+import { AddressCompare } from "@/components/pay/address-compare";
 import { NICKNAME_MAX, checkNickname } from "@/lib/nickname";
 import { cn } from "@/lib/cn";
 import type { Contact, RecipientAssessment } from "@/server/contacts";
@@ -202,6 +204,14 @@ function SplashUserForm({ address }: { address: string }) {
         <Warning tone="red">
           This looks like @{check.lookalike.handle} ({tail(check.lookalike.address)}), but it&apos;s a different wallet. Scammers copy names and addresses.
         </Warning>
+      ) : null}
+      {check && !check.isMe && check.lookalike && addressesLookAlike(check.lookalike.address, found!.address) ? (
+        <AddressCompare
+          candidate={found!.address}
+          candidateLabel={`@${found!.handle}'s wallet`}
+          known={check.lookalike.address}
+          knownLabel={`@${check.lookalike.handle}'s wallet`}
+        />
       ) : null}
       {check && !check.isMe && check.firstTime && !check.lookalike && !check.handleMoved ? (
         <Warning tone="gold">

@@ -3,7 +3,7 @@
 import { networkFeeLabel } from "@/lib/fees";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bank, CaretRight, ClipboardText, Coins, Money, Plus, ShieldCheck, WarningCircle } from "@phosphor-icons/react";
+import { Bank, CaretRight, ClipboardText, Coins, Money, Plus, ShieldCheck, ShieldWarning, WarningCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -14,7 +14,9 @@ import { SuccessTick } from "@/components/pay/success-tick";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, usePrices } from "@/lib/client/hooks";
 import { base64ToBytes } from "@/lib/client/pay";
-import { cachedWalletProof, pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
+import { cachedWalletProof, pollRecord, proofJson, RequestError, useWalletProof } from "@/lib/client/wallet-proof";
+import { findLookalike, type KnownAddress } from "@/lib/lookalike";
+import { AddressCompare, AddressText } from "@/components/pay/address-compare";
 import { EXCHANGES, FIRST_SEND_CAP_SEN, checkCashOut, type ExchangeId } from "@/lib/cashout";
 import { formatUnits, parseRinggit, senToMyrcBase, senToUsdBase } from "@/lib/money";
 import { EASE } from "@/lib/motion";
@@ -60,12 +62,15 @@ function AddressSheet({
   onClose,
   onSaved,
   existing,
+  known,
 }: {
   exchange: ExchangeId;
   open: boolean;
   onClose: () => void;
   onSaved: (a: Account) => void;
   existing: Account | null;
+  /** Addresses this wallet already uses, to catch a lookalike as soon as it's pasted. */
+  known: KnownAddress[];
 }) {
   const ex = EXCHANGES[exchange];
   const getProof = useWalletProof();
@@ -73,7 +78,14 @@ function AddressSheet({
   const [memo, setMemo] = useState(existing?.memo ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const valid = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr.trim());
+  const [serverLook, setServerLook] = useState<{ address: string; look: KnownAddress } | null>(null);
+  const [ackedFor, setAckedFor] = useState<string | null>(null);
+  const a = addr.trim();
+  const valid = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
+  // Checked here against the addresses on this screen, and by the server
+  // against contacts too; either one asks for a tick before saving.
+  const look = valid ? (findLookalike(a, known) ?? (serverLook?.address === a ? serverLook.look : null)) : null;
+  const acked = ackedFor === a;
 
   async function paste() {
     try {
@@ -90,11 +102,22 @@ function AddressSheet({
     try {
       // Changing where money is paid out needs a signature from the last 10 minutes.
       const proof = await getProof({ fresh: true });
-      const r = await proofJson<{ account: Account }>("/api/cash-out/accounts", proof, { exchange, address: addr.trim(), memo: memo.trim() || null });
+      const r = await proofJson<{ account: Account }>("/api/cash-out/accounts", proof, {
+        exchange,
+        address: a,
+        memo: memo.trim() || null,
+        acknowledged: Boolean(look && acked),
+      });
       onSaved(r.account);
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save that address.");
+      const found = e instanceof RequestError && e.status === 409 ? (e.data.lookalike as KnownAddress | undefined) : undefined;
+      if (found?.address && found.label) {
+        setServerLook({ address: a, look: { address: found.address, label: found.label } });
+        setError(null);
+      } else {
+        setError(e instanceof Error ? e.message : "Couldn't save that address.");
+      }
     } finally {
       setBusy(false);
     }
@@ -132,6 +155,27 @@ function AddressSheet({
         />
       </label>
       {addr && !valid ? <p className="mt-2 px-1 text-[13px] text-red">That doesn&apos;t look like a Solana address.</p> : null}
+      {look ? (
+        <div className="mt-3 space-y-2.5">
+          <p role="alert" className="flex items-start gap-2 rounded-2xl px-3.5 py-3 text-[14px]" style={{ background: "var(--chip-red-bg)", color: "var(--red-text)" }}>
+            <ShieldWarning size={20} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              <strong>This looks like {look.label}, but it&apos;s a different address.</strong> Scammers make addresses with the same start or end and slip
+              them into your history. Copy it again from the {ex.name} app&apos;s deposit screen.
+            </span>
+          </p>
+          <AddressCompare candidate={a} candidateLabel="You pasted" known={look.address} knownLabel={look.label[0]!.toUpperCase() + look.label.slice(1)} />
+          <label className="flex min-h-11 items-center gap-3 px-1 text-[14px] font-semibold">
+            <input type="checkbox" checked={acked} onChange={(e) => setAckedFor(e.target.checked ? a : null)} className="h-5 w-5 shrink-0 accent-[var(--text)]" />
+            I checked every character. It&apos;s my {ex.name} address.
+          </label>
+        </div>
+      ) : valid ? (
+        <div className="mt-3 px-1">
+          <p className="text-[12px] font-semibold text-sub">Check it matches the {ex.name} app</p>
+          <AddressText address={a} />
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="mt-2 px-1 text-[13px] font-semibold text-red">
           {error}
@@ -141,7 +185,7 @@ function AddressSheet({
         <ShieldCheck size={18} weight="fill" className="mt-0.5 shrink-0 text-green" />
         Your first send to a new address is capped at RM 20. {ex.name} does its own ID checks; Splashz sends it no ID data.
       </p>
-      <PillButton size="lg" className="mt-4" disabled={!valid || busy} onClick={save}>
+      <PillButton size="lg" className="mt-4" disabled={!valid || busy || Boolean(look && !acked)} onClick={save}>
         {busy ? "Checking address…" : "Save address"}
       </PillButton>
     </Sheet>
@@ -486,6 +530,10 @@ export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boole
           exchange={editing}
           open
           existing={accounts?.find((a) => a.exchange === editing) ?? null}
+          known={[
+            ...(address ? [{ address, label: "your Splashz wallet" }] : []),
+            ...(accounts ?? []).map((a) => ({ address: a.address, label: `your saved ${EXCHANGES[a.exchange].name} address` })),
+          ]}
           onClose={() => setEditing(null)}
           onSaved={(a) => setAccounts((prev) => [...(prev ?? []).filter((x) => x.exchange !== a.exchange), a])}
         />
