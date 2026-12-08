@@ -110,7 +110,7 @@ export async function buildSend(input: {
   const max = maxSendSen();
   if (input.amountSen > max) throw new ApiError(400, `One send can be up to RM ${(Number(max) / 100).toLocaleString("en-MY")}.`);
   const to = await lookupHandle(input.toHandle);
-  if (!to) throw new ApiError(404, "No Splash user with that handle.");
+  if (!to) throw new ApiError(404, "No Splashz user with that handle.");
   if (input.expect && to.address !== input.expect.address) throw new ApiError(409, input.expect.moved);
   if (to.address === input.from) throw new ApiError(400, "That's you.");
   const t = token(input.symbol);
@@ -126,6 +126,7 @@ export async function buildSend(input: {
   });
   return {
     ...built,
+    holdId: hold,
     to,
     symbol: t.symbol,
     mint: t.mint,
@@ -151,7 +152,7 @@ export async function recordSend(input: {
 }) {
   const looked = input.toAddress ? null : await lookupHandle(input.toHandle);
   const toAddress = input.toAddress ?? looked?.address;
-  if (!toAddress) throw new ApiError(404, "No Splash user with that handle.");
+  if (!toAddress) throw new ApiError(404, "No Splashz user with that handle.");
   // The handle as it was when the send was built, for the receipt.
   const to = { handle: normalizeHandle(input.toHandle), address: toAddress };
   const t = token(input.symbol);

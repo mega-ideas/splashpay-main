@@ -7,7 +7,7 @@ import { DEVNET_USDC, E2E_SHOP_WALLET } from "./addresses";
 
 const usdc = { symbol: "USDC", mint: DEVNET_USDC, decimals: 6, tokenProgram: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", peg: "USD", name: "US dollar stablecoin (devnet)", badge: "var(--orb-blue)" };
 
-const shopWallet = { ok: true, wallet: E2E_SHOP_WALLET, detail: "Shop wallet matches Splash Menus listing" };
+const shopWallet = { ok: true, wallet: E2E_SHOP_WALLET, detail: "Shop wallet matches Splashz Menus listing" };
 
 export function usdcQuote(totalSen: number) {
   // RM 12.50 / 4.19 = 2.983293 USDC.

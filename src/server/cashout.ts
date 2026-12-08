@@ -183,6 +183,7 @@ export async function buildCashOut(wallet: string, input: { exchange: ExchangeId
   });
   return {
     ...built,
+    holdId: hold,
     account: view(row),
     symbol: token.symbol,
     decimals: token.decimals,

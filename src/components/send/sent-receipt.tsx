@@ -8,6 +8,7 @@ import { Amount } from "@/components/glass/amount";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { formatRinggit, formatUnits } from "@/lib/money";
 import { solscanTx } from "@/lib/config";
+import { networkFeeLabel } from "@/lib/fees";
 import { cn } from "@/lib/cn";
 import {
   draftedBy,
@@ -63,7 +64,7 @@ export function SentReceipt({
     { label: "Paid with", value: tokenAmt },
     ...(role !== "sender" ? [{ label: "From", value: partyLine(mine?.fromHandle, receipt.from) }] : []),
     ...(role !== "receiver" ? [{ label: "To", value: partyLine(mine?.toHandle, receipt.to) }] : []),
-    { label: "Network fee", value: "Free" },
+    { label: "Network fee", value: networkFeeLabel() },
   ];
   const drafted = draftedBy(mine?.via, role);
   if (drafted) rows.push({ label: "Drafted by", value: drafted });

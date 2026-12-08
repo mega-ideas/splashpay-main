@@ -195,6 +195,30 @@ describe("daily-limit holds", () => {
     await reserveDailyCap({ wallet: w, amountSen: CAP, kind: "send", expiresAt: later() });
   });
 
+  it("closing the sheet gives back only your own unrecorded hold", async () => {
+    const { keepHoldForDay, releaseOwnHold, reserveDailyCap, spentTodaySen } = await import("@/server/spend");
+    const { getFx } = await import("@/server/coingecko");
+    const fx = await getFx();
+    const me = wallet();
+    const other = wallet();
+    const mine = await reserveDailyCap({ wallet: me, amountSen: 7_000n, kind: "send", expiresAt: later() });
+    const theirs = await reserveDailyCap({ wallet: other, amountSen: 3_000n, kind: "send", expiresAt: later() });
+    // Someone else's id does nothing.
+    await releaseOwnHold(me, theirs);
+    expect(await spentTodaySen(other, fx)).toBe(3_000n);
+    await releaseOwnHold(me, mine);
+    expect(await spentTodaySen(me, fx)).toBe(0n);
+    // A hold already tied to a landed transaction stays.
+    await reserveDailyCap({ wallet: me, amountSen: 5_000n, kind: "earn", expiresAt: later() });
+    await keepHoldForDay({ wallet: me, amountSen: 5_000n, txSig: "6".repeat(88) });
+    const { getDb } = await import("@/server/db");
+    const { spendHolds } = await import("@/server/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const [kept] = await (await getDb()).select({ id: spendHolds.id }).from(spendHolds).where(eq(spendHolds.wallet, me));
+    await releaseOwnHold(me, kept!.id);
+    expect(await spentTodaySen(me, fx)).toBe(5_000n);
+  });
+
   it("releaseOldestHold drops one live build hold of that kind", async () => {
     const { releaseOldestHold, reserveDailyCap, spentTodaySen } = await import("@/server/spend");
     const { getFx } = await import("@/server/coingecko");

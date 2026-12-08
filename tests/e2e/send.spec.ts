@@ -36,7 +36,7 @@ test("send to @handle: lookup, keypad, first-time check, and the test wallet can
   let body: Record<string, unknown> | null = null;
   await fakeApi(page, {
     "/api/handles/*": (route) =>
-      route.request().url().endsWith("/aisyah") ? json(route, found("aisyah", AISYAH_WALLET)) : json(route, { error: "No Splash user with that handle." }, 404),
+      route.request().url().endsWith("/aisyah") ? json(route, found("aisyah", AISYAH_WALLET)) : json(route, { error: "No Splashz user with that handle." }, 404),
     "/api/send/build": async (route) => {
       body = route.request().postDataJSON();
       await json(route, built(true));

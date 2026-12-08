@@ -8,7 +8,8 @@ import { Amount } from "@/components/glass/amount";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { DemoShopBanner } from "@/components/shell/judge-chip";
-import { formatUnits } from "@/lib/money";
+import { formatRinggit, formatUnits } from "@/lib/money";
+import { networkFeeLabel } from "@/lib/fees";
 import { solscanTx, publicConfig } from "@/lib/config";
 import { tokenByMint } from "@/lib/solana/tokens";
 import { formatMytDateTime, rateLine, tableLabel } from "@/lib/orders/pay";
@@ -42,14 +43,14 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
     { label: paid ? "Paid with" : "Paying with", value: paidWith },
     ...(swapped ? [{ label: "Café got", value: settleText }] : []),
     ...(order.payRateMicro && pay ? [{ label: "Rate", value: rateLine(pay.symbol, BigInt(order.payRateMicro)) }] : []),
-    { label: "Network fee", value: "Free" },
+    { label: "Network fee", value: networkFeeLabel() },
     { label: "Order", value: `#${String(order.orderSeq).padStart(4, "0")} · ${tableLabel(order.table)}` },
     { label: "Items", value: order.lines.map((l) => `${l.qty}× ${l.name}`).join(", ") },
   ];
   const time = order.paidAt ?? order.createdAt;
 
   async function share() {
-    const text = `Paid ${order.shop.name} RM ${(order.totalSen / 100).toFixed(2)} with Splashz`;
+    const text = `Paid ${order.shop.name} ${formatRinggit(order.totalSen)} with Splashz`;
     if (navigator.share) await navigator.share({ title: "Splashz receipt", text, url: location.href }).catch(() => {});
     else await navigator.clipboard?.writeText(`${text} ${location.href}`);
   }
@@ -115,9 +116,15 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
         <PillButton variant="secondary" size="lg" onClick={share}>
           <Export size={20} /> Share
         </PillButton>
-        <PillLink href="/" size="lg">
-          Done
-        </PillLink>
+        {order.status === "expired" ? (
+          <PillLink href={`/m/${order.shop.slug}/t/${encodeURIComponent(order.table)}`} size="lg">
+            Order again
+          </PillLink>
+        ) : (
+          <PillLink href="/" size="lg">
+            Done
+          </PillLink>
+        )}
       </div>
     </main>
   );

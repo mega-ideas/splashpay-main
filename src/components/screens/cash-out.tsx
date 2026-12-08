@@ -14,7 +14,7 @@ import { SuccessTick } from "@/components/pay/success-tick";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, usePrices } from "@/lib/client/hooks";
 import { base64ToBytes } from "@/lib/client/pay";
-import { cachedWalletProof, pollRecord, proofJson, RequestError, useWalletProof } from "@/lib/client/wallet-proof";
+import { cachedWalletProof, pollRecord, proofJson, releaseHoldQuietly, RequestError, useWalletProof } from "@/lib/client/wallet-proof";
 import { findLookalike, type KnownAddress } from "@/lib/lookalike";
 import { AddressCompare, AddressText } from "@/components/pay/address-compare";
 import { EXCHANGES, FIRST_SEND_CAP_SEN, checkCashOut, type ExchangeId } from "@/lib/cashout";
@@ -36,6 +36,8 @@ interface Account {
 
 interface Built {
   wire: string;
+  /** What the build set aside against today's limit (given back if the sheet closes unsigned). */
+  holdId?: string;
   simulation: { ok: boolean; error: string | null };
   account: Account;
   symbol: TokenSymbol;
@@ -213,7 +215,7 @@ function MoneyGramRow({ flagOn }: { flagOn: boolean }) {
   );
 }
 
-export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boolean }) {
+export function CashOutScreen({ moneygramFlag = false, initialRoute = "hata" }: { moneygramFlag?: boolean; initialRoute?: ExchangeId }) {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
   const balances = useBalances(address);
@@ -222,12 +224,14 @@ export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boole
 
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [unlockError, setUnlockError] = useState<string | null>(null);
-  const [route, setRoute] = useState<ExchangeId>("hata");
+  const [route, setRoute] = useState<ExchangeId>(initialRoute);
   const [editing, setEditing] = useState<ExchangeId | null>(null);
   const [amount, setAmount] = useState("20");
   const [picked, setPicked] = useState<TokenSymbol | null>(null);
   const [built, setBuilt] = useState<Built | null>(null);
   const [sheet, setSheet] = useState(false);
+  // Once the wallet has signed, the amount stays held even if the sheet closes.
+  const [signed, setSigned] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -291,6 +295,7 @@ export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boole
       const proof = await getProof();
       const b = await proofJson<Built>("/api/cash-out/build", proof, { exchange: route, symbol, amountSen: sen.toString() });
       setBuilt(b);
+      setSigned(false);
       setSheet(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't prepare the cash out.");
@@ -304,8 +309,18 @@ export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boole
     setBusy(true);
     setError(null);
     setStatus("Waiting for your approval…");
+    let signature: string;
     try {
-      const signature = await wallet.signAndSend(base64ToBytes(built.wire));
+      signature = await wallet.signAndSend(base64ToBytes(built.wire));
+    } catch (e) {
+      // The wallet may fail after sending: don't promise no money moved.
+      setError(e instanceof Error ? e.message : "The cash out didn't go through.");
+      setBusy(false);
+      setStatus(null);
+      return;
+    }
+    setSigned(true);
+    try {
       setStatus("Checking on Solana…");
       const proof = await getProof();
       const r = await pollRecord(() =>
@@ -317,7 +332,8 @@ export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boole
       balances.reload();
       void unlock(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The cash out didn't go through. No money moved.");
+      const why = e instanceof Error ? e.message : "We couldn't confirm the cash out yet.";
+      setError(`${why} Check Solscan before sending again.`);
     } finally {
       setBusy(false);
       setStatus(null);
@@ -463,7 +479,7 @@ export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boole
       <GlassCard data-rise className="flex items-start gap-3 p-4">
         <ShieldCheck size={20} weight="fill" className="mt-0.5 shrink-0 text-teal" />
         <p className="text-[14px]">
-          You send to your own {ex.name} account. Then {ex.next.charAt(0).toLowerCase() + ex.next.slice(1)} First send is capped at RM {String(FIRST_SEND_CAP_SEN / 100n)}. Hata trading fee 0–0.4%.
+          You send to your own {ex.name} account. Then {ex.next.charAt(0).toLowerCase() + ex.next.slice(1)} First send is capped at RM {String(FIRST_SEND_CAP_SEN / 100n)}.{route === "hata" ? " Hata trading fee 0–0.4%." : ""}
         </p>
       </GlassCard>
 
@@ -519,7 +535,7 @@ export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boole
       </div>
 
       {account && MAINNET ? (
-        <button type="button" onClick={() => setEditing(route)} className="-mt-16 mb-12 self-start px-1 text-[13px] font-semibold text-sub underline-offset-2 hover:underline">
+        <button type="button" onClick={() => setEditing(route)} className="-mt-16 mb-12 min-h-11 self-start px-1 text-[13px] font-semibold text-sub underline-offset-2 hover:underline">
           Change my {ex.name} address
         </button>
       ) : null}
@@ -542,7 +558,10 @@ export function CashOutScreen({ moneygramFlag = false }: { moneygramFlag?: boole
       {built ? (
         <ApproveSheet
           open={sheet}
-          onClose={() => setSheet(false)}
+          onClose={() => {
+            if (!signed) releaseHoldQuietly(address, built.holdId);
+            setSheet(false);
+          }}
           title="Cash out"
           head={
             <>

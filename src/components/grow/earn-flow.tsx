@@ -11,7 +11,7 @@ import { Sheet } from "@/components/glass/sheet";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, useJson, usePrices } from "@/lib/client/hooks";
-import { pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
+import { pollRecord, proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
 import { base64ToBytes, waitForSignature } from "@/lib/client/pay";
 import { formatBps } from "@/lib/earn";
 import { formatUnits, parseDecimal, usdBaseToSen } from "@/lib/money";
@@ -41,6 +41,13 @@ interface BuiltEarn {
   kind: "deposit" | "withdraw";
   amountBase: string;
   simulation: { ok: boolean; error: string | null };
+  holdId?: string;
+}
+
+/** ", 8 Dec 2026" from when the server read the rate, or nothing. */
+function rateDate(iso: string | undefined): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isNaN(t) ? "" : `, ${new Date(t).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
 export function usdc(base: string | bigint, frac = 2) {
@@ -102,6 +109,8 @@ export function EarnActions({
   }
   const [built, setBuilt] = useState<BuiltEarn | null>(null);
   const [sheet, setSheet] = useState(false);
+  // Once the wallet has signed, the deposit stays held even if the sheet closes.
+  const [signed, setSigned] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +128,7 @@ export function EarnActions({
     }
   }
   const limit = entry === "deposit" ? walletUsdc : position;
+  if (amountBase !== null && !rate) inputError = "Prices are unavailable right now. Try again in a minute.";
   if (amountBase !== null && amountBase !== "max" && amountBase > limit) inputError = entry === "deposit" ? "More than the USDC in your wallet." : "More than you have in Earn.";
   const shownBase = amountBase === "max" ? position : amountBase;
   const block = earnBlock({
@@ -146,6 +156,7 @@ export function EarnActions({
       const proof = await getProof();
       const b = await proofJson<BuiltEarn>("/api/earn/build", proof, { kind: entry, owner: address, amountBase: amountBase === "max" ? "max" : amountBase.toString() });
       setBuilt(b);
+      setSigned(false);
       setEntry(null);
       setSheet(true);
     } catch (e) {
@@ -163,6 +174,7 @@ export function EarnActions({
     let signature: string;
     try {
       signature = await wallet.signAndSend(base64ToBytes(built.wire));
+      setSigned(true);
     } catch (e) {
       // The wallet may fail after sending: don't promise no money moved.
       setError(e instanceof Error ? e.message : "That didn't go through.");
@@ -279,7 +291,10 @@ export function EarnActions({
       {built && d ? (
         <ApproveSheet
           open={sheet}
-          onClose={() => setSheet(false)}
+          onClose={() => {
+            if (!signed) releaseHoldQuietly(address, built.holdId);
+            setSheet(false);
+          }}
           title={built.kind === "deposit" ? "Add to Earn" : "Withdraw"}
           head={
             <>
@@ -288,11 +303,11 @@ export function EarnActions({
               </Orb>
               <div>
                 <p className="text-[17px] font-bold">Jupiter Lend USDC</p>
-                <p className="text-[13px] text-sub">Today {formatBps(d.vault.rateBps)} a year · variable</p>
+                <p className="text-[13px] text-sub">Today {formatBps(d.vault.rateBps)} a year · variable · Jupiter Lend{rateDate(d.asOf)}</p>
               </div>
             </>
           }
-          amountSen={rate ? usdBaseToSen(BigInt(built.amountBase), rate) : 0n}
+          amountSen={usdBaseToSen(BigInt(built.amountBase), rate ?? 0n)}
           summary={`${usdc(built.amountBase)} USDC ${built.kind === "deposit" ? "from your wallet" : "back to your wallet"}`}
           rows={[
             { label: built.kind === "deposit" ? "From" : "To", value: "Your Splashz wallet" },
@@ -304,7 +319,7 @@ export function EarnActions({
             { label: "Rate source", value: "Jupiter Lend API" },
           ]}
           notice={<p className="px-1 text-[12px] text-sub">{EARN_RISK}</p>}
-          checks={{ ok: true, text: "Test run: your USDC moves by exactly this amount" }}
+          checks={built.simulation.ok ? { ok: true, text: "Test run: your USDC moves by exactly this amount" } : undefined}
           simulation={{ ran: true, ok: built.simulation.ok, error: built.simulation.error }}
           confirmLabel={built.kind === "deposit" ? "Add to Earn" : "Withdraw"}
           onConfirm={confirm}

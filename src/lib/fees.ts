@@ -4,5 +4,5 @@ import { publicConfig } from "@/lib/config";
 // can't claim Splash pays when it doesn't.
 
 export function networkFeeLabel(sponsored: boolean = publicConfig.feesSponsored): string {
-  return sponsored ? "Paid by Splash" : "Under RM 0.01, from your SOL";
+  return sponsored ? "Paid by Splashz" : "Under RM 0.01, from your SOL";
 }

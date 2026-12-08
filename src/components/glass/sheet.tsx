@@ -26,13 +26,20 @@ export function Sheet({
   const panel = useRef<HTMLDivElement>(null);
   const controls = useDragControls();
   const returnFocus = useRef<HTMLElement | null>(null);
+  // Parents often pass a fresh inline onClose each render. Read the latest one
+  // through a ref so the open effect runs once per opening: re-running it
+  // would steal focus from the sheet's inputs on every keystroke.
+  const latest = useRef({ onClose, dismissible });
+  useEffect(() => {
+    latest.current = { onClose, dismissible };
+  });
 
   useEffect(() => {
     if (!open) return;
     returnFocus.current = document.activeElement as HTMLElement | null;
     const t = window.setTimeout(() => panel.current?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && dismissible) onClose();
+      if (e.key === "Escape" && latest.current.dismissible) latest.current.onClose();
     };
     document.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
@@ -43,7 +50,7 @@ export function Sheet({
       document.body.style.overflow = prevOverflow;
       returnFocus.current?.focus?.();
     };
-  }, [open, onClose, dismissible]);
+  }, [open]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (dismissible && (info.offset.y > 120 || info.velocity.y > 600)) onClose();
@@ -68,7 +75,7 @@ export function Sheet({
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            className="glass-sheet relative w-full max-w-[440px] mx-2 mb-2 px-5 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] outline-none"
+            className="glass-sheet relative mx-2 mb-2 max-h-[92dvh] w-full max-w-[440px] overflow-y-auto overscroll-contain px-5 pt-3 pb-[calc(16px+env(safe-area-inset-bottom))] outline-none"
             initial={{ y: "100%" }}
             animate={{ y: 0, transition: SHEET_SPRING }}
             exit={{ y: "100%", transition: { duration: 0.24, ease: EASE.exit } }}

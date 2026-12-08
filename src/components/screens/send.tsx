@@ -17,7 +17,7 @@ import { useContacts } from "@/components/screens/recipients";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, useJson, usePrices } from "@/lib/client/hooks";
 import { base64ToBytes } from "@/lib/client/pay";
-import { pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
+import { pollRecord, proofJson, releaseHoldQuietly, RequestError, useWalletProof } from "@/lib/client/wallet-proof";
 import { checkHandle, normalizeHandle } from "@/lib/handles";
 import { formatUnits, senToMyrcBase, senToUsdBase } from "@/lib/money";
 import { EASE } from "@/lib/motion";
@@ -44,6 +44,8 @@ function Avatar({ handle, size = "lg" }: { handle: string; size?: "md" | "lg" })
 
 interface Built {
   wire: string;
+  /** What the build set aside against today's limit (given back if the sheet closes unsigned). */
+  holdId?: string;
   simulation: { ok: boolean; error: string | null };
   to: { handle: string; address: string };
   symbol: TokenSymbol;
@@ -160,7 +162,7 @@ function SendToChoice() {
               </Orb>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold">Splashz user to Splashz user</span>
-                <span className="block text-[13px] text-sub">Free · arrives in seconds</span>
+                <span className="block text-[13px] text-sub">{publicConfig.feesSponsored ? "Free · arrives in seconds" : "Arrives in seconds"}</span>
               </span>
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: "var(--teal-text)" }} />
             </div>
@@ -209,6 +211,8 @@ export function SendScreen({
   const [picked, setPicked] = useState<TokenSymbol | null>(initialToken);
   const [built, setBuilt] = useState<Built | null>(null);
   const [sheet, setSheet] = useState(false);
+  // Once the wallet has signed, the amount stays held even if the sheet closes.
+  const [signed, setSigned] = useState(false);
   const [acked, setAcked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -294,6 +298,7 @@ export function SendScreen({
         amountSen: sen.toString(),
       });
       setBuilt(b);
+      setSigned(false);
       setAcked(!b.firstTime);
       setSheet(true);
     } catch (e) {
@@ -311,6 +316,7 @@ export function SendScreen({
     let signature: string;
     try {
       signature = await wallet.signAndSend(base64ToBytes(built.wire));
+      setSigned(true);
     } catch (e) {
       // The wallet may fail after sending: don't promise no money moved.
       setError(e instanceof Error ? e.message : "The send didn't go through.");
@@ -348,7 +354,13 @@ export function SendScreen({
       balances.reload();
       contacts.reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "We couldn't confirm the send yet. Check Recent activity before sending again.");
+      setError(
+        e instanceof RequestError
+          ? `${e.message} Check Recent activity or Solscan before sending again.`
+          : e instanceof Error
+            ? e.message
+            : "We couldn't confirm the send yet. Check Recent activity before sending again.",
+      );
     } finally {
       setBusy(false);
       setStatus(null);
@@ -548,7 +560,10 @@ export function SendScreen({
       {built ? (
         <ApproveSheet
           open={sheet}
-          onClose={() => setSheet(false)}
+          onClose={() => {
+            if (!signed) releaseHoldQuietly(address, built.holdId);
+            setSheet(false);
+          }}
           title="Send"
           head={
             <>

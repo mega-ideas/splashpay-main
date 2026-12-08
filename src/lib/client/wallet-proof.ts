@@ -90,8 +90,11 @@ export async function pollRecord<T extends { status: string }>(post: () => Promi
     try {
       const r = await post();
       if (r.status !== "pending") return r;
-    } catch {
-      /* transient: keep trying */
+    } catch (e) {
+      // A refusal (bad request, signed out, not found) won't fix itself:
+      // stop and let the screen say so. Rate limits, server errors and
+      // network drops are transient: keep trying.
+      if (e instanceof RequestError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) throw e;
     }
     await new Promise((res) => setTimeout(res, n < 5 ? 1200 : 2500));
   }
@@ -102,6 +105,23 @@ export async function pollRecord<T extends { status: string }>(post: () => Promi
 export function cachedProofHeaders(wallet: string | null): Record<string, string> {
   const proof = cachedWalletProof(wallet);
   return proof ? { [WALLET_PROOF_HEADER]: proof } : {};
+}
+
+/**
+ * The approve sheet closed without signing: give the amount set aside for
+ * this build back to today's limit. Best effort, and never asks to sign: with
+ * no cached proof the hold simply runs out on its own after a few minutes.
+ */
+export function releaseHoldQuietly(wallet: string | null | undefined, holdId: string | null | undefined): void {
+  if (!wallet || !holdId || typeof window === "undefined") return;
+  const proof = cachedWalletProof(wallet);
+  if (!proof) return;
+  void fetch("/api/holds/release", {
+    method: "POST",
+    headers: { "content-type": "application/json", [WALLET_PROOF_HEADER]: proof },
+    body: JSON.stringify({ id: holdId }),
+    keepalive: true,
+  }).catch(() => undefined);
 }
 
 /** Drop this browser's cached proof (the server refused it). */

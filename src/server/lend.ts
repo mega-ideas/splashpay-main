@@ -183,6 +183,8 @@ export interface BuiltEarn {
   kind: "deposit" | "withdraw";
   amountBase: string;
   simulation: Simulation;
+  /** A deposit's hold against today's limit (given back if the sheet closes unsigned). */
+  holdId?: string;
 }
 
 /** The owner's account for the vault's share token (its program is read from the mint). */
@@ -215,7 +217,8 @@ export async function buildEarn(input: { kind: "deposit" | "withdraw"; owner: st
     hold = await reserveDailyCap({ wallet: input.owner, amountSen: valueSen(token, amount, fx), kind: "earn", expiresAt: new Date(Date.now() + SEND_HOLD_MS), fx });
   }
   try {
-    return await buildChecked(input.kind, input.owner, token, amount);
+    const built = await buildChecked(input.kind, input.owner, token, amount);
+    return hold ? { ...built, holdId: hold } : built;
   } catch (e) {
     if (hold) await releaseHold(hold).catch(() => undefined);
     throw e;

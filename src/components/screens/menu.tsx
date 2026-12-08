@@ -16,7 +16,7 @@ import { MenuIcon } from "@/components/shop/menu-icon";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { PayReviewScreen, defaultPick, optionStates } from "@/components/pay/pay-review";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
-import { proofJson, useWalletProof } from "@/lib/client/wallet-proof";
+import { proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
 import { postJson, useBalances } from "@/lib/client/hooks";
 import { base64ToBytes, waitForPaid } from "@/lib/client/pay";
 import { formatRinggit, formatUnits } from "@/lib/money";
@@ -170,9 +170,12 @@ export function MenuScreen({
     const proof = await getProof().catch(() => null);
     const result = proof ? await waitForPaid(checkout.orderId, signature, proof) : null;
     if (result?.status === "rejected") {
+      // This order can't be paid again: close it so the next tap starts fresh.
       setError(result.message ?? "That payment didn't match the order.");
       setPaying(false);
       setStatus(null);
+      releaseHoldQuietly(wallet.address, checkout.orderId);
+      setOpen(false);
       return;
     }
     // Paid, expired or still confirming: the receipt shows which, and keeps checking.
@@ -361,6 +364,9 @@ export function MenuScreen({
         <ApproveSheet
           open={open}
           onClose={() => {
+            // Closed without paying: the bill goes back to today's limit (the
+            // next "Pay" builds a fresh order).
+            releaseHoldQuietly(wallet.address, checkout.orderId);
             setOpen(false);
             setError(null);
           }}
@@ -390,7 +396,7 @@ export function MenuScreen({
           rows={[
             { label: "Pay with", value: payText },
             { label: "Shop gets", value: `${formatRinggit(q.totalSen)} as ${q.settle.token.symbol}` },
-            { label: "Network fee", value: "Free for you" },
+            { label: "Network fee", value: networkFeeLabel() },
           ]}
           details={[
             { label: "From", value: wallet.address ? `Your wallet · ${short(wallet.address)}` : "Your wallet" },
@@ -420,7 +426,6 @@ export function MenuScreen({
                 ]
               : []),
             { label: "Rate", value: `${rateLine(paySym, BigInt(q.payRateMicro))} · CoinGecko${q.stale ? " (last good)" : ""}` },
-            { label: "Network fee", value: networkFeeLabel() },
             { label: "Splashz fee", value: "RM 0.00" },
             { label: "Order", value: `#${String(checkout.orderSeq).padStart(4, "0")} · ${where}` },
             { label: "Payment ID", value: checkout.memo },

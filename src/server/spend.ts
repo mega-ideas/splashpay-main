@@ -99,6 +99,16 @@ export async function releaseHold(id: string): Promise<void> {
 }
 
 /**
+ * The user closed the approve sheet without signing: give the amount back to
+ * today's limit. Only this wallet's own hold, and only while nothing has been
+ * recorded against it. Anything that lands later still counts once recorded.
+ */
+export async function releaseOwnHold(wallet: string, id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete(spendHolds).where(and(eq(spendHolds.id, id), eq(spendHolds.wallet, wallet), isNull(spendHolds.txSig)));
+}
+
+/**
  * A send or cash-out was recorded (it now counts as a transfer): drop the
  * oldest live hold of that kind for the wallet. If the user built twice and
  * sent once, the other hold runs out on its own.
