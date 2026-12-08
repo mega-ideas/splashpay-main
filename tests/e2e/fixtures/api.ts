@@ -165,6 +165,15 @@ export const test = base.extend<{ api: void }>({
       // Never reach real price or chain data from the browser, and never load
       // remote coin images: every network answer in a test is a fixture.
       await page.route(/coingecko\.com|solana\.com|helius|jup\.ag/, (r) => r.abort());
+      // Trade asks once about futures experience. Answer it for every test
+      // except the test of that question (it sets e2e-ask-level, then reloads).
+      await page.addInitScript(() => {
+        try {
+          if (!localStorage.getItem("e2e-ask-level")) localStorage.setItem("splashz-trade-level:v1", "experienced");
+        } catch {
+          /* no storage */
+        }
+      });
       await fakeApi(page, defaults);
       await use();
     },

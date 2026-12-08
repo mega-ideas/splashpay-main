@@ -64,11 +64,11 @@ const SECTIONS: Array<{ title: string; items: Item[] }> = [
     ],
   },
   {
-    title: "Grow",
+    title: "Earn",
     items: [
       { label: "Explore", href: "/grow/explore", tone: "green", Icon: Compass },
       { label: "Funds", href: "/grow/funds", soon: true, tone: "teal", Icon: Scales },
-      { label: "Market", href: "/market", tone: "blue", Icon: ChartLineUp },
+      { label: "Trade", href: "/trade", tone: "blue", Icon: ChartLineUp },
       { label: "Business", href: "/business", tone: "gold", Icon: Briefcase },
     ],
   },

@@ -8,17 +8,17 @@ import { PillButton } from "@/components/glass/pill-button";
 import { PERPS_URL } from "@/lib/market";
 import { cn } from "@/lib/cn";
 
-const RISKS = [
-  "Leverage can wipe out your whole deposit in minutes.",
-  "Your position can be closed automatically (liquidated) if the price moves against you.",
+export const PERPS_RISKS = [
+  "Perpetual futures use leverage and funding fees, so they're not Shariah-compliant.",
+  "Trade at your own risk. Leverage can wipe out your whole deposit in minutes, and your position can be closed automatically (liquidated).",
+  "Trade perpetuals only if you have experience, and never with your savings.",
   "Not regulated in Malaysia. Splashz can't help if something goes wrong.",
-  "Perpetual futures are usually not Shariah-compliant.",
 ];
 
 /**
- * The perps entry is a warning and a link out. Splash offers no perps: the
- * trade happens in Jupiter Perps, an external app, and only after the person
- * ticks that they understand the risk.
+ * The perps entry is a warning and a link out. Splashz offers no perps: the
+ * trade happens in Jupiter Perps, an external exchange, and only after the
+ * person ticks that they understand the risk.
  */
 export function PerpsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [agree, setAgree] = useState(false);
@@ -43,7 +43,7 @@ export function PerpsSheet({ open, onClose }: { open: boolean; onClose: () => vo
         </div>
 
         <ul className="flex flex-col gap-2 rounded-2xl p-4" style={{ background: "var(--chip-red-bg)" }}>
-          {RISKS.map((r) => (
+          {PERPS_RISKS.map((r) => (
             <li key={r} className="flex gap-2 text-[14px]">
               <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--red-text)]" aria-hidden="true" />
               <span>{r}</span>

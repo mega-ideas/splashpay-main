@@ -12,6 +12,8 @@ import { PriceSource } from "@/components/market/price-source";
 import { Sparkline } from "@/components/market/sparkline";
 import { UnitToggle } from "@/components/market/unit-toggle";
 import { TabHeader } from "@/components/shell/tab-header";
+import { LevelGate } from "@/components/trade/level-gate";
+import { TradeSwitch } from "@/components/trade/trade-switch";
 import { useJson } from "@/lib/client/hooks";
 import { LISTINGS_CHECKED, SC_DIGITAL_ASSETS_URL, hasShariahRuling } from "@/lib/coin-listings";
 import {
@@ -96,9 +98,11 @@ export function MarketScreen({
 
   return (
     <RiseIn className="flex flex-col gap-4">
-      <TabHeader title="Market" actions={<UnitToggle value={vs} onChange={pickVs} />} />
-      <p data-rise className="-mt-2 px-1 text-[13px] text-sub">
-        Prices by CoinGecko · buy on a regulated exchange
+      <LevelGate />
+      <TabHeader title="Trade" actions={<UnitToggle value={vs} onChange={pickVs} />} />
+      <TradeSwitch active="spot" />
+      <p data-rise className="-mt-1 px-1 text-[13px] text-sub">
+        No leverage · prices by CoinGecko · buy on a regulated exchange like Hata
       </p>
 
       <div data-rise role="tablist" aria-label="Market lists" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">

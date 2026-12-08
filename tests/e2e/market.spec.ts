@@ -151,7 +151,7 @@ async function fakeMarket(page: import("@playwright/test").Page, asked: string[]
 test("market lists: top coins in RM, attribution, segments from CoinGecko categories", async ({ page }) => {
   const asked = await fakeMarket(page);
   await page.goto("/market");
-  await expect(page.getByRole("heading", { name: "Market" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trade", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
   const sol = page.getByRole("link", { name: /Solana/ });
   await expect(sol).toContainText("RM 275.41");
@@ -482,7 +482,7 @@ test("perps is a warning and a link out, only after the risk box is ticked", asy
   const s = sheet(page, "You're leaving Splashz");
   await expect(s).toBeVisible();
   await expect(s.getByText(/Jupiter Perps.*an external app\. Splashz doesn't run, check or protect these trades\./)).toBeVisible();
-  await expect(s.getByText("Leverage can wipe out your whole deposit in minutes.")).toBeVisible();
+  await expect(s.getByText(/Leverage can wipe out your whole deposit in minutes/)).toBeVisible();
   await expect(s.getByRole("button", { name: "Continue" })).toBeDisabled();
   await s.getByRole("checkbox", { name: /I understand how perpetual futures work/ }).check();
   const go = s.getByRole("link", { name: "Continue" });
