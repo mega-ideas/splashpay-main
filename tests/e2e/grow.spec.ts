@@ -65,6 +65,24 @@ test("with money in Earn: Grow balance in RM and US$, earned so far, and Your va
   await expect(row.getByText("200.00 USDC")).toBeVisible();
   await expect(row.getByText("3.25%")).toBeVisible();
   await expect(row.getByText("now", { exact: true })).toBeVisible();
+
+  // Daily earnings: estimates at today's rate, first visit has nothing "since" yet.
+  const daily = page.getByRole("region", { name: "Earned today, so far" });
+  await expect(daily.getByText(/^\+0\.\d{6}$/)).toBeVisible();
+  await expect(daily.getByText("Welcome back tomorrow")).toBeVisible();
+  await expect(daily.getByText(/Estimates at today's variable rate/)).toBeVisible();
+});
+
+test("daily earnings: since your last visit counts only money that stayed in Earn", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, {
+    "/api/earn": { ...defaults["/api/earn"], available: true, reason: null, position: { sharesBase: "195000000", underlyingBase: "200000000" }, earnedBase: "2500000" },
+  });
+  // A visit a day ago with 100 USDC in Earn: 100 × 3.25% / 365 ≈ 0.0089 USDC since.
+  await page.addInitScript((at) => localStorage.setItem("splashz-earn-seen:v1", JSON.stringify({ at, positionBase: "100000000" })), Date.now() - 86_400_000);
+  await page.goto("/grow");
+  const daily = page.getByRole("region", { name: "Earned today, so far" });
+  await expect(daily.getByText("+0.0089 USDC")).toBeVisible();
 });
 
 test("?deposit=all opens Add with all the wallet's USDC filled in", async ({ page }) => {

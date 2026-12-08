@@ -14,6 +14,7 @@ import { TabHeader } from "@/components/shell/tab-header";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
 import { Chip, MainnetChip, PayFromEarnCard, TrustLine } from "@/components/grow/bits";
 import { CountAmount, CountRate, RateUnavailable } from "@/components/grow/rate-count";
+import { DailyEarnings } from "@/components/grow/daily-earnings";
 import { rangeText, vaultCountText, vaultRateRange } from "@/components/grow/summary";
 import { useJson } from "@/lib/client/hooks";
 import { formatBps } from "@/lib/earn";
@@ -108,6 +109,8 @@ export function GrowScreen() {
           </GlassCard>
         </div>
       </div>
+
+      {position > 0n && d ? <DailyEarnings positionBase={position} rateBps={d.vault.rateBps} myrPerUsdc={rate} asOf={d.asOf} /> : null}
 
       <TrustLine />
 
