@@ -474,6 +474,15 @@ body {
   animation: breathe 1.8s ease-in-out infinite;
 }
 
+/* Loading screen: the drop breathes (off under reduced motion). */
+@keyframes splash-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.splash-breathe {
+  animation: splash-breathe 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 /* Scan line */
 @keyframes scanline {
   0%, 100% { transform: translateY(-60px); opacity: 0.2; }

@@ -29,6 +29,7 @@ import { NetworkChip } from "@/components/shell/judge-chip";
 import { ZekeButton } from "@/components/shell/zeke-button";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { BackupPromptSheet } from "@/components/security/backup-prompt";
+import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { useBalances, useJson } from "@/lib/client/hooks";
 import { cachedProofHeaders } from "@/lib/client/wallet-proof";
 import { formatRinggit, formatUnits, RATE_SCALE } from "@/lib/money";
@@ -315,6 +316,8 @@ export function HomeScreen() {
   const initials = signedIn ? initialsOf(me.data, wallet.address!) : "SP";
 
   return (
+    <>
+    <WelcomeGate />
     <RiseIn className="flex flex-col gap-4">
       {/* The hero: header, balance and actions. Midnight paints it (--hero-bg). */}
       <div className="hero">
@@ -391,5 +394,6 @@ export function HomeScreen() {
         Price data by CoinGecko · Splashz never holds your money
       </p>
     </RiseIn>
+    </>
   );
 }
