@@ -18,6 +18,9 @@ import { cn } from "@/lib/cn";
 
 const AIM = "Point at a shop, café table or friend's QR";
 const READS = ["Splashz Menus", "Solana Pay", "DuitNow, QRIS, PromptPay (soon)"];
+const NOT_OURS = "That QR isn't a Splashz table QR.";
+/** After an unknown code, how long before the camera reads again. */
+const RESCAN_MS = 1500;
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<Array<{ rawValue: string }>> };
 type DetectorCtor = new (o: { formats: string[] }) => Detector;
@@ -52,15 +55,26 @@ export default function ScanPage() {
   const [paste, setPaste] = useState("");
   const shops = useJson<ShopsResponse>("/api/shops");
 
-  function handle(raw: string) {
+  const rescan = useRef(0);
+  useEffect(() => () => window.clearTimeout(rescan.current), []);
+
+  /** Open what a code points at. `fromCamera`: the camera stopped to read it. */
+  function handle(raw: string, fromCamera = false) {
     const dest = scanDestination(classifyScan(raw));
-    if (dest) router.push(dest);
-    else setMessage("That QR isn't a Splashz table QR.");
+    if (dest) return router.push(dest);
+    setMessage(NOT_OURS);
+    // Picked from the chooser: closing it starts the camera again.
+    setFound([]);
+    // The camera stops on every read. Look again shortly; the message stays up.
+    if (fromCamera) {
+      window.clearTimeout(rescan.current);
+      rescan.current = window.setTimeout(() => setRound((r) => r + 1), RESCAN_MS);
+    }
   }
 
-  function gotCodes(codes: string[]) {
+  function gotCodes(codes: string[], fromCamera = false) {
     const list = uniqueCodes(codes);
-    if (list.length === 1) handle(list[0]!);
+    if (list.length === 1) handle(list[0]!, fromCamera);
     else if (list.length > 1) setFound(list);
   }
 
@@ -97,7 +111,7 @@ export default function ScanPage() {
               : fallback!.decodeQrVideoFrame(video.current, frame++, canvas);
             if (uniqueCodes(codes).length > 0) {
               stopped = true;
-              gotCodes(codes);
+              gotCodes(codes, true);
               return;
             }
           } catch {
@@ -194,7 +208,9 @@ export default function ScanPage() {
               <p className="tabular font-mono text-[13px] text-sub">
                 {wallet.address.slice(0, 6)}…{wallet.address.slice(-6)}
               </p>
-              <p className="text-[14px] text-sub">Friends scan this to pay you. Splashz never holds your money.</p>
+              <p className="text-[14px] text-sub">
+                Friends on Splashz can send to your @handle. Other Solana wallets can send USDC to this address. Splashz never holds your money.
+              </p>
               <Link href="/receive" className="btn-secondary press inline-flex min-h-11 items-center rounded-full px-5 font-semibold">
                 Copy address on Receive
               </Link>

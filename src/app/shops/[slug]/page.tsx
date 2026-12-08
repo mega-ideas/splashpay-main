@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Scan } from "@phosphor-icons/react/dist/ssr";
+import { ForkKnife, Scan } from "@phosphor-icons/react/dist/ssr";
 import { SubPage } from "@/components/shell/sub-page";
 import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -86,6 +86,13 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
           <Scan size={22} weight="bold" />
           Scan the table QR
         </PillLink>
+        {shop.isDemo && shop.takesOrders ? (
+          // A demo has no table to scan: open table 1's menu on this phone.
+          <PillLink href={`/m/${shop.slug}/t/1`} variant="secondary" size="lg">
+            <ForkKnife size={22} weight="bold" />
+            Open the menu
+          </PillLink>
+        ) : null}
         <p className="text-center text-[13px] text-sub">You order and pay at your table · pickup coming later</p>
       </div>
     </SubPage>

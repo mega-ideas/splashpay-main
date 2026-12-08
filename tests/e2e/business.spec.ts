@@ -252,7 +252,7 @@ test("an owner applies: details are sent on step 1, the menu while it's in revie
 
   // A Splash admin approves it: the owner sees Approved.
   if (await serverKnowsAdmin(request)) {
-    const r = await request.post(`/api/admin/shops/${mine.application.id}`, { headers: asWallet(e2eAdmin()), data: { action: "approve" } });
+    const r = await request.post(`/api/admin/shops/${mine.application.id}`, { headers: asWallet(e2eAdmin()), data: { action: "approve", settlementWallet: owner.address } });
     expect(r.status()).toBe(200);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Approved" })).toBeVisible();
@@ -367,7 +367,7 @@ test("takings can go to a wallet the owner linked by signing, never to a typed-i
   const stranger = throwawayWallet();
   const refused = await request.post("/api/business/shop", { headers: asWallet(owner), data: { ...base, settlementWallet: stranger.address } });
   expect(refused.status()).toBe(400);
-  expect((await refused.json()).error).toMatch(/own Splash wallet or a wallet you've linked/);
+  expect((await refused.json()).error).toMatch(/own Splashz wallet or a wallet you've linked/);
 
   // The linked wallet is offered on the details screen.
   await signInWithProof(page, owner);

@@ -126,7 +126,14 @@ export function AdminShop({ id }: { id: string }) {
       setBusy(null);
       return setProblem("Confirm it's your wallet to make changes.");
     }
-    const r = await adminFetch<Detail | { deleted: true }>(base, fresh, action === "reject" ? { action, reason } : { action });
+    const body =
+      action === "reject"
+        ? { action, reason }
+        : // Approve the wallet shown on this page, not one changed since.
+          action === "approve"
+          ? { action, settlementWallet: res?.data?.settlementWallet }
+          : { action };
+    const r = await adminFetch<Detail | { deleted: true }>(base, fresh, body);
     setBusy(null);
     if (!r.ok || !r.data) return setProblem(r.error);
     if ("deleted" in r.data) return router.push("/admin");

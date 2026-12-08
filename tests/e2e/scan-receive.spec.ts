@@ -74,6 +74,8 @@ test("Scan: My QR, signed in", async ({ page }) => {
   await page.getByRole("tab", { name: "My QR" }).click();
   await expect(page.getByRole("img", { name: "QR code of your Solana address" })).toBeVisible();
   await expect(page.getByText(`${E2E_WALLET.slice(0, 6)}…${E2E_WALLET.slice(-6)}`)).toBeVisible();
+  // Scanning an address in Splashz isn't a payment yet, so the copy doesn't promise it.
+  await expect(page.getByText("Friends on Splashz can send to your @handle. Other Solana wallets can send USDC to this address.", { exact: false })).toBeVisible();
 });
 
 test("DuitNow stays coming soon and points at Splashz Menus shops", async ({ page }) => {
@@ -111,7 +113,7 @@ test("Receive: your own address as text and QR, copy works", async ({ page, cont
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(E2E_WALLET);
 });
 
-test("Receive: @handle, short address, Add money and Share my QR", async ({ page, context }) => {
+test("Receive: @handle, short address, Add money and Share my address", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await signIn(page);
   await page.goto("/receive");
@@ -121,7 +123,7 @@ test("Receive: @handle, short address, Add money and Share my QR", async ({ page
   await expect(page.getByRole("link", { name: /Add money/ })).toHaveAttribute("href", "/add");
   // No Web Share in the test browser: Share copies the text instead.
   await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined, configurable: true }));
-  await page.getByRole("button", { name: "Share my QR" }).click();
+  await page.getByRole("button", { name: "Share my address" }).click();
   await expect(page.getByRole("button", { name: "Copied to share" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`Pay me on Splashz: @sky · my Solana address ${E2E_WALLET}`);
 });

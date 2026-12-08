@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Printer } from "@phosphor-icons/react";
 import { SubPage } from "@/components/shell/sub-page";
-import { PillButton } from "@/components/glass/pill-button";
+import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Skeleton, useMyShop } from "@/components/business/owner-session";
 import { qrSvg } from "@/components/business/table-codes";
+import { cachedWalletProof } from "@/lib/client/wallet-proof";
 import { TAKEAWAY_TABLE, shopPageLink, tableLink } from "@/lib/shops";
 
 // Paper is white, so the sheet is dark on white in both themes (like the QR
@@ -21,9 +22,15 @@ const PRINT_CSS = `
 }
 `;
 
+const noSubscribe = () => () => {};
+
 export function PrintCodes({ appUrl, tables, demo }: { appUrl: string; tables: number; demo: { slug: string } | null }) {
   const { address, me, loaded } = useMyShop();
   const app = me?.application ?? null;
+  // Signed in, but this tab hasn't confirmed the wallet: the owner's own shop
+  // can't load, so the example shows. Say so, and where to confirm.
+  const confirmed = useSyncExternalStore(noSubscribe, () => cachedWalletProof(address) !== null, () => false);
+  const needsConfirm = Boolean(address) && !confirmed;
   const target = app ? { slug: app.slug, name: app.name, example: false } : demo ? { slug: demo.slug, name: "Demo shop by Move Labs", example: true } : null;
   const slug = target?.slug ?? null;
   const [codes, setCodes] = useState<{ slug: string; svg: Record<string, string>; door: string | null } | null>(null);
@@ -47,16 +54,25 @@ export function PrintCodes({ appUrl, tables, demo }: { appUrl: string; tables: n
   const ready = slug !== null && Boolean(door) && labels.every((t) => svg[t]);
 
   return (
-    <SubPage title="Print table codes" back="/business/shop/tables">
+    <SubPage title="Print table codes" back="/business/shop/tables" zeke={false}>
       <style>{PRINT_CSS}</style>
       <div data-rise className="flex flex-col gap-2 print:hidden">
         <p className="px-1 text-[14px] text-sub">
           {target
             ? target.example
-              ? `Example sheet for ${target.name}. Yours appears here once you've sent your shop's details.`
-              : `A door sticker, ${tables} table ${tables === 1 ? "code" : "codes"} and 1 takeaway code for ${target.name}. Each table code opens your menu at that table inside Splashz.`
+              ? needsConfirm
+                ? `Example sheet for ${target.name}. To print your own codes, confirm your wallet on the tables step first.`
+                : `Example sheet for ${target.name}. Yours appears here once you've sent your shop's details.`
+              : `A door sticker, ${tables} table ${tables === 1 ? "code" : "codes"} and 1 takeaway code for ${target.name}. Each table code opens your menu at that table inside Splashz.${
+                  app && app.status !== "live" ? " They start working once your shop is approved and live." : ""
+                }`
             : "There's no shop to print codes for yet. Send your shop's details first."}
         </p>
+        {target?.example && needsConfirm ? (
+          <PillLink href="/business/shop/tables" variant="secondary" size="lg">
+            Confirm your wallet
+          </PillLink>
+        ) : null}
         {target ? (
           <PillButton size="lg" onClick={() => window.print()} disabled={!ready}>
             <Printer size={20} weight="fill" />

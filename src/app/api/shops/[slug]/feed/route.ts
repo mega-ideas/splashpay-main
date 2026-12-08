@@ -1,6 +1,9 @@
+import { eq } from "drizzle-orm";
 import { shopFeed, type OrderView } from "@/server/orders";
 import { onOrderEvent } from "@/server/feed";
-import { decodeProof, verifyOwnerProof } from "@/lib/owner-auth";
+import { canSeeFeed, feedProofFrom } from "@/server/feed-auth";
+import { getDb } from "@/server/db";
+import { shops } from "@/server/db/schema";
 import { publicConfig } from "@/lib/config";
 import { handle, json } from "@/server/http";
 
@@ -32,17 +35,21 @@ function takings(orders: OrderView[]) {
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
+    // Who's asking comes first: nothing is reconciled or fetched for a stranger.
+    const db = await getDb();
+    const [found] = await db
+      .select({ slug: shops.slug, isDemo: shops.isDemo, walletAddress: shops.walletAddress })
+      .from(shops)
+      .where(eq(shops.slug, slug));
+    if (!found) return json({ error: "Shop not found." }, { status: 404 });
+    if (!canSeeFeed(found, feedProofFrom(req), publicConfig.judgeMode)) {
+      return json({ error: "Only the shop's owner can see its orders." }, { status: 401 });
+    }
+
     const first = await shopFeed(slug);
     if (!first) return json({ error: "Shop not found." }, { status: 404 });
     const { shop } = first;
-
     const url = new URL(req.url);
-    const raw = url.searchParams.get("proof") ?? req.headers.get("x-owner-proof") ?? "";
-    const proof = decodeProof(raw);
-    const demoOpen = shop.isDemo && publicConfig.judgeMode;
-    if (!demoOpen && !(proof && shop.walletAddress && verifyOwnerProof(proof, slug, shop.walletAddress))) {
-      return json({ error: "Only the shop's owner can see its orders." }, { status: 401 });
-    }
 
     const snapshot = { shop: { slug: shop.slug, name: shop.name, isDemo: shop.isDemo }, orders: first.orders, takings: takings(first.orders) };
     if (url.searchParams.get("mode") === "poll") return json(snapshot);

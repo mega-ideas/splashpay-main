@@ -33,12 +33,19 @@ interface Snapshot {
 
 const PROOF_KEY = (slug: string) => `splash-owner-proof:${slug}`;
 
-function useFeed(slug: string, proof: string | null, enabled: boolean, onPaid: (orders: OrderView[]) => void) {
+function useFeed(
+  slug: string,
+  proof: string | null,
+  enabled: boolean,
+  onPaid: (orders: OrderView[]) => void,
+  onDenied: () => void,
+) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   // Every order id this screen has shown. The first load fills it quietly;
   // after that, any id it lacks is a payment that just landed.
   const seen = useRef<Set<string> | null>(null);
   const paid = useEffectEvent(onPaid);
+  const denied = useEffectEvent(onDenied);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState<"stream" | "poll" | "off">("off");
 
@@ -49,8 +56,12 @@ function useFeed(slug: string, proof: string | null, enabled: boolean, onPaid: (
 
   useEffect(() => {
     if (!enabled) return;
+    // EventSource can't send headers, so the stream carries the proof in the
+    // query string; polling sends it as a header.
     const qs = proof ? `?proof=${encodeURIComponent(proof)}` : "";
+    const headers: Record<string, string> = proof ? { "x-owner-proof": proof } : {};
     let poll: number | null = null;
+    let stopped = false;
     let es: EventSource | null = null;
     const notice = (orders: OrderView[]) => {
       if (!seen.current) {
@@ -64,12 +75,24 @@ function useFeed(slug: string, proof: string | null, enabled: boolean, onPaid: (
     const startPolling = () => {
       setLive("poll");
       const tick = async () => {
-        const r = await fetch(`/api/shops/${slug}/feed${qs ? `${qs}&` : "?"}mode=poll`, { cache: "no-store" });
-        const body = await r.json();
-        if (!r.ok) setError(body.error ?? "Couldn't load orders.");
-        else {
-          setSnap(body);
-          notice((body as Snapshot).orders);
+        try {
+          const r = await fetch(`/api/shops/${slug}/feed?mode=poll`, { cache: "no-store", headers });
+          const body = (await r.json().catch(() => ({}))) as Partial<Snapshot> & { error?: string };
+          if (stopped) return;
+          if (r.status === 401) {
+            // The owner sign-in ran out (or was never valid): stop asking.
+            stopped = true;
+            if (poll !== null) window.clearInterval(poll);
+            setError(body.error ?? "Only the shop's owner can see its orders.");
+            denied();
+          } else if (!r.ok || !body.orders) setError(body.error ?? "Couldn't load orders.");
+          else {
+            setSnap(body as Snapshot);
+            setError(null);
+            notice(body.orders);
+          }
+        } catch {
+          if (!stopped) setError("Couldn't load orders.");
         }
       };
       void tick();
@@ -109,6 +132,7 @@ function useFeed(slug: string, proof: string | null, enabled: boolean, onPaid: (
     } else startPolling();
 
     return () => {
+      stopped = true;
       es?.close();
       if (poll !== null) window.clearInterval(poll);
     };
@@ -130,15 +154,29 @@ export function TakingsScreen({
   const proof = fresh ?? stored;
   const [proving, setProving] = useState(false);
   const [proofError, setProofError] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
 
   const isOwner = Boolean(wallet.address && wallet.address === shop.wallet);
   const allowed = openToAll || Boolean(proof);
   const announcer = useAnnouncer(shop.slug);
   const [paidNotice, setPaidNotice] = useState<PaidNotice | null>(null);
-  const { snap, error, live, markLocal } = useFeed(shop.slug, proof, allowed, (orders) => {
-    setPaidNotice({ id: Date.now(), orders });
-    announcer.play(orders.map((o) => o.totalSen));
-  });
+  /** The 12-hour owner proof ran out: forget it and show "Open owner view" again. */
+  const expire = useCallback(() => {
+    if (!proof) return;
+    sessionStorage.removeItem(PROOF_KEY(shop.slug));
+    setProof(null);
+    setExpired(true);
+  }, [proof, shop.slug]);
+  const { snap, error, live, markLocal } = useFeed(
+    shop.slug,
+    proof,
+    allowed,
+    (orders) => {
+      setPaidNotice({ id: Date.now(), orders });
+      announcer.play(orders.map((o) => o.totalSen));
+    },
+    expire,
+  );
   useEffect(() => {
     if (!paidNotice) return;
     const t = window.setTimeout(() => setPaidNotice(null), 6000);
@@ -164,6 +202,7 @@ export function TakingsScreen({
         body: "{}",
       });
       const body = (await r.json().catch(() => ({}))) as { order?: OrderView; error?: string };
+      if (r.status === 401 && proof) return expire();
       if (!r.ok || !body.order?.servedAt) throw new Error(body.error ?? "Couldn't mark it served.");
       markLocal(id, body.order.servedAt);
     } catch (e) {
@@ -182,6 +221,7 @@ export function TakingsScreen({
       const p = encodeProof({ issuedAt, signature: btoa(String.fromCharCode(...sig)) });
       sessionStorage.setItem(PROOF_KEY(shop.slug), p);
       setProof(p);
+      setExpired(false);
     } catch (e) {
       setProofError(e instanceof Error ? e.message : "Couldn't sign.");
     } finally {
@@ -216,6 +256,11 @@ export function TakingsScreen({
               <LockKey size={20} weight="fill" />
             </Orb>
             <p className="mt-3 text-[18px] font-bold">Only the owner can see orders</p>
+            {expired ? (
+              <p role="status" className="mt-1 text-[14px] font-semibold">
+                Your owner sign-in ran out. Open owner view again.
+              </p>
+            ) : null}
             <p className="mt-1 text-[14px] text-sub">
               Sign a short message with the wallet that receives {shop.name}&apos;s takings. It can&apos;t move money.
             </p>

@@ -1,11 +1,12 @@
 import { getShopBySlug } from "@/server/orders";
+import { opensMenu } from "@/server/shop-status";
 import { handle, json } from "@/server/http";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   try {
     const { slug } = await ctx.params;
     const found = await getShopBySlug(slug);
-    if (!found || found.shop.status === "pending" && !found.shop.isDemo) return json({ error: "Shop not found." }, { status: 404 });
+    if (!found || !opensMenu(found.shop)) return json({ error: "Shop not found." }, { status: 404 });
     const { shop, menu } = found;
     return json({
       slug: shop.slug,

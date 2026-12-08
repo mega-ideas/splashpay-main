@@ -47,7 +47,7 @@ test.describe("admin API", () => {
     const stranger = throwawayWallet();
     const r = await request.get("/api/admin/shops", { headers: asWallet(stranger) });
     expect(r.status()).toBe(403);
-    expect((await r.json()).error).toBe("This wallet isn't a Splash admin.");
+    expect((await r.json()).error).toBe("This wallet isn't a Splashz admin.");
     // Every admin route, not just the list.
     expect((await request.post("/api/admin/shops/shop_demo_kopi_corner", { headers: asWallet(stranger), data: { action: "approve" } })).status()).toBe(403);
     expect((await request.get("/api/admin/shops/shop_demo_kopi_corner/onchain", { headers: asWallet(stranger) })).status()).toBe(403);
@@ -86,7 +86,19 @@ test.describe("admin API", () => {
       ["Teh o ais", 300],
     ]);
 
-    const approved = await request.post(`/api/admin/shops/${application.id}`, { headers: asWallet(admin), data: { action: "approve" } });
+    // Approve names the wallet the admin checked; a different one is refused.
+    const changed = await request.post(`/api/admin/shops/${application.id}`, {
+      headers: asWallet(admin),
+      data: { action: "approve", settlementWallet: throwawayWallet().address },
+    });
+    expect(changed.status()).toBe(409);
+    expect((await changed.json()).error).toBe("This shop changed since you opened it. Reload and check again.");
+    expect((await request.post(`/api/admin/shops/${application.id}`, { headers: asWallet(admin), data: { action: "approve" } })).status()).toBe(400);
+
+    const approved = await request.post(`/api/admin/shops/${application.id}`, {
+      headers: asWallet(admin),
+      data: { action: "approve", settlementWallet: owner.address },
+    });
     expect(approved.status()).toBe(200);
     expect(await approved.json()).toMatchObject({ status: "approved", approvedBy: admin.address, takesOrders: false });
 
@@ -146,8 +158,11 @@ test.describe("admin API", () => {
   });
 
   test("an application with no menu yet can't be approved", async ({ request }) => {
-    const { application } = await apply(request, { menu: undefined });
-    const r = await request.post(`/api/admin/shops/${application.id}`, { headers: asWallet(admin), data: { action: "approve" } });
+    const { owner, application } = await apply(request, { menu: undefined });
+    const r = await request.post(`/api/admin/shops/${application.id}`, {
+      headers: asWallet(admin),
+      data: { action: "approve", settlementWallet: owner.address },
+    });
     expect(r.status()).toBe(409);
     expect((await r.json()).error).toMatch(/no menu yet/);
   });

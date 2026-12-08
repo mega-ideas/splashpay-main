@@ -139,6 +139,8 @@ test("shop page: info, real menu in ringgit, scan the table QR", async ({ page }
   // The page doesn't start checkout: ordering happens from the table QR.
   await expect(page.getByRole("button", { name: /pay/i })).toHaveCount(0);
   await expect(page.getByText("You order and pay at your table · pickup coming later")).toBeVisible();
+  // The demo has no table to scan, so it also opens table 1's menu on this phone.
+  await expect(page.getByRole("link", { name: "Open the menu" })).toHaveAttribute("href", "/m/kopi-corner/t/1");
   await page.getByRole("link", { name: "Scan the table QR" }).click();
   await expect(page).toHaveURL(/\/scan$/);
 });
