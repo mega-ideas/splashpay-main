@@ -162,7 +162,7 @@ function SendToChoice() {
               </Orb>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold">Splashz user to Splashz user</span>
-                <span className="block text-[13px] text-sub">{publicConfig.feesSponsored ? "Free · arrives in seconds" : "Arrives in seconds"}</span>
+                <span className="block text-[13px] text-sub">{publicConfig.feesSponsored ? "No fees · arrives in seconds" : "No Splashz fee · arrives in seconds"}</span>
               </span>
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: "var(--teal-text)" }} />
             </div>
@@ -174,7 +174,7 @@ function SendToChoice() {
               </Orb>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold">Malaysian bank account</span>
-                <span className="block text-[13px] text-sub">DuitNow · paid in RM by a licensed payments partner</span>
+                <span className="block text-[13px] text-sub">DuitNow · paid in RM by a licensed payments partner · fees shown first</span>
               </span>
               <Chip tone="neutral">Coming soon</Chip>
             </div>
@@ -582,6 +582,7 @@ export function SendScreen({
               label: "Token",
               value: `${formatUnits(BigInt(built.amountBase), built.decimals, 2)} ${built.symbol}`,
             },
+            { label: "Splashz fee", value: "None, Splashz to Splashz" },
             { label: "Network fee", value: networkFeeLabel() },
             ...(built.createsAccount
               ? [
