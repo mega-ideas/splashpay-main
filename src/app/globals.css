@@ -523,3 +523,31 @@ select:focus-visible {
   --series-3: #ffb27a;
   --series-4: #6fd3dc;
 }
+
+/* ------------------------------------------------------------ loading screen */
+/* Ripples spread from the drop like a splash; the bar sweeps. Reduced motion
+   stops both (the rule above), leaving a still mark. */
+@keyframes splash-ripple {
+  0% { transform: scale(0.6); opacity: 0.55; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.splash-ripple {
+  animation: splash-ripple 2.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+@keyframes splash-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+.splash-sweep {
+  animation: splash-sweep 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes float-a {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-8px) rotate(-5deg); }
+}
+@keyframes float-b {
+  0%, 100% { transform: translateY(0) rotate(4deg); }
+  50% { transform: translateY(7px) rotate(5deg); }
+}
+.float-a { animation: float-a 5s ease-in-out infinite; }
+.float-b { animation: float-b 6s ease-in-out infinite; }

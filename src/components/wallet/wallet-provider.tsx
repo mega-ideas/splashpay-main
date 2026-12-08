@@ -14,6 +14,8 @@ import { cardTopUpOptions, type CardMethod, type TopUpCurrency } from "@/lib/car
  * Splash never sees a key: signing happens inside Privy's embedded wallet,
  * and "export key" opens Privy's own modal.
  */
+export type SignInMethod = "google" | "apple" | "email" | "passkey";
+
 export interface SplashWallet {
   /** False when NEXT_PUBLIC_PRIVY_APP_ID is not set in this deployment. */
   configured: boolean;
@@ -22,7 +24,8 @@ export interface SplashWallet {
   address: string | null;
   userId: string | null;
   signInMethods: string[];
-  login: () => void;
+  /** Opens sign-in. Given a SignInMethod, the sheet shows only that one (Welcome's buttons); click events are ignored. */
+  login: (method?: unknown) => void;
   logout: () => Promise<void>;
   /** Sign and send a compiled transaction (wire bytes). Returns the base58 signature. */
   signAndSend: (wireTransaction: Uint8Array, opts?: { sponsor?: boolean }) => Promise<string>;
@@ -175,7 +178,9 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
       address,
       userId: user?.id ?? null,
       signInMethods,
-      login,
+      // onClick passes an event: only a method string narrows the sheet.
+      login: (method?: unknown) =>
+        typeof method === "string" ? login({ loginMethods: [method as SignInMethod] }) : login(),
       logout,
       signAndSend,
       signMessage,
