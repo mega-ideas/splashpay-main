@@ -159,10 +159,8 @@ test("market lists: top coins in RM, attribution, segments from CoinGecko catego
   await expect(page.getByText(/^Price data by CoinGecko · as of \d\d:\d\d$/)).toBeVisible();
   expect(asked[0]).toBe("segment=top&vs=myr");
 
-  await page.getByRole("tab", { name: "Solana" }).click();
-  await expect(page.getByRole("link", { name: /Jupiter/ })).toContainText("+5.4%");
-  expect(asked).toContain("segment=solana&vs=myr");
-  await expect(page).toHaveURL(/\/market\?segment=solana$/);
+  // Three tabs: Coins, Stocks, Stablecoins. The Solana list is gone; old links open Coins.
+  await expect(page.getByRole("tab")).toHaveText(["Coins", "Stocks", "Stablecoins"]);
 
   await page.getByRole("tab", { name: "Stocks" }).click();
   await expect(page.getByText(/^Tokenized US stocks on Solana\. You can buy them on Jupiter, which decides where stocks are available\. Not available in every country\.$/)).toBeVisible();
@@ -176,12 +174,13 @@ test("market lists: top coins in RM, attribution, segments from CoinGecko catego
   await expect(page.getByRole("link", { name: /USDC/ })).toContainText("Off peg");
 });
 
-test("RM / US$ switch asks CoinGecko for US$ prices", async ({ page }) => {
+test("currency picker asks CoinGecko for US$ prices", async ({ page }) => {
   const asked = await fakeMarket(page);
   await page.goto("/market");
   await expect(page.getByRole("link", { name: /Bitcoin/ })).toContainText("RM 216,978.10");
-  await page.getByRole("radio", { name: "US$" }).click();
-  await expect(page.getByRole("radio", { name: "US$" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: /^Show prices in / }).click();
+  await page.getByRole("option", { name: /^USD/ }).click();
+  await expect(page.getByRole("button", { name: "Show prices in USD" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Bitcoin/ })).toContainText("US$51,784.66");
   expect(asked).toContain("segment=top&vs=usd");
   // The unit carries into the coin page.
@@ -275,7 +274,8 @@ test("coin detail: price, candle chart, range switch, key stats", async ({ page 
   await expect(stats.getByText("−77.6% from it")).toBeVisible();
   await expect(page.getByText(/^Price data by CoinGecko/)).toBeVisible();
 
-  await page.getByRole("radio", { name: "US$" }).click();
+  await page.getByRole("button", { name: /^Show prices in / }).click();
+  await page.getByRole("option", { name: /^USD/ }).click();
   await expect(page.getByText("US$65.73", { exact: true })).toBeVisible();
   await expect.poll(() => asked).toContain("/api/market/solana?vs=usd");
   await expect.poll(() => asked).toContain("/api/market/solana/candles?vs=usd&range=1Y");
@@ -307,7 +307,7 @@ test("full-screen chart: Expand opens it, RSI adds a pane, Close and Back both c
   const full = page.getByRole("dialog", { name: "Solana" });
   await expect(full).toBeVisible();
   await expect(full.getByText("RM 275.41", { exact: true })).toBeVisible();
-  await expect(full.getByRole("radiogroup", { name: "Show prices in" })).toBeVisible();
+  await expect(full.getByRole("button", { name: /^Show prices in / })).toBeVisible();
   const chart = full.getByRole("img", { name: "Solana price, past 7 days, full screen" });
   await expect(chart.locator("canvas").first()).toBeVisible();
   await expect(full.getByTestId("chart-readout")).toContainText("C273.90");
@@ -345,11 +345,12 @@ test("full-screen chart: Expand opens it, RSI adds a pane, Close and Back both c
   await expect(page.getByRole("button", { name: "Expand chart" })).toBeVisible();
 });
 
-test("rupiah: the RM / US$ / Rp switch on the list and the coin page, Indonesian number style, WIB times", async ({ page }) => {
+test("rupiah: the currency picker on the list and the coin page, Indonesian number style, WIB times", async ({ page }) => {
   const asked = await fakeMarket(page);
   await page.goto("/market");
-  await page.getByRole("radio", { name: "Rp" }).click();
-  await expect(page.getByRole("radio", { name: "Rp" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: /^Show prices in / }).click();
+  await page.getByRole("option", { name: /^IDR/ }).click();
+  await expect(page.getByRole("button", { name: "Show prices in IDR" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Bitcoin/ })).toContainText("Rp 804.053.092");
   expect(asked).toContain("segment=top&vs=idr");
   await expect(page).toHaveURL(/\/market\?vs=idr$/);
@@ -430,32 +431,29 @@ test("Buy on Jupiter and Hata: links out in new tabs, honest copy, no logos", as
   await expect(jupiter).toHaveAttribute("rel", /noopener/);
   await expect(buy.getByText("Swap USDC for SOL on Jupiter, from your own wallet.")).toBeVisible();
 
-  const hata = buy.getByRole("link", { name: /^Buy with ringgit on Hata/ });
-  await expect(hata).toHaveAttribute("href", /^https:\/\//);
-  await expect(hata).toHaveAttribute("target", "_blank");
-  await expect(buy.getByText("Registered with the Securities Commission Malaysia. SOL listed as of 5 Dec 2026.")).toBeVisible();
+  await expect(buy.getByRole("button", { name: "Buy on a regulated exchange" })).toBeVisible();
+  await expect(buy.getByText("With ringgit or your local money, on an exchange licensed where you live.")).toBeVisible();
   await expect(buy.getByText(/^You'll leave Splashz\. Splashz doesn't sell crypto and takes no fee; Jupiter and the exchanges set their own fees\.$/)).toBeVisible();
   await expect(buy.locator("img")).toHaveCount(0);
 });
 
-test("no Solana mint from CoinGecko: no Jupiter button, Hata and the exchange list stay", async ({ page }) => {
+test("no Solana mint from CoinGecko: no Jupiter button, the regulated exchanges stay", async ({ page }) => {
   await fakeMarket(page);
   await page.goto("/market/bitcoin");
   const buy = page.locator("[aria-labelledby=buy-heading]");
   await expect(buy.getByRole("heading", { name: "Buy BTC" })).toBeVisible();
   await expect(buy.getByRole("link", { name: /Jupiter/ })).toHaveCount(0);
-  await expect(buy.getByRole("link", { name: /^Buy with ringgit on Hata/ })).toBeVisible();
-  await expect(buy.getByRole("button", { name: "More exchanges" })).toBeVisible();
+  await expect(buy.getByRole("button", { name: "Buy on a regulated exchange" })).toBeVisible();
   await expect(buy.getByText(/the exchange sets its own fees\.$/)).toBeVisible();
 });
 
-test("More exchanges opens SC-registered exchanges in new tabs; Splashz isn't the seller", async ({ page }) => {
+test("Buy on a regulated exchange opens SC-registered exchanges in new tabs; Splashz isn't the seller", async ({ page }) => {
   await fakeMarket(page);
   await page.goto("/market/solana");
-  await page.getByRole("button", { name: "More exchanges" }).click();
+  await page.getByRole("button", { name: "Buy on a regulated exchange" }).click();
   const s = sheet(page, "Buy SOL on a regulated exchange");
   await expect(s).toBeVisible();
-  await expect(s.getByText(/Splashz doesn't sell crypto\. These exchanges are registered with the Securities Commission Malaysia\./)).toBeVisible();
+  await expect(s.getByText("Splashz doesn't sell crypto. Pick an exchange licensed where you live.")).toBeVisible();
   for (const [name, href] of [
     ["Hata", "https://hata.io/home"],
     ["Luno Malaysia", "https://www.luno.com/en/my"],
@@ -502,7 +500,7 @@ test("tokenized stocks: Jupiter only, with the country note; no exchanges, no pe
   await expect(buy.getByRole("link", { name: /^Buy on Jupiter/ })).toHaveAttribute("href", `https://jup.ag/swap?sell=${USDC_MINT}&buy=${NVDA_MINT}`);
   await expect(buy.getByText(/Jupiter decides where stocks are available\. Not available in every country\./)).toBeVisible();
   await expect(buy.getByRole("link", { name: /Hata/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "More exchanges" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Buy on a regulated exchange" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Trade perps" })).toHaveCount(0);
 });
 
@@ -512,7 +510,7 @@ test("a stock with no verified Solana token is watch-only", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Tesla xStock", exact: true })).toBeVisible();
   await expect(page.getByText(/^Watch only\. CoinGecko lists no Solana token for this stock/)).toBeVisible();
   await expect(page.getByRole("link", { name: /^Buy/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Buy|More exchanges/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Buy/ })).toHaveCount(0);
 });
 
 test("a coin CoinGecko doesn't list says so", async ({ page }) => {

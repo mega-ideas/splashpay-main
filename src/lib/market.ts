@@ -10,7 +10,7 @@ import { tokensFor } from "@/lib/solana/tokens";
 
 /* ---------------------------------------------------------------- segments */
 
-export const SEGMENTS = ["top", "solana", "stocks", "stable"] as const;
+export const SEGMENTS = ["top", "stocks", "stable"] as const;
 export type Segment = (typeof SEGMENTS)[number];
 
 export interface SegmentInfo {
@@ -22,14 +22,14 @@ export interface SegmentInfo {
 /**
  * "top" is the Coins list: every coin on Hata or Luno Malaysia (see
  * coin-listings). Its key stays "top" so old `?segment=top` links still work.
- * Category ids checked against CoinGecko's `/coins/categories/list` on
- * 5 Dec 2026: `solana-ecosystem` ("Solana Ecosystem"), `xstocks-ecosystem`
+ * The Solana list was dropped on 8 Dec 2026 (Coins, Stocks, Stablecoins is
+ * enough); an old `?segment=solana` link opens Coins. Category ids checked
+ * against CoinGecko's `/coins/categories/list` on 5 Dec 2026: `xstocks-ecosystem`
  * ("BackedFi xStocks Ecosystem", tokenized US stocks on Solana) and
  * `stablecoins` ("Stablecoins").
  */
 export const SEGMENT_INFO: Record<Segment, SegmentInfo> = {
   top: { label: "Coins", category: null },
-  solana: { label: "Solana", category: "solana-ecosystem" },
   stocks: { label: "Stocks", category: "xstocks-ecosystem" },
   stable: { label: "Stablecoins", category: "stablecoins" },
 };
@@ -38,13 +38,23 @@ export const SEGMENT_INFO: Record<Segment, SegmentInfo> = {
 export const COIN_FILTERS = ["shariah", "all"] as const;
 export type CoinFilter = (typeof COIN_FILTERS)[number];
 
-export const COIN_FILTER_LABEL: Record<CoinFilter, string> = { shariah: "Shariah-compliant", all: "All on Hata & Luno" };
+export const COIN_FILTER_LABEL: Record<CoinFilter, string> = { shariah: "Shariah-compliant", all: "All" };
 
-export const VS = ["myr", "usd", "idr"] as const;
+export const VS = ["myr", "usd", "idr", "sgd", "php", "thb"] as const;
 export type Vs = (typeof VS)[number];
 
-/** Toggle labels: ringgit, US dollar, rupiah. */
-export const VS_LABEL: Record<Vs, string> = { myr: "RM", usd: "US$", idr: "Rp" };
+/** Currency picker labels: ISO codes, so the picker reads the same everywhere. */
+export const VS_LABEL: Record<Vs, string> = { myr: "MYR", usd: "USD", idr: "IDR", sgd: "SGD", php: "PHP", thb: "THB" };
+
+/** The currency's name, under its code in the picker. */
+export const VS_NAME: Record<Vs, string> = {
+  myr: "Malaysian ringgit",
+  usd: "US dollar",
+  idr: "Indonesian rupiah",
+  sgd: "Singapore dollar",
+  php: "Philippine peso",
+  thb: "Thai baht",
+};
 
 /** The `?vs=` to carry a non-default unit into a link ("" for RM, the default). */
 export function vsQuery(vs: Vs): string {
@@ -52,15 +62,19 @@ export function vsQuery(vs: Vs): string {
 }
 
 export interface Zone {
-  tz: "Asia/Kuala_Lumpur" | "Asia/Jakarta";
-  abbr: "MYT" | "WIB";
+  tz: "Asia/Kuala_Lumpur" | "Asia/Jakarta" | "Asia/Singapore" | "Asia/Manila" | "Asia/Bangkok";
+  abbr: "MYT" | "WIB" | "SGT" | "PHT" | "ICT";
   /** Offset from UTC in seconds. Neither zone has daylight saving (checked in tests against Intl). */
   offsetSec: number;
 }
 
-/** Times on charts: Malaysian time, or Western Indonesian time when rupiah is picked. */
+/** Times on charts: the picked currency's home time (Malaysian time for ringgit and US$). */
 export function zoneFor(vs: Vs): Zone {
-  return vs === "idr" ? { tz: "Asia/Jakarta", abbr: "WIB", offsetSec: 7 * 3600 } : { tz: "Asia/Kuala_Lumpur", abbr: "MYT", offsetSec: 8 * 3600 };
+  if (vs === "idr") return { tz: "Asia/Jakarta", abbr: "WIB", offsetSec: 7 * 3600 };
+  if (vs === "thb") return { tz: "Asia/Bangkok", abbr: "ICT", offsetSec: 7 * 3600 };
+  if (vs === "sgd") return { tz: "Asia/Singapore", abbr: "SGT", offsetSec: 8 * 3600 };
+  if (vs === "php") return { tz: "Asia/Manila", abbr: "PHT", offsetSec: 8 * 3600 };
+  return { tz: "Asia/Kuala_Lumpur", abbr: "MYT", offsetSec: 8 * 3600 };
 }
 
 export const RANGES = ["1D", "7D", "1M", "3M", "1Y", "MAX"] as const;
@@ -402,8 +416,10 @@ export function idrDecimals(n: number): number {
   return priceDecimals(n);
 }
 
+const PREFIX: Record<Vs, string> = { myr: "RM ", usd: "US$", idr: "Rp ", sgd: "S$", php: "₱", thb: "฿" };
+
 export function currencyPrefix(vs: Vs): string {
-  return vs === "myr" ? "RM " : vs === "idr" ? "Rp " : "US$";
+  return PREFIX[vs];
 }
 
 /** A price as a bare number in the unit's style, no prefix: "278.13", "804.053.092". Display only. */

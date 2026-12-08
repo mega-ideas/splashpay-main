@@ -134,7 +134,7 @@ function rows(value: unknown): MarketRow[] {
 
 /** One Market list: Coins (everything on Hata or Luno), the Solana ecosystem, tokenized stocks or stablecoins. */
 export async function getMarketList(segment: Segment, vs: Vs): Promise<MarketListResponse> {
-  if (vs === "idr") return getIdrList(segment);
+  if (vs !== "myr" && vs !== "usd") return getDirectList(segment, vs);
   const r = await cgFetch<CgMarket[]>(marketsPath(segment, "myr"), { ttlMs: LIST_TTL_MS });
   let list = rows(r.value);
   let asOf = r.asOf;
@@ -194,12 +194,13 @@ export async function getMarketList(segment: Segment, vs: Vs): Promise<MarketLis
 }
 
 /**
- * A list in rupiah, asked for in IDR. Stablecoin peg checks are the RM list's
- * (worked out on each coin's US$ price, or RM 1 for MYRC), so a peg reads the
- * same whatever unit is shown; MYRC stays in RM.
+ * A list in rupiah, Singapore dollars, pesos or baht, asked for in that unit.
+ * Stablecoin peg checks are the RM list's (worked out on each coin's US$
+ * price, or RM 1 for MYRC), so a peg reads the same whatever unit is shown;
+ * MYRC stays in RM.
  */
-async function getIdrList(segment: Segment): Promise<MarketListResponse> {
-  const r = await cgFetch<CgMarket[]>(marketsPath(segment, "idr"), { ttlMs: LIST_TTL_MS });
+async function getDirectList(segment: Segment, vs: Exclude<Vs, "myr" | "usd">): Promise<MarketListResponse> {
+  const r = await cgFetch<CgMarket[]>(marketsPath(segment, vs), { ttlMs: LIST_TTL_MS });
   let list = rows(r.value);
   let asOf = r.asOf;
   let stale = r.stale;
@@ -214,7 +215,7 @@ async function getIdrList(segment: Segment): Promise<MarketListResponse> {
       stale = stale || rm.stale;
     }
   }
-  return { segment, vs: "idr", rows: list, asOf: asOf.toISOString(), stale, source: "CoinGecko" };
+  return { segment, vs, rows: list, asOf: asOf.toISOString(), stale, source: "CoinGecko" };
 }
 
 interface Base {
@@ -332,7 +333,7 @@ export async function getCoinDetail(id: string, vs: Vs): Promise<CoinDetailRespo
     asOf = older(asOf, fx.asOf);
     stale = stale || fx.stale;
   } else if (vs !== "myr") {
-    // Rupiah, or US$ with no rate right now: ask CoinGecko for the coin in that unit.
+    // Rupiah, S$, pesos, baht, or US$ with no rate right now: ask CoinGecko for the coin in that unit.
     const u = await coinRowIn(id, vs);
     const ru = toRow(u.c)!;
     price = ru.price;

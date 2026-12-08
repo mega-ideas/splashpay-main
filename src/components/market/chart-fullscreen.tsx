@@ -12,7 +12,7 @@ import { PriceSource } from "@/components/market/price-source";
 import { UnitToggle } from "@/components/market/unit-toggle";
 import { DAY_MS, formatCandleTime, formatTick, toChartTime, volumeDivisor } from "@/lib/candles";
 import { bollinger, ema, macd, rsi, sma, trendSegment, type Series as Values } from "@/lib/indicators";
-import { RANGES, RANGE_INFO, formatChartNumber, formatCompact, formatPrice, zoneFor, type Candle, type Range, type Vs } from "@/lib/market";
+import { RANGES, RANGE_INFO, VS_LABEL, formatChartNumber, formatCompact, formatPrice, zoneFor, type Candle, type Range, type Vs } from "@/lib/market";
 import { REDUCED_MOTION_QUERY, SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
@@ -395,7 +395,7 @@ function DrawPanel({ vs, drawings, onTool, onChange }: { vs: Vs; drawings: Drawi
   );
 }
 
-const VS_WORD: Record<Vs, string> = { myr: "RM", usd: "US$", idr: "Rp" };
+const VS_WORD: Record<Vs, string> = VS_LABEL;
 
 /* ------------------------------------------------------------------ engine */
 

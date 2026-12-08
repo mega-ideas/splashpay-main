@@ -32,6 +32,7 @@ import {
   type Vs,
 } from "@/lib/market";
 import { SHEET_SPRING } from "@/lib/motion";
+import { DEFAULT_COUNTRY, type Country } from "@/lib/regions";
 import { cn } from "@/lib/cn";
 
 /** Marks the history entry pushed for the full-screen chart, so Back closes it. */
@@ -47,7 +48,18 @@ function olderIso(a: string, b: string | null): string {
   return b && Date.parse(b) < Date.parse(a) ? b : a;
 }
 
-export function CoinDetailScreen({ id, initialVs, initialRange = "7D" }: { id: string; initialVs: Vs; initialRange?: Range }) {
+export function CoinDetailScreen({
+  id,
+  initialVs,
+  initialRange = "7D",
+  country = DEFAULT_COUNTRY,
+}: {
+  id: string;
+  initialVs: Vs;
+  initialRange?: Range;
+  /** The visitor's country as the server guessed it; the buy sheet starts there. */
+  country?: Country;
+}) {
   const [vs, setVs] = useState<Vs>(initialVs);
   const [range, setRange] = useState<Range>(initialRange);
   const [mode, setMode] = useState<ChartMode>("candles");
@@ -172,13 +184,7 @@ export function CoinDetailScreen({ id, initialVs, initialRange = "7D" }: { id: s
           <ShariahCard shariah={d.shariah} />
           <CoinLinks profile={d.profile} />
 
-          <BuyOptions
-            id={d.id}
-            symbol={d.symbol}
-            stock={d.stock ?? isWatchOnly(d.id)}
-            jupiterUrl={d.jupiter?.url ?? null}
-            onMoreExchanges={() => setSheet("buy")}
-          />
+          <BuyOptions symbol={d.symbol} stock={d.stock ?? isWatchOnly(d.id)} jupiterUrl={d.jupiter?.url ?? null} onRegulated={() => setSheet("buy")} />
 
           {d.perps ? (
             <div data-rise>
@@ -209,7 +215,7 @@ export function CoinDetailScreen({ id, initialVs, initialRange = "7D" }: { id: s
             />
           ) : null}
 
-          <BuySheet open={sheet === "buy"} onClose={() => setSheet("none")} symbol={d.symbol} />
+          <BuySheet open={sheet === "buy"} onClose={() => setSheet("none")} symbol={d.symbol} coinId={d.id} initialCountry={country} />
           <PerpsSheet open={sheet === "perps"} onClose={() => setSheet("none")} />
         </>
       ) : q.error ? (

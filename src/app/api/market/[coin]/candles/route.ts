@@ -2,7 +2,7 @@ import { candleQuerySchema } from "@/lib/market";
 import { getCandles } from "@/server/market";
 import { handle, json } from "@/server/http";
 
-// Candles with volume for the coin chart: ?vs=myr|usd|idr&range=1D|7D|1M|3M|1Y|MAX
+// Candles with volume for the coin chart: ?vs=myr|usd|idr|sgd|php|thb&range=1D|7D|1M|3M|1Y|MAX
 // (the old 24H still works and means 1D). Display only, from CoinGecko.
 function safeDecode(s: string): string {
   try {

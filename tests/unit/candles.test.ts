@@ -214,6 +214,9 @@ describe("time zones and labels", () => {
     for (const ms of [Date.UTC(2026, 0, 15), Date.UTC(2026, 6, 15), NOW]) {
       expect(tzOffsetSec("Asia/Kuala_Lumpur", ms)).toBe(zoneFor("myr").offsetSec);
       expect(tzOffsetSec("Asia/Jakarta", ms)).toBe(zoneFor("idr").offsetSec);
+      expect(tzOffsetSec("Asia/Bangkok", ms)).toBe(zoneFor("thb").offsetSec);
+      expect(tzOffsetSec("Asia/Singapore", ms)).toBe(zoneFor("sgd").offsetSec);
+      expect(tzOffsetSec("Asia/Manila", ms)).toBe(zoneFor("php").offsetSec);
     }
     expect(tzOffsetSec("UTC", NOW)).toBe(0);
   });

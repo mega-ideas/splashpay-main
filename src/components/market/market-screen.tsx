@@ -146,7 +146,7 @@ export function MarketScreen({
   );
 }
 
-/** "Shariah-compliant" (coins with an SC Shariah ruling) or everything on Hata and Luno. */
+/** "Shariah-compliant" (coins with an SC Shariah ruling) or All (everything on Hata and Luno). */
 function CoinFilterChips({ value, onChange }: { value: CoinFilter; onChange: (f: CoinFilter) => void }) {
   return (
     <div role="radiogroup" aria-label="Which coins" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
@@ -214,7 +214,7 @@ function MarketList({ rows, segment, vs, shariah }: { rows: MarketRow[]; segment
       </GlassCard>
     );
   }
-  const showRank = segment === "top" || segment === "solana";
+  const showRank = segment === "top";
   return (
     <GlassCard rise={false} className="p-2">
       <div className="flex items-center gap-2.5 px-2 pb-1 pt-1.5 text-[12px] font-semibold text-sub" aria-hidden="true">

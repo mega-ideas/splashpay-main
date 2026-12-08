@@ -85,7 +85,7 @@ test("Coins tab: Shariah-compliant by default, with a Shariah chip on each row a
 
   const filters = page.getByRole("radiogroup", { name: "Which coins" });
   await expect(filters.getByRole("radio", { name: "Shariah-compliant" })).toHaveAttribute("aria-checked", "true");
-  await expect(filters.getByRole("radio", { name: "All on Hata & Luno" })).toHaveAttribute("aria-checked", "false");
+  await expect(filters.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "false");
 
   // Only coins with an SC ruling, by market cap.
   const rows = page.getByRole("tabpanel").getByRole("listitem");
@@ -108,11 +108,11 @@ test("Coins tab: Shariah-compliant by default, with a Shariah chip on each row a
   await expect(page.getByText(/halal|haram|not compliant|non-compliant/i)).toHaveCount(0);
 });
 
-test("All on Hata & Luno: every coin, chips only on ruled ones, choice kept in the address", async ({ page }) => {
+test("All: every coin, chips only on ruled ones, choice kept in the address", async ({ page }) => {
   const asked = await fakeCoins(page);
   await page.goto("/market");
-  await page.getByRole("radio", { name: "All on Hata & Luno" }).click();
-  await expect(page.getByRole("radio", { name: "All on Hata & Luno" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "All" }).click();
+  await expect(page.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
   await expect(page).toHaveURL(/\/market\?filter=all$/);
   // Filtering is local: no second CoinGecko list call.
   expect(asked.filter((q) => q.startsWith("segment=top"))).toHaveLength(1);
@@ -126,7 +126,7 @@ test("All on Hata & Luno: every coin, chips only on ruled ones, choice kept in t
 
   // The filter survives a reload, and switching back clears it from the address.
   await page.reload();
-  await expect(page.getByRole("radio", { name: "All on Hata & Luno" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
   await page.getByRole("radio", { name: "Shariah-compliant" }).click();
   await expect(page).toHaveURL(/\/market$/);
   await expect(page.getByRole("link", { name: /Dogecoin/ })).toHaveCount(0);
@@ -137,7 +137,8 @@ test("old ?segment=top links still open Coins; other tabs have no Shariah filter
   await page.goto("/market?segment=top");
   await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("link", { name: /Solana/ })).toBeVisible();
-  await page.getByRole("tab", { name: "Solana" }).click();
+  await expect(page.getByRole("tab", { name: "Solana" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Stocks" }).click();
   await expect(page.getByRole("radiogroup", { name: "Which coins" })).toHaveCount(0);
   await expect(page.getByText(/^Shariah status:/)).toHaveCount(0);
 });
@@ -155,17 +156,32 @@ test("coin detail: the SC ruling with meeting and date, the SC link, Hata and Lu
   await expect(card.getByText("Coming soon")).toHaveCount(0);
 
   const buy = page.locator("[aria-labelledby=buy-heading]");
-  await expect(buy.getByText("Available on: Hata · Luno")).toBeVisible();
-  const hata = buy.getByRole("link", { name: /^Buy with ringgit on Hata/ });
+  await buy.getByRole("button", { name: "Buy on a regulated exchange" }).click();
+  const sheet = page.getByRole("dialog", { name: "Buy SOL on a regulated exchange" });
+  await expect(sheet.getByRole("radio", { name: "Malaysia" })).toHaveAttribute("aria-checked", "true");
+  const list = sheet.getByRole("list", { name: "Exchanges in Malaysia" });
+  // Exchanges that list the coin come first, with a chip.
+  const hata = list.getByRole("link", { name: /^Hata/ });
   await expect(hata).toHaveAttribute("href", /^https:\/\//);
   await expect(hata).toHaveAttribute("target", "_blank");
-  const luno = buy.getByRole("link", { name: /^Buy with ringgit on Luno/ });
+  await expect(hata.getByText("Lists SOL")).toBeVisible();
+  const luno = list.getByRole("link", { name: /^Luno Malaysia/ });
   await expect(luno).toHaveAttribute("href", "https://www.luno.com/en/my");
-  await expect(luno).toHaveAttribute("target", "_blank");
   await expect(luno).toHaveAttribute("rel", /noopener/);
-  await expect(buy.getByText("Registered with the Securities Commission Malaysia. SOL listed as of 5 Dec 2026.")).toBeVisible();
-  await expect(buy.getByRole("button", { name: "More exchanges" })).toBeVisible();
-  await expect(buy.locator("img")).toHaveCount(0);
+  await expect(list.getByRole("listitem")).toHaveCount(5);
+  await expect(sheet.getByText(/^List as of 5 Dec 2026, from the Securities Commission Malaysia/)).toBeVisible();
+
+  // Another country shows that regulator's list, and the choice is remembered.
+  await sheet.getByRole("radio", { name: "Indonesia" }).click();
+  await expect(sheet.getByRole("list", { name: "Exchanges in Indonesia" }).getByRole("link", { name: /^Indodax/ })).toHaveAttribute("href", "https://indodax.com");
+  await expect(sheet.getByText(/from the Otoritas Jasa Keuangan \(OJK\)/)).toBeVisible();
+  await sheet.getByRole("radio", { name: "Vietnam" }).click();
+  await expect(sheet.getByText(/no exchange has a final licence yet/)).toBeVisible();
+  await expect(sheet.getByText(/We don't know of an exchange licensed in Vietnam yet/)).toBeVisible();
+  await page.reload();
+  await page.locator("[aria-labelledby=buy-heading]").getByRole("button", { name: "Buy on a regulated exchange" }).click();
+  await expect(page.getByRole("dialog", { name: "Buy SOL on a regulated exchange" }).getByRole("radio", { name: "Vietnam" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("img[src*=logo]")).toHaveCount(0);
 });
 
 test("POL: the ruling names Polygon (MATIC), with the note", async ({ page }) => {
@@ -186,28 +202,20 @@ test("no SC ruling: says so neutrally, never a verdict; Hata only, no Luno butto
   await expect(card.getByText("Shariah-compliant")).toHaveCount(0);
   await expect(page.getByText(/halal|haram|not compliant|non-compliant/i)).toHaveCount(0);
 
-  const buy = page.locator("[aria-labelledby=buy-heading]");
-  await expect(buy.getByText("Available on: Hata", { exact: true })).toBeVisible();
-  await expect(buy.getByRole("link", { name: /^Buy with ringgit on Hata/ })).toBeVisible();
-  await expect(buy.getByRole("link", { name: /Luno/ })).toHaveCount(0);
+  await page.locator("[aria-labelledby=buy-heading]").getByRole("button", { name: "Buy on a regulated exchange" }).click();
+  const list = page.getByRole("list", { name: "Exchanges in Malaysia" });
+  await expect(list.getByRole("link", { name: /^Hata/ }).getByText("Lists DOGE")).toBeVisible();
+  await expect(list.getByRole("link", { name: /^Luno Malaysia/ }).getByText("Doesn't list DOGE yet")).toBeVisible();
 });
 
-test("Luno only: Buy on Luno, no Hata button", async ({ page }) => {
+test("Luno only: Luno first with a chip, Hata says it doesn't list it", async ({ page }) => {
   await fakeCoins(page);
   await page.goto("/market/bittensor");
-  const buy = page.locator("[aria-labelledby=buy-heading]");
-  await expect(buy.getByText("Available on: Luno", { exact: true })).toBeVisible();
-  await expect(buy.getByRole("link", { name: /^Buy with ringgit on Luno/ })).toHaveAttribute("href", "https://www.luno.com/en/my");
-  await expect(buy.getByRole("link", { name: /Hata/ })).toHaveCount(0);
-});
-
-test("not on Hata or Luno: says so, and More exchanges stays", async ({ page }) => {
-  await fakeCoins(page);
-  await page.goto("/market/usd-coin");
-  const buy = page.locator("[aria-labelledby=buy-heading]");
-  await expect(buy.getByText("Not on Hata or Luno")).toBeVisible();
-  await expect(buy.getByRole("link", { name: /^Buy with ringgit/ })).toHaveCount(0);
-  await expect(buy.getByRole("button", { name: "More exchanges" })).toBeVisible();
+  await page.locator("[aria-labelledby=buy-heading]").getByRole("button", { name: "Buy on a regulated exchange" }).click();
+  const links = page.getByRole("list", { name: "Exchanges in Malaysia" }).getByRole("link");
+  await expect(links.first()).toContainText("Luno Malaysia");
+  await expect(links.first().getByText("Lists TAO")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Hata/ }).getByText("Doesn't list TAO yet")).toBeVisible();
 });
 
 test("kill switch: with Shariah status off, the coin page shows nothing about Shariah", async ({ page }) => {

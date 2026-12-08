@@ -2,7 +2,7 @@ import { coinQuerySchema } from "@/lib/market";
 import { getCoinDetail } from "@/server/market";
 import { handle, json } from "@/server/http";
 
-// One coin for Market detail: ?vs=myr|usd|idr. Price, key stats, profile and
+// One coin for Market detail: ?vs=myr|usd|idr|sgd|php|thb. Price, key stats, profile and
 // where to buy. Candles for a range come from ./candles.
 // The id is checked against CoinGecko's id format before it goes in a path.
 function safeDecode(s: string): string {

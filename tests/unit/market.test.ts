@@ -48,7 +48,7 @@ import {
 describe("segments", () => {
   it("map to the CoinGecko categories checked on 5 Dec 2026; the Coins list is Hata and Luno's coins", () => {
     expect(SEGMENT_INFO.top).toEqual({ label: "Coins", category: null });
-    expect(SEGMENT_INFO.solana.category).toBe("solana-ecosystem");
+    expect(Object.keys(SEGMENT_INFO)).toEqual(["top", "stocks", "stable"]);
     expect(SEGMENT_INFO.stocks.category).toBe("xstocks-ecosystem");
     expect(SEGMENT_INFO.stable.category).toBe("stablecoins");
   });
@@ -62,16 +62,16 @@ describe("segments", () => {
     expect(COIN_LIST_IDS.length).toBeLessThanOrEqual(250);
     expect(marketsPath("top", "idr")).toContain("vs_currency=idr");
     expect(marketsPath("top", "myr")).not.toContain("category=");
-    expect(marketsPath("solana", "usd")).toContain("vs_currency=usd");
-    expect(marketsPath("solana", "usd")).toMatch(/&category=solana-ecosystem$/);
+    expect(marketsPath("stocks", "usd")).toContain("vs_currency=usd");
+    expect(marketsPath("stocks", "usd")).toMatch(/&category=xstocks-ecosystem$/);
   });
 
-  it("Coins filter: Shariah-compliant by default, or everything on Hata and Luno", () => {
+  it("Coins filter: Shariah-compliant by default, or All", () => {
     expect(parseCoinFilter(undefined)).toBe("shariah");
     expect(parseCoinFilter("all")).toBe("all");
     expect(parseCoinFilter(["all", "shariah"])).toBe("all");
     expect(parseCoinFilter("halal")).toBe("shariah");
-    expect(COIN_FILTER_LABEL).toEqual({ shariah: "Shariah-compliant", all: "All on Hata & Luno" });
+    expect(COIN_FILTER_LABEL).toEqual({ shariah: "Shariah-compliant", all: "All" });
   });
 
   it("fall back to Coins and RM for anything unknown (?segment=top still works)", () => {
@@ -105,9 +105,9 @@ describe("input validation", () => {
 });
 
 describe("units and ranges", () => {
-  it("offers RM, US$ and rupiah, RM first and the default", () => {
-    expect(VS).toEqual(["myr", "usd", "idr"]);
-    expect(VS.map((v) => VS_LABEL[v])).toEqual(["RM", "US$", "Rp"]);
+  it("offers six currencies, ringgit first and the default", () => {
+    expect(VS).toEqual(["myr", "usd", "idr", "sgd", "php", "thb"]);
+    expect(VS.map((v) => VS_LABEL[v])).toEqual(["MYR", "USD", "IDR", "SGD", "PHP", "THB"]);
     expect(vsQuery("myr")).toBe("");
     expect(vsQuery("usd")).toBe("?vs=usd");
     expect(vsQuery("idr")).toBe("?vs=idr");
@@ -117,6 +117,9 @@ describe("units and ranges", () => {
     expect(zoneFor("myr")).toEqual({ tz: "Asia/Kuala_Lumpur", abbr: "MYT", offsetSec: 28800 });
     expect(zoneFor("usd").abbr).toBe("MYT");
     expect(zoneFor("idr")).toEqual({ tz: "Asia/Jakarta", abbr: "WIB", offsetSec: 25200 });
+    expect(zoneFor("thb")).toEqual({ tz: "Asia/Bangkok", abbr: "ICT", offsetSec: 25200 });
+    expect(zoneFor("sgd").abbr).toBe("SGT");
+    expect(zoneFor("php").abbr).toBe("PHT");
   });
 
   it("has six ranges, and still reads the old 24H as 1D", () => {
@@ -431,15 +434,15 @@ describe("market server", () => {
     cg.fetch.mockResolvedValueOnce(
       ok([coin("solana", 278.12), coin("broken", 1, { current_price: null }), coin("jupiter", 1.02, { image: "https://evil.example/x.png" })]),
     );
-    const r = await getMarketList("solana", "myr");
+    const r = await getMarketList("stocks", "myr");
     expect(cg.fetch).toHaveBeenCalledTimes(1);
-    expect(paths()[0]).toContain("category=solana-ecosystem");
+    expect(paths()[0]).toContain("category=xstocks-ecosystem");
     expect(paths()[0]).toContain("vs_currency=myr");
     expect(cg.fetch.mock.calls[0]![1]).toEqual({ ttlMs: 60_000 });
     expect(r.rows.map((x) => x.id)).toEqual(["solana", "jupiter"]);
     expect(r.rows[0]).toMatchObject({ symbol: "SOLA", price: 278.12, change24h: -0.4, rank: 7, spark: [1, 2, 3], peg: null });
     expect(r.rows[1]!.image).toBeNull();
-    expect(r).toMatchObject({ segment: "solana", vs: "myr", stale: false, asOf: AS_OF.toISOString(), source: "CoinGecko" });
+    expect(r).toMatchObject({ segment: "stocks", vs: "myr", stale: false, asOf: AS_OF.toISOString(), source: "CoinGecko" });
   });
 
   it("shows US$ from the same RM list at CoinGecko's rate: no second list call", async () => {
@@ -542,7 +545,7 @@ describe("market server", () => {
     const { getCoinDetail } = await import("@/server/market");
     const listAt = new Date("2026-12-05T05:59:30Z");
     cg.peek.mockImplementation((path: string) =>
-      path.includes("category=solana-ecosystem") ? { value: [coin("jupiter-exchange-solana", 3.99)], asOf: listAt, fresh: true } : null,
+      path.includes("category=stablecoins") ? { value: [coin("jupiter-exchange-solana", 3.99)], asOf: listAt, fresh: true } : null,
     );
     cg.fetch.mockImplementation(async (path: string) => {
       if (path.includes("ids=")) throw new Error("should reuse the list row");
