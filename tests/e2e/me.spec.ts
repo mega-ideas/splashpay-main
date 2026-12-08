@@ -33,16 +33,18 @@ test("signed in: handle, wallet, links to security, appearance and verify", asyn
   await expect(page.getByRole("link", { name: /Your keys/ })).toHaveAttribute("href", "/me/security");
   const account = page.getByRole("navigation", { name: "Account" });
   await expect(account.getByRole("link", { name: /Security/ })).toHaveAttribute("href", "/me/security");
-  await expect(account.getByRole("link", { name: /Theme/ })).toHaveAttribute("href", "/me/theme");
+  await expect(page.getByRole("region", { name: "App" }).getByRole("link", { name: /Theme/ })).toHaveAttribute("href", "/me/theme");
   await expect(account.getByRole("link", { name: /Verify once/ })).toHaveAttribute("href", "/me/verify");
   await expect(account.getByRole("link", { name: /Splashz for business/ })).toHaveAttribute("href", "/business");
   await expect(account.getByRole("link", { name: /Splashz for business/ }).getByText("New", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Change profile photo" })).toHaveAttribute("href", "/me/photo");
-  await expect(page.getByRole("link", { name: "Find my name" })).toHaveAttribute("href", "/me/sns");
+  await expect(page.getByRole("link", { name: /Get your .sns name/ })).toHaveAttribute("href", "/me/sns");
   await expect(page.getByText("Get your .sns name")).toBeVisible();
   await expect(page.getByText("Friends pay sky.sns instead of a 44-character address")).toBeVisible();
+  await page.getByRole("button", { name: /Payment settings/ }).click();
   await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
-  await expect(page.getByRole("link", { name: "More" })).toHaveAttribute("href", "/more");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("link", { name: /^More/ })).toHaveAttribute("href", "/more");
   await expect(page.getByText("Splashz never holds your money. Your wallet and keys are yours.")).toBeVisible();
 });
 
@@ -89,6 +91,7 @@ test("no @handle yet: claim one right here", async ({ page }) => {
 test("crypto details: shown as Soon, not a switch that does nothing", async ({ page }) => {
   await signIn(page);
   await page.goto("/me");
+  await page.getByRole("button", { name: /Payment settings/ }).click();
   await expect(page.getByText("Crypto details")).toBeVisible();
   await expect(page.getByText("Show tokens, networks and addresses")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Crypto details" })).toHaveCount(0);
