@@ -22,6 +22,16 @@ function useNow(stepMs: number): number | null {
 }
 
 /**
+ * What Earn made since midnight (MYT), ticking every second: an estimate at
+ * today's variable rate on the money in Earn. 0 before the first tick.
+ */
+export function useEarnedTodayBase(positionBase: bigint, rateBps: number): bigint {
+  const now = useNow(1000);
+  if (now === null || positionBase <= 0n) return 0n;
+  return accruedBase(perDayBase(positionBase, rateBps), startOfDayMs(now), now);
+}
+
+/**
  * Why open Grow every day: what your Earn made today so far, ticking, and
  * since you last looked. Both are estimates at today's variable rate on the
  * money that's in Earn; the position Jupiter Lend reports stays the real
@@ -63,7 +73,8 @@ export function DailyEarnings({ positionBase, rateBps, myrPerUsdc, asOf }: { pos
   return (
     <section data-rise aria-labelledby="daily-earn-h">
     <GlassCard rise={false} className="p-4">
-      <h2 id="daily-earn-h" className="text-[14px] font-semibold text-sub">
+      <h2 id="daily-earn-h" className="flex items-center gap-2 text-[14px] font-semibold text-sub">
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: "var(--green-text)" }} aria-hidden="true" />
         Earned today, so far
       </h2>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2">

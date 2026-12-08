@@ -72,6 +72,8 @@ export function useEarn() {
     walletUsdc: BigInt(balances.data?.tokens.find((t) => t.symbol === "USDC")?.base ?? "0"),
     position: BigInt(d?.position?.underlyingBase ?? "0"),
     rate: prices.data ? BigInt(prices.data.myrPerUsdc) : null,
+    /** Coin images from CoinGecko (runtime URLs, never bundled), by symbol. */
+    images: prices.data?.images ?? {},
   };
 }
 

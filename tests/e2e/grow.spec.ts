@@ -11,7 +11,7 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
     },
   });
   await page.goto("/grow");
-  await expect(page.getByRole("heading", { name: "Grow" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Earn", exact: true })).toBeVisible();
   // Mainnet only is a small chip; the reason sits under the buttons.
   await expect(page.getByText("Mainnet only · live rates")).toBeVisible();
   await expect(page.getByText("Earn works on mainnet only", { exact: true })).toBeVisible();
@@ -34,7 +34,7 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   // Not-yet-real features say Coming soon; the vault row says what's true.
   await expect(page.getByText("Pay from Earn", { exact: true })).toBeVisible();
   await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
-  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(1);
+  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(2);
   // Earn on stablecoins: the real vault count; the range only from reported rates
   // (DeFiLlama is down in the fixtures, so only Jupiter Lend USDC's 4.47%).
   await expect(page.getByText("6 Solana vaults · 4.47% a year")).toBeVisible();
@@ -42,19 +42,19 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   await expect(page.getByRole("link", { name: "Explore vaults" })).toHaveAttribute("href", "/grow/explore");
   await expect(page.getByText("Deposits coming soon")).toHaveCount(0);
   await expect(page.getByText("More vaults")).toHaveCount(0);
-  // No position: no Grow balance, no "Your vaults", no invented history.
-  await expect(page.getByText("Grow balance")).toHaveCount(0);
+  // No position: no Earn balance, no "Your vaults", no invented history.
+  await expect(page.getByText("Earn balance")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Your vaults" })).toHaveCount(0);
   await expect(page.getByText(/yesterday/)).toHaveCount(0);
 });
 
-test("with money in Earn: Grow balance in RM and US$, earned so far, and Your vaults", async ({ page }) => {
+test("with money in Earn: Earn balance in RM and US$, earned so far, and Your vaults", async ({ page }) => {
   await signIn(page);
   await fakeApi(page, {
     "/api/earn": { ...defaults["/api/earn"], available: true, reason: null, position: { sharesBase: "195000000", underlyingBase: "200000000" }, earnedBase: "2500000" },
   });
   await page.goto("/grow");
-  await expect(page.getByText("Grow balance")).toBeVisible();
+  await expect(page.getByText("Earn balance")).toBeVisible();
   await expect(amount(page, "RM 838.00")).toBeVisible();
   await expect(page.getByText("≈ US$ 200.00")).toBeVisible();
   await expect(page.getByText(/^\+RM [\d.]+ earned so far$/)).toBeVisible();
