@@ -7,7 +7,7 @@ import { ArrowLeft, CaretRight, ClipboardText, ImageSquare, QrCode, Storefront }
 import { QrSvg } from "@/components/pay/qr-svg";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useJson } from "@/lib/client/hooks";
-import { classifyScan, parseMenuPath, scanDestination, uniqueCodes, type ScanResult } from "@/lib/qr";
+import { LOCAL_QR_INFO, classifyScan, parseMenuPath, scanDestination, uniqueCodes, type ScanResult } from "@/lib/qr";
 import { tableLabel } from "@/lib/orders/pay";
 import type { ShopsResponse } from "@/lib/shops";
 import { cn } from "@/lib/cn";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/cn";
 // jsQR a few times a second. A paste box and a photo picker always work.
 
 const AIM = "Point at a shop, café table or friend's QR";
-const READS = ["Splashz Menus", "Solana Pay", "DuitNow (soon)"];
+const READS = ["Splashz Menus", "Solana Pay", "DuitNow, QRIS, PromptPay (soon)"];
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<Array<{ rawValue: string }>> };
 type DetectorCtor = new (o: { formats: string[] }) => Detector;
@@ -28,7 +28,7 @@ function describe(r: ScanResult, names: Record<string, string>): { title: string
     const t = parseMenuPath(r.path);
     return { title: t ? `${names[t.shop] ?? t.shop} · ${tableLabel(t.table)}` : "Splashz Menus", sub: "Splashz Menus · open the menu and order" };
   }
-  if (r.kind === "duitnow") return { title: "DuitNow QR", sub: "DuitNow QR · coming soon" };
+  if (r.kind === "local-qr") return { title: LOCAL_QR_INFO[r.network].name, sub: `Bank QR in ${LOCAL_QR_INFO[r.network].country} · coming soon` };
   if (r.kind === "solana-pay") return { title: "Solana Pay request", sub: "Solana Pay · coming soon" };
   if (r.kind === "solana-address") return { title: "Solana address", sub: "Sending to addresses · coming soon" };
   return { title: "Other QR code", sub: "Splashz can't read this one" };

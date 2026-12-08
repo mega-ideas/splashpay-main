@@ -25,7 +25,7 @@ test("Scan: shows what it reads and links to Shops on Splashz", async ({ page })
   const reads = page.getByRole("list", { name: "Splashz reads" });
   await expect(reads).toContainText("Splashz Menus");
   await expect(reads).toContainText("Solana Pay");
-  await expect(reads).toContainText("DuitNow (soon)");
+  await expect(reads).toContainText("DuitNow, QRIS, PromptPay (soon)");
   await page.getByRole("link", { name: /Shops on Splashz/ }).click();
   await expect(page).toHaveURL(/\/shops$/);
 });
@@ -78,8 +78,18 @@ test("Scan: My QR, signed in", async ({ page }) => {
 
 test("DuitNow stays coming soon and points at Splashz Menus shops", async ({ page }) => {
   await page.goto("/scan/duitnow");
-  await expect(page.getByText("Paying DuitNow shops is coming soon")).toBeVisible();
+  await expect(page.getByText("Paying DuitNow QR shops is coming soon")).toBeVisible();
   await expect(page.getByRole("link", { name: /Shops on Splashz Menus work today/ })).toHaveAttribute("href", "/shops");
+  await expect(page.getByRole("link", { name: /verify once first/ })).toHaveAttribute("href", "/me/verify");
+});
+
+test("A QRIS code opens its own coming-soon page", async ({ page }) => {
+  await page.goto("/scan");
+  await page.getByLabel("Table link").fill("00020101021126180014ID.CO.QRIS.WWW5204581253033605802ID6304ABCD");
+  await page.getByRole("button", { name: "Open" }).click();
+  await expect(page).toHaveURL(/\/scan\/local\/qris$/);
+  await expect(page.getByText("Paying QRIS shops is coming soon")).toBeVisible();
+  await expect(page.getByText(/bank QR from Indonesia/)).toBeVisible();
 });
 
 test("Receive, signed out: asks to sign in", async ({ page }) => {

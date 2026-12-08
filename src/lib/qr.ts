@@ -1,10 +1,39 @@
 // What a scanned QR means. Splash Menus table QRs are plain links to
-// /m/<shop>/t/<table> (the table may be "takeaway"); DuitNow QRs are EMVCo
-// payloads (spec 5.6, coming soon); Solana Pay links start with "solana:".
+// /m/<shop>/t/<table> (the table may be "takeaway"); national bank QRs
+// (DuitNow, QRIS, PromptPay, QR Ph, PayNow, VietQR) are EMVCo payloads
+// (spec 5.6, coming soon); Solana Pay links start with "solana:".
+
+/** National bank QR networks in Southeast Asia, read but not payable yet. */
+export const LOCAL_QR_NETWORKS = ["duitnow", "qris", "promptpay", "qrph", "paynow", "vietqr"] as const;
+export type LocalQrNetwork = (typeof LOCAL_QR_NETWORKS)[number];
+
+export const LOCAL_QR_INFO: Record<LocalQrNetwork, { name: string; country: string }> = {
+  duitnow: { name: "DuitNow QR", country: "Malaysia" },
+  qris: { name: "QRIS", country: "Indonesia" },
+  promptpay: { name: "PromptPay", country: "Thailand" },
+  qrph: { name: "QR Ph", country: "the Philippines" },
+  paynow: { name: "PayNow", country: "Singapore" },
+  vietqr: { name: "VietQR", country: "Vietnam" },
+};
+
+// Identifiers each network puts in an EMVCo merchant account template. Checked
+// in this order; a QR carrying more than one goes to the first.
+const LOCAL_QR_IDS: ReadonlyArray<[LocalQrNetwork, RegExp]> = [
+  ["duitnow", /A0000006150001/],
+  ["qris", /ID\.CO\.QRIS/i],
+  ["promptpay", /A00000067701011[1-4]/],
+  ["qrph", /com\.p2pqrpay|ph\.ppmi/i],
+  ["paynow", /SG\.PAYNOW|SG\.SGQR|SG\.COM\.NETS/i],
+  ["vietqr", /A000000727/],
+];
+
+export function parseLocalQrNetwork(v: string | null | undefined): LocalQrNetwork | null {
+  return (LOCAL_QR_NETWORKS as readonly string[]).includes(v ?? "") ? (v as LocalQrNetwork) : null;
+}
 
 export type ScanResult =
   | { kind: "menu"; path: string }
-  | { kind: "duitnow" }
+  | { kind: "local-qr"; network: LocalQrNetwork }
   | { kind: "solana-pay"; request: "transfer" | "transaction" }
   | { kind: "solana-address"; address: string }
   | { kind: "unknown" };
@@ -36,9 +65,12 @@ export function classifyScan(raw: string): ScanResult {
   } catch {
     /* not a URL */
   }
-  // EMVCo: starts with payload format indicator "000201" and carries the
-  // DuitNow AID (A0000006150001) in a merchant account template.
-  if (/^000201/.test(text) && text.includes("A0000006150001")) return { kind: "duitnow" };
+  // EMVCo: starts with payload format indicator "000201" and carries a
+  // network's identifier in a merchant account template.
+  if (/^000201/.test(text)) {
+    const hit = LOCAL_QR_IDS.find(([, id]) => id.test(text));
+    if (hit) return { kind: "local-qr", network: hit[0] };
+  }
   if (BASE58_ADDRESS.test(text)) return { kind: "solana-address", address: text };
   return { kind: "unknown" };
 }
@@ -52,7 +84,7 @@ export function parseMenuPath(path: string): { shop: string; table: string } | n
 /** Where the app goes for a scan, or null to stay and explain. */
 export function scanDestination(r: ScanResult): string | null {
   if (r.kind === "menu") return r.path;
-  if (r.kind === "duitnow") return "/scan/duitnow";
+  if (r.kind === "local-qr") return r.network === "duitnow" ? "/scan/duitnow" : `/scan/local/${r.network}`;
   if (r.kind === "solana-pay") return `/scan/solana-pay?request=${r.request}`;
   if (r.kind === "solana-address") return "/scan/solana-pay?request=address";
   return null;

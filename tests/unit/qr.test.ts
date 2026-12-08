@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyScan, parseMenuPath, scanDestination, uniqueCodes } from "@/lib/qr";
+import { classifyScan, parseLocalQrNetwork, parseMenuPath, scanDestination, uniqueCodes } from "@/lib/qr";
 
 describe("classifyScan", () => {
   it("recognises table QR links", () => {
@@ -15,9 +15,24 @@ describe("classifyScan", () => {
     expect(classifyScan("javascript:alert(1)").kind).toBe("unknown");
   });
   it("spots DuitNow EMVCo payloads", () => {
-    expect(classifyScan("00020101021126330014A0000006150001010689000202015204581253034585802MY5910KOPI SHOP6005KL63041234").kind).toBe(
-      "duitnow",
-    );
+    expect(classifyScan("00020101021126330014A0000006150001010689000202015204581253034585802MY5910KOPI SHOP6005KL63041234")).toEqual({
+      kind: "local-qr",
+      network: "duitnow",
+    });
+  });
+  it("spots the other national bank QRs in the region", () => {
+    const emv = (id: string) => `00020101021126${String(id.length + 4).padStart(2, "0")}00${String(id.length).padStart(2, "0")}${id}5204581253033605802XX6304ABCD`;
+    expect(classifyScan(emv("ID.CO.QRIS.WWW"))).toEqual({ kind: "local-qr", network: "qris" });
+    expect(classifyScan(emv("A000000677010111"))).toEqual({ kind: "local-qr", network: "promptpay" });
+    expect(classifyScan(emv("A000000677010112"))).toEqual({ kind: "local-qr", network: "promptpay" });
+    expect(classifyScan(emv("com.p2pqrpay"))).toEqual({ kind: "local-qr", network: "qrph" });
+    expect(classifyScan(emv("PH.PPMI.P2M"))).toEqual({ kind: "local-qr", network: "qrph" });
+    expect(classifyScan(emv("SG.PAYNOW"))).toEqual({ kind: "local-qr", network: "paynow" });
+    expect(classifyScan(emv("A000000727"))).toEqual({ kind: "local-qr", network: "vietqr" });
+  });
+  it("only reads network ids inside an EMVCo payload", () => {
+    expect(classifyScan("hello ID.CO.QRIS").kind).toBe("unknown");
+    expect(classifyScan("000201010211265400ZZ.UNKNOWN.NET6304ABCD").kind).toBe("unknown");
   });
   it("spots bare Solana addresses", () => {
     expect(classifyScan("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v").kind).toBe("solana-address");
@@ -37,10 +52,20 @@ describe("classifyScan", () => {
 describe("scanDestination", () => {
   it("routes each kind, never to another site", () => {
     expect(scanDestination(classifyScan("https://evil.example/m/kopi-corner/t/4"))).toBe("/m/kopi-corner/t/4");
-    expect(scanDestination({ kind: "duitnow" })).toBe("/scan/duitnow");
+    expect(scanDestination({ kind: "local-qr", network: "duitnow" })).toBe("/scan/duitnow");
+    expect(scanDestination({ kind: "local-qr", network: "qris" })).toBe("/scan/local/qris");
     expect(scanDestination({ kind: "solana-pay", request: "transfer" })).toBe("/scan/solana-pay?request=transfer");
     expect(scanDestination({ kind: "solana-address", address: "x" })).toBe("/scan/solana-pay?request=address");
     expect(scanDestination({ kind: "unknown" })).toBeNull();
+  });
+});
+
+describe("parseLocalQrNetwork", () => {
+  it("accepts known networks only", () => {
+    expect(parseLocalQrNetwork("qris")).toBe("qris");
+    expect(parseLocalQrNetwork("QRIS")).toBeNull();
+    expect(parseLocalQrNetwork("../me")).toBeNull();
+    expect(parseLocalQrNetwork(null)).toBeNull();
   });
 });
 
