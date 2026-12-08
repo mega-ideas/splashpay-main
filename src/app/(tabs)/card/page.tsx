@@ -3,7 +3,8 @@ import { Amount } from "@/components/glass/amount";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
-import { CardDesigner } from "@/components/card/card-designer";
+import { CardConcept } from "@/components/card/card-concept";
+import { FamilyCards } from "@/components/card/family-cards";
 import { TabHeader } from "@/components/shell/tab-header";
 
 export const metadata = { title: "Card" };
@@ -35,7 +36,7 @@ export default function Page() {
         Concept with sample data. Splashz Card isn&apos;t available.
       </p>
 
-      <CardDesigner />
+      <CardConcept />
 
       <div data-rise className="grid grid-cols-2 gap-2.5">
         <GlassCard rise={false} className="p-3.5">
@@ -79,6 +80,12 @@ export default function Page() {
           </span>
         </div>
       </GlassCard>
+
+      <FamilyCards />
+
+      <p data-rise className="px-1.5 text-[12px] leading-relaxed text-sub">
+        A real card would need a one-time ID check (Verify once).
+      </p>
 
       <p data-rise className="px-1.5 text-[12px] leading-relaxed text-sub">
         Splashz is a non-custodial interface: it doesn&apos;t lend, set rates or hold your assets.

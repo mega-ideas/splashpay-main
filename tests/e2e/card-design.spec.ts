@@ -180,3 +180,21 @@ test("server: the NFT list needs a wallet proof", async ({ request }) => {
   expect((await request.get("/api/card/nfts")).status()).toBe(401);
   expect((await request.get("/api/card/nfts?check=1")).status()).toBe(401);
 });
+
+test("freeze and family cards: sample only, nothing saved", async ({ page }) => {
+  await page.goto("/card");
+  await expect(page.getByText("Concept with sample data. Splashz Card isn't available.")).toBeVisible();
+  const freeze = page.getByRole("switch", { name: "Freeze card (sample)" });
+  await expect(freeze).toHaveAttribute("aria-checked", "false");
+  await freeze.click();
+  await expect(freeze).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("img", { name: /sample card ending 4821, frozen/ })).toBeVisible();
+  await freeze.click();
+  await expect(page.getByRole("img", { name: "Splashz Card concept, sample card ending 4821" })).toBeVisible();
+
+  const family = page.getByRole("region", { name: "Family cards" });
+  await expect(family.getByText("Concept", { exact: true })).toBeVisible();
+  await family.getByRole("button", { name: /Sample child A/ }).click();
+  await expect(family.getByRole("list", { name: "Sample child A: sample spending" }).getByText("Bookshop")).toBeVisible();
+  await expect(family.getByRole("button", { name: /Add a family card/ })).toBeDisabled();
+});

@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { useReducedMotion } from "motion/react";
-import { ContactlessPayment } from "@phosphor-icons/react";
+import { ContactlessPayment, Snowflake } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
 import type { CardColor } from "@/lib/prefs";
 
@@ -17,9 +17,19 @@ export type { CardColor };
  * `color` picks a "Design your card" colour (D57); without one the card
  * follows the theme's --card-bg. `nftImageUrl` is the Helius CDN copy of an
  * NFT from the user's own wallet (D58), shown on the right middle with no
- * name, text or link.
+ * name, text or link. `frozen` greys the card and marks it Frozen (concept).
  */
-export function CardArt({ color, nftImageUrl = null, className }: { color?: CardColor | null; nftImageUrl?: string | null; className?: string }) {
+export function CardArt({
+  color,
+  nftImageUrl = null,
+  frozen = false,
+  className,
+}: {
+  color?: CardColor | null;
+  nftImageUrl?: string | null;
+  frozen?: boolean;
+  className?: string;
+}) {
   const reduce = useReducedMotion();
   const card = useRef<HTMLDivElement>(null);
   const background = color ? `var(--card-${color}, var(--card-bg))` : "var(--card-bg)";
@@ -48,7 +58,8 @@ export function CardArt({ color, nftImageUrl = null, className }: { color?: Card
       <div
         ref={card}
         role="img"
-        aria-label="Splashz Card concept, sample card ending 4821"
+        aria-label={`Splashz Card concept, sample card ending 4821${frozen ? ", frozen" : ""}`}
+        data-frozen={frozen || undefined}
         onPointerMove={tilt}
         onPointerLeave={reset}
         className="relative w-full overflow-hidden rounded-[22px] text-white"
@@ -57,8 +68,9 @@ export function CardArt({ color, nftImageUrl = null, className }: { color?: Card
           background,
           boxShadow: "inset 0 1px 0 rgba(255,255,255,.4), var(--card-shadow)",
           transform: reduce ? undefined : "rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))",
-          transition: "transform .5s cubic-bezier(.22,1,.36,1)",
+          transition: "transform .5s cubic-bezier(.22,1,.36,1), filter .3s ease-out",
           transformStyle: "preserve-3d",
+          filter: frozen ? "grayscale(.85) brightness(.9)" : undefined,
         }}
       >
         <span
@@ -102,6 +114,16 @@ export function CardArt({ color, nftImageUrl = null, className }: { color?: Card
         <span aria-hidden="true" className="absolute bottom-[17px] right-5 text-[12px] opacity-85">
           SAMPLE NAME
         </span>
+        {frozen ? (
+          <span
+            aria-hidden="true"
+            className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] font-semibold"
+            style={{ background: "rgba(0,0,0,.55)" }}
+          >
+            <Snowflake size={16} weight="bold" />
+            Frozen
+          </span>
+        ) : null}
       </div>
     </div>
   );
