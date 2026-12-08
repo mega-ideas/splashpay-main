@@ -23,7 +23,7 @@ import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { formatRinggit, formatUnits } from "@/lib/money";
 import { HANDLE_RE } from "@/lib/handles";
 import { EASE } from "@/lib/motion";
-import { solscanTx } from "@/lib/config";
+import { publicConfig, solscanTx } from "@/lib/config";
 import { SENDING_STALE_MS, draftPhase, msUntilExpiry, sendingIsStale, type DraftPhase, type ZekeDraft } from "@/lib/zeke/draft";
 import { starterExamples, zekeText, type Lang } from "@/lib/zeke/copy";
 import type { WeekSpending } from "@/lib/zeke/insights";
@@ -289,7 +289,7 @@ export function DraftCard({
       {open ? (
         <>
           <p className="mt-2 text-[13px] text-sub">
-            {[pay ? say.paysIn(pay.symbol) : null, say.free, say.expires(timeOf(draft.expiresAt))].filter(Boolean).join(" · ")}
+            {[pay ? say.paysIn(pay.symbol) : null, publicConfig.feesSponsored ? say.free : null, say.expires(timeOf(draft.expiresAt))].filter(Boolean).join(" · ")}
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-sub">
             <ShieldCheck size={15} weight="fill" className="shrink-0" style={{ color: "var(--green-text)" }} aria-hidden="true" />

@@ -20,14 +20,7 @@ import { useJson } from "@/lib/client/hooks";
 import { formatBps } from "@/lib/earn";
 import { formatRinggit, usdBaseToSen } from "@/lib/money";
 import { EASE } from "@/lib/motion";
-import { EARN_RISK, EARN_SHARIAH_LABEL, ESTIMATE_NOTE, JUPITER_LEND_USDC, exampleEstimateText, rateDisplay, type YieldsResponse } from "@/lib/yields";
-
-/** ", 6 Dec 2026, 10:21 am" from the server's read time, or nothing if it didn't say. */
-function asOfText(iso: string | undefined) {
-  const t = iso ? Date.parse(iso) : NaN;
-  if (Number.isNaN(t)) return "";
-  return `, ${new Date(t).toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}`;
-}
+import { EARN_RISK, EARN_SHARIAH_LABEL, ESTIMATE_NOTE, asOfText, JUPITER_LEND_USDC, exampleEstimateText, rateDisplay, type YieldsResponse } from "@/lib/yields";
 
 export function GrowScreen() {
   const params = useSearchParams();

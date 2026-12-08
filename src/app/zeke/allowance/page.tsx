@@ -17,7 +17,7 @@ const ROWS = [
 
 export default function Page() {
   return (
-    <SubPage title="Zeke's allowance" back="/zeke">
+    <SubPage title="Zeke's allowance" back="/zeke" zeke={false}>
       <div data-rise>
         <ComingSoon
           tone="violet"

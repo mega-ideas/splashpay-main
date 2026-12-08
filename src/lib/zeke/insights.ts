@@ -112,3 +112,22 @@ export function spendingThisWeek(items: readonly ActivityItem[], now = new Date(
   const top = [...rows].sort((a, b) => (b.sen > a.sen ? 1 : b.sen < a.sen ? -1 : b.at.localeCompare(a.at))).slice(0, 3);
   return { sentSen, paidSen, totalSen: sentSen + paidSen, top, unpriced };
 }
+
+const SPENDING_QUESTION =
+  /^(?:(?:hi|hey|ok|okay)\s)?(?:zeke[,:]?\s)?(?:(?:what|how much)\s(?:did|have)\si\s(?:spend|spent)|(?:my\s)?spending|(?:apa|berapa)\s(?:saya|aku)\s(?:dah\s|sudah\s)?belanja|perbelanjaan(?:\ssaya)?)(?:\s(?:this week|minggu ini|so far))?$/;
+
+/**
+ * A typed "what did I spend this week?" (or the Malay). Zeke answers it from
+ * the activity feed, read-only, instead of parsing it as a payment. Only this
+ * week: a question about another period (month, today) isn't matched, so Zeke
+ * never answers a different question than the one asked.
+ */
+export function isSpendingQuestion(text: string): boolean {
+  const t = (text ?? "")
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[?.!,]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return t.length > 0 && t.length <= 60 && SPENDING_QUESTION.test(t);
+}

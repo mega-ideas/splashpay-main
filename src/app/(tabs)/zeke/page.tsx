@@ -3,7 +3,7 @@ import { ArrowLeft, Sparkle } from "@phosphor-icons/react/dist/ssr";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
 import { ComingSoon } from "@/components/shell/coming-soon";
-import { ZekeScreen } from "@/components/zeke/zeke-screen";
+import { ZekeScreen, type ZekeMode } from "@/components/zeke/zeke-screen";
 import { HowZekeWorks } from "@/components/zeke/zeke-sheets";
 import { zekeCaps } from "@/server/zeke/config";
 import { ZEKE_FIRST_SUGGESTION, parseZekeContext, safeZekeFrom } from "@/lib/zeke/context";
@@ -19,6 +19,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const back = safeZekeFrom(q.from);
   const context = parseZekeContext(q.context);
   const suggestion = context ? ZEKE_FIRST_SUGGESTION[context] : undefined;
+  // Home's mic and paperclip: open the voice or upload sheet on arrival (when set up here).
+  const rawMode = Array.isArray(q.mode) ? q.mode[0] : q.mode;
+  const mode: ZekeMode | undefined = rawMode === "speak" || rawMode === "upload" ? rawMode : undefined;
   return (
     <RiseIn className="flex flex-col gap-4">
       <header data-rise className="flex items-center gap-3 pt-2">
@@ -36,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       </header>
       {caps.enabled ? (
         <div data-rise>
-          <ZekeScreen caps={{ voice: caps.voice, upload: caps.upload, capSen: caps.capSen }} suggestion={suggestion} />
+          <ZekeScreen caps={{ voice: caps.voice, upload: caps.upload, capSen: caps.capSen }} suggestion={suggestion} mode={mode} />
         </div>
       ) : (
         <div data-rise>

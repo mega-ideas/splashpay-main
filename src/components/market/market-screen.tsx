@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowClockwise, Check, WarningCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -19,8 +19,10 @@ import {
   COIN_FILTER_LABEL,
   SEGMENTS,
   SEGMENT_INFO,
+  MARKET_LIST_KEY,
   coinHref,
   formatPct,
+  marketListHref,
   formatPrice,
   trendOf,
   type CoinFilter,
@@ -40,12 +42,18 @@ const NOTES: Partial<Record<Segment, string>> = {
 
 /** Keep the chosen list, filter and unit in the address, so Back from a coin returns to them. */
 function remember(segment: Segment, vs: Vs, filter: CoinFilter) {
-  const q = new URLSearchParams();
-  if (segment !== "top") q.set("segment", segment);
-  else if (filter !== "shariah") q.set("filter", filter);
-  if (vs !== "myr") q.set("vs", vs);
-  const s = q.toString();
-  window.history.replaceState(window.history.state, "", `/market${s ? `?${s}` : ""}`);
+  const href = marketListHref(segment, vs, filter);
+  window.history.replaceState(window.history.state, "", href);
+  saveListAddress(href);
+}
+
+/** Saved for this tab only: the coin page reads it for Back. */
+function saveListAddress(href: string) {
+  try {
+    sessionStorage.setItem(MARKET_LIST_KEY, href.slice("/market".length));
+  } catch {
+    /* storage off: Back keeps only the unit */
+  }
 }
 
 export function MarketScreen({
@@ -63,6 +71,8 @@ export function MarketScreen({
   const [segment, setSegment] = useState<Segment>(initialSegment);
   const [vs, setVs] = useState<Vs>(initialVs);
   const [chosenFilter, setFilter] = useState<CoinFilter>(initialFilter);
+  // The list this page opened on, for a coin page's Back (later picks save themselves).
+  useEffect(() => saveListAddress(marketListHref(initialSegment, initialVs, initialFilter)), [initialSegment, initialVs, initialFilter]);
   // With Shariah status switched off there's no Shariah filter: everything shows.
   const filter: CoinFilter = shariahEnabled ? chosenFilter : "all";
   const list = useJson<MarketListResponse>(`/api/market?segment=${segment}&vs=${vs}`, { refreshMs: 60_000 });

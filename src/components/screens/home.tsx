@@ -163,11 +163,26 @@ function SignedOutCard({ configured, onLogin }: { configured: boolean; onLogin: 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" });
 
 function Activity({ address }: { address: string }) {
-  const { data } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000, headers: cachedProofHeaders(address) });
+  const { data, error, reload } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000, headers: cachedProofHeaders(address) });
   const items = data?.items ?? [];
   return (
     <GlassCard className="px-[14px] py-1">
-      {items.length === 0 ? (
+      {error && !data ? (
+        <div className="flex items-center gap-2 py-2">
+          <p role="alert" className="min-w-0 flex-1 text-[14px] text-sub">
+            Couldn&apos;t load activity. {error}
+          </p>
+          <button type="button" onClick={reload} className="press btn-secondary min-h-11 shrink-0 rounded-full px-4 text-[14px] font-semibold">
+            Try again
+          </button>
+        </div>
+      ) : !data ? (
+        <div aria-label="Loading activity" className="flex flex-col gap-2 py-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-11 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
         <p className="py-4 text-[14px] text-sub">No payments yet. Scan a café&apos;s table QR to order.</p>
       ) : (
         <ul>
@@ -382,8 +397,10 @@ export function HomeScreen() {
             <h2 id="recent-activity" className="text-[17px] font-semibold tracking-tight">
               Recent activity
             </h2>
-            <Link href="/assets" aria-label="See all: Recent activity" className="press grid h-11 w-11 place-items-center rounded-full text-sub">
-              <CaretRight size={18} weight="bold" />
+            {/* No full activity list exists: each asset's page lists its own activity. */}
+            <Link href="/assets" aria-label="Activity by asset" className="press flex min-h-11 items-center gap-0.5 px-1 text-[13px] font-semibold text-accent">
+              By asset
+              <CaretRight size={13} weight="bold" aria-hidden="true" />
             </Link>
           </div>
           <Activity address={wallet.address!} />

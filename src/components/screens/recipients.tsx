@@ -14,6 +14,7 @@ import { EXCHANGES } from "@/lib/cashout";
 import { NICKNAME_MAX, checkNickname } from "@/lib/nickname";
 import { parseRmParam, sendHref } from "@/lib/send-link";
 import type { TokenSymbol } from "@/lib/solana/tokens";
+import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
 import type { ContactView } from "@/server/contacts";
 import type { ExchangeAccountView } from "@/server/cashout";
@@ -221,7 +222,7 @@ export function RecipientsScreen({ carry = {} }: { carry?: { rm?: string; token?
 
       <section data-rise className="flex flex-col gap-2" aria-labelledby="splash-users">
         <h2 id="splash-users" className="px-1 text-[15px] font-semibold text-sub">
-          Splashz users · free, arrives in seconds
+          {publicConfig.feesSponsored ? "Splashz users · free, arrives in seconds" : "Splashz users · arrives in seconds"}
         </h2>
         <GlassCard rise={false} className="px-4 py-1">
           {contacts.error && !contacts.items ? (
@@ -289,7 +290,7 @@ export function RecipientsScreen({ carry = {} }: { carry?: { rm?: string; token?
             <ul aria-label="My exchange accounts">
               {accounts.map((a, i) => (
                 <li key={a.id} className={cn(i > 0 && "border-t border-line")}>
-                  <Link href="/cash-out" className="press flex min-h-16 items-center gap-3 py-2.5">
+                  <Link href={a.exchange === "blox" ? "/cash-out?route=blox" : "/cash-out"} className="press flex min-h-16 items-center gap-3 py-2.5">
                     <Orb tone="violet" size="md">
                       <Bank size={20} weight="fill" />
                     </Orb>

@@ -5,11 +5,16 @@
 export const ZEKE_CONTEXTS = ["home", "grow", "card", "market"] as const;
 export type ZekeContext = (typeof ZEKE_CONTEXTS)[number];
 
-/** The first suggestion chip on /zeke for each tab. */
+/**
+ * The first suggestion chip on /zeke for each tab. Each one is something Zeke
+ * actually handles: a send it can draft, or the read-only "spending this
+ * week" answer (isSpendingQuestion). Never a question about owing or credit
+ * (the Card is a concept, D51), and nothing Zeke would answer with "how much?".
+ */
 export const ZEKE_FIRST_SUGGESTION: Record<ZekeContext, string> = {
-  market: "Is Solana Shariah-compliant?",
-  grow: "Move RM300 to Earn",
-  card: "What would I owe this month?",
+  market: "What did I spend this week?",
+  grow: "How much did I spend this week?",
+  card: "Spending this week",
   home: "Pay Aisyah RM50",
 };
 

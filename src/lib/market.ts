@@ -99,6 +99,28 @@ export function coinHref(id: string, vs: Vs, range: Range = "7D"): string {
   return `/market/${encodeURIComponent(id)}${s ? `?${s}` : ""}`;
 }
 
+/** The Market list's address for a list, filter and unit: "/market?segment=stocks&vs=usd". */
+export function marketListHref(segment: Segment, vs: Vs, filter: CoinFilter): string {
+  const q = new URLSearchParams();
+  if (segment !== "top") q.set("segment", segment);
+  else if (filter !== "shariah") q.set("filter", filter);
+  if (vs !== "myr") q.set("vs", vs);
+  const s = q.toString();
+  return `/market${s ? `?${s}` : ""}`;
+}
+
+/** Where the Market list remembers its address for this tab, so a coin page's Back returns to it. */
+export const MARKET_LIST_KEY = "splashz-market-list";
+
+/**
+ * Back from a coin page: the list and filter the person came from (its saved
+ * query string, read leniently), in the unit the coin page shows now.
+ */
+export function marketBackHref(savedSearch: string | null | undefined, vs: Vs): string {
+  const q = new URLSearchParams(savedSearch ?? "");
+  return marketListHref(parseSegment(q.get("segment")), vs, parseCoinFilter(q.get("filter")));
+}
+
 /** Old range names still accepted in links and API calls. */
 const LEGACY_RANGES: Readonly<Record<string, Range>> = { "24H": "1D", max: "MAX", Max: "MAX" };
 

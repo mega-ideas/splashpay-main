@@ -9,7 +9,7 @@ import { MainnetChip, PayFromEarnCard, TagChip, TrustLine } from "@/components/g
 import { CountAmount, RateUnavailable } from "@/components/grow/rate-count";
 import { formatBps } from "@/lib/earn";
 import { formatRinggit, usdBaseToSen } from "@/lib/money";
-import { EARN_BLOCK_TEXT, EARN_RISK, EARN_RISK_POINTS, VAULTS, dailyEarnSen, rateDisplay } from "@/lib/yields";
+import { EARN_BLOCK_TEXT, EARN_RISK, EARN_RISK_POINTS, EARN_SHARIAH_LABEL, VAULTS, asOfText, dailyEarnSen, rateDisplay } from "@/lib/yields";
 
 export function YourEarnScreen() {
   const state = useEarn();
@@ -39,7 +39,7 @@ export function YourEarnScreen() {
             <p className="mt-3 text-[15px] font-semibold text-green">
               {rates.big} a year{rates.isAverage ? ` · 30-day avg · today ${formatBps(d.vault.rateBps)}` : " · variable"}
             </p>
-            <p className="text-[13px] text-sub">Via Jupiter Lend · stays in your wallet · interest-based, not Shariah</p>
+            <p className="text-[13px] text-sub">Via Jupiter Lend · stays in your wallet · {EARN_SHARIAH_LABEL}</p>
           </>
         )}
 
@@ -108,7 +108,7 @@ export function YourEarnScreen() {
       </GlassCard>
 
       <p data-rise className="px-1 text-[12px] leading-relaxed text-sub">
-        {EARN_RISK} Rate: Jupiter Lend.
+        {EARN_RISK} Rate: Jupiter Lend, variable{asOfText(d?.asOf)}.
       </p>
     </>
   );

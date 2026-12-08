@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowSquareOut, Bank, CaretRight, CheckCircle, LinkSimple, ShieldCheck, Signature, Wallet, WarningCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
-import { PillButton } from "@/components/glass/pill-button";
+import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { SuccessTick } from "@/components/pay/success-tick";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useJson } from "@/lib/client/hooks";
@@ -62,7 +62,8 @@ interface LinkStatus {
   linked: string | null;
 }
 
-function Linked({ address, note }: { address: string; note: string }) {
+/** `done`: where Done goes (Splashz side only; inside the wallet's browser the note says to close it). */
+function Linked({ address, note, done }: { address: string; note: string; done?: string }) {
   return (
     <GlassCard strong className="flex flex-col items-center gap-3 p-6 text-center">
       <SuccessTick tone="violet" />
@@ -71,6 +72,11 @@ function Linked({ address, note }: { address: string; note: string }) {
         <span className="tabular font-mono text-ink">{short(address)}</span> is now linked to your Splashz account.
       </p>
       <p className="text-[14px] text-sub">{note}</p>
+      {done ? (
+        <PillLink href={done} size="lg" className="mt-2">
+          Done
+        </PillLink>
+      ) : null}
     </GlassCard>
   );
 }
@@ -285,7 +291,7 @@ function StartLink() {
   }
 
   if (poll.data?.status === "used" && poll.data.linked) {
-    return <Linked address={poll.data.linked} note="Send from it any time: those deposits won't ask where they came from." />;
+    return <Linked address={poll.data.linked} note="Send from it any time: those deposits won't ask where they came from." done="/add" />;
   }
 
   const link = code && typeof window !== "undefined" ? phantomBrowseLink(`${window.location.origin}/add/link?code=${code}`, window.location.origin) : null;

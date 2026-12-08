@@ -13,7 +13,7 @@ import { SuccessTick } from "@/components/pay/success-tick";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, useJson } from "@/lib/client/hooks";
 import { base64ToBytes } from "@/lib/client/pay";
-import { cachedProofHeaders, cachedWalletProof, pollRecord, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
+import { cachedProofHeaders, cachedWalletProof, pollRecord, proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
 import { formatRinggit, formatUnits } from "@/lib/money";
 import { publicConfig, solscanTx } from "@/lib/config";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
@@ -23,7 +23,7 @@ import { tokensFor, type TokenSymbol } from "@/lib/solana/tokens";
 import type { ActivityItem } from "@/lib/activity";
 import { draftPhase, type DraftSending, type ZekeDraft } from "@/lib/zeke/draft";
 import { asLang, detectLang, zekeText, type Lang } from "@/lib/zeke/copy";
-import { editHref, pickPayToken, spendingThisWeek, type WeekSpending } from "@/lib/zeke/insights";
+import { editHref, isSpendingQuestion, pickPayToken, spendingThisWeek, type WeekSpending } from "@/lib/zeke/insights";
 import { CLEAR_CHAT_EVENT, clearChat, fetchChat, fetchOpenDrafts, prepareUpload, proofForm, type ClientCaps } from "@/components/zeke/zeke-client";
 import { UploadSheet, VoiceSheet, useRecorder } from "@/components/zeke/zeke-sheets";
 import {
@@ -54,7 +54,12 @@ interface Built {
   firstTime: boolean;
   createsAccount: boolean;
   priceAsOf: string;
+  /** The server's hold on today's send limit for this build; released if the sheet closes unsigned. */
+  holdId?: string;
 }
+
+/** What the screen that opened Zeke asked for: Home's mic and paperclip. */
+export type ZekeMode = "speak" | "upload";
 
 type Msg =
   | { id: string; kind: "zeke"; text: string; tone?: "plain" | "error" }
@@ -83,6 +88,8 @@ type RecordReply = { status: "sent"; transferId?: string } | { status: "rejected
 const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()));
 const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
 const UPLOAD_PREFIX = "From an upload: ";
+/** Signed, but not confirmed from here yet. */
+const STILL_CONFIRMING = "Signed and sent to Solana, still confirming. Check Recent activity before paying again.";
 /** How long the screen keeps checking a signed draft before leaving it to the next visit. */
 const WATCH_MS = 10 * 60_000;
 
@@ -126,14 +133,14 @@ function SignInCard({ configured, login }: { configured: boolean; login: () => v
   );
 }
 
-export function ZekeScreen({ caps, suggestion }: { caps: ClientCaps; suggestion?: string }) {
+export function ZekeScreen({ caps, suggestion, mode }: { caps: ClientCaps; suggestion?: string; mode?: ZekeMode }) {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
   if (!wallet.configured || !address) return <SignInCard configured={wallet.configured} login={wallet.login} />;
-  return <ZekeChat caps={caps} address={address} suggestion={suggestion} />;
+  return <ZekeChat caps={caps} address={address} suggestion={suggestion} mode={mode} />;
 }
 
-function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: string; suggestion?: string }) {
+function ZekeChat({ caps, address, suggestion, mode }: { caps: ClientCaps; address: string; suggestion?: string; mode?: ZekeMode }) {
   const wallet = useSplashWallet();
   const getProof = useWalletProof();
   const me = useJson<{ handle: string | null }>(`/api/me?wallet=${address}`);
@@ -144,7 +151,11 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
-  const [sheet, setSheet] = useState<"none" | "voice" | "upload">("none");
+  // /zeke?mode=speak or ?mode=upload (Home's mic and paperclip) arrives with
+  // that sheet open. Not set up here: just the chat, no sheet and no warning.
+  const [sheet, setSheet] = useState<"none" | "voice" | "upload">(() =>
+    mode === "speak" && caps.voice === "ready" ? "voice" : mode === "upload" && caps.upload === "ready" ? "upload" : "none",
+  );
   const [voiceSending, setVoiceSending] = useState(false);
   const [readBusy, setReadBusy] = useState(false);
   /** The language the person last wrote in; Zeke's own replies follow it. */
@@ -169,6 +180,10 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
   const end = useRef<HTMLDivElement>(null);
   const alive = useRef(true);
   const watching = useRef(new Set<string>());
+  /** True once the current build was signed: its hold is spent, never released. */
+  const signedBuild = useRef(false);
+  /** Home's mic or paperclip opens its sheet once, on arrival. */
+  const modeDone = useRef(false);
 
   useEffect(() => {
     alive.current = true;
@@ -369,6 +384,8 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
   }
 
   async function sendTyped(t: string) {
+    // "What did I spend this week?" is answered read-only, never parsed as a payment.
+    if (isSpendingQuestion(t)) return showSpending(t);
     const l = detectLang(t);
     setLang(l);
     push({ id: uid(), kind: "me", text: t, via: "typed" });
@@ -386,10 +403,11 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
   const payText = (handle: string, sen: string) => `${say.payVerb} @${handle} RM${formatUnits(BigInt(sen), 2, 2)}`;
 
   /** "Spending this week": read-only, from the activity feed. Not a draft. */
-  async function showSpending() {
+  async function showSpending(asked?: string) {
     if (thinking) return;
-    const l = lang;
-    push({ id: uid(), kind: "me", text: zekeText(l).spendingChip, via: "typed" });
+    const l = asked ? (/(?:belanja|perbelanjaan|minggu)/i.test(asked) ? "ms" : detectLang(asked)) : lang;
+    if (asked) setLang(l);
+    push({ id: uid(), kind: "me", text: asked ?? zekeText(l).spendingChip, via: "typed" });
     setThinking(true);
     try {
       const r = await fetch(`/api/activity?owner=${address}`, { cache: "no-store", headers: cachedProofHeaders(address) });
@@ -445,6 +463,19 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
     if (!uploadReady) return setNote(say.uploadOff);
     setSheet("upload");
   }
+
+  // Arrived with ?mode= (the sheet is already open, see above): start the mic
+  // once, and drop ?mode from the address so a reload doesn't reopen it.
+  useEffect(() => {
+    if (modeDone.current || !mode) return;
+    modeDone.current = true;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("mode");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    if (mode === "speak" && voiceReady) void rec.start();
+    // Runs once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function onFile(file: File) {
     setSheet("none");
@@ -504,6 +535,7 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
         push({ id: uid(), kind: "refused", injection: false, reason: say.handleMoved(d.to.handle) });
         return;
       }
+      signedBuild.current = false;
       setBuilt(b);
       setAcked(!b.firstTime);
       setApproveOpen(true);
@@ -543,6 +575,7 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
       setStatus(null);
       return;
     }
+    signedBuild.current = true;
     const sending: DraftSending = { symbol: b.symbol, amountBase: b.amountBase, at: new Date().toISOString() };
     const signed: ZekeDraft = { ...d, txSig: signature, sending };
     setConfirmingId(d.id);
@@ -563,6 +596,11 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
         // Still not confirmed: the card says "Sending…" and keeps checking.
         setApproveOpen(false);
       }
+    } catch {
+      // Signed, but the check couldn't run (no proof, network): the money may
+      // be moving. The card keeps saying "Sending…" and checks again later.
+      setApproveOpen(false);
+      push({ id: uid(), kind: "zeke", tone: "error", text: STILL_CONFIRMING });
     } finally {
       setConfirmingId(null);
       setBusy(false);
@@ -806,7 +844,11 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
       {built && active ? (
         <ApproveSheet
           open={approveOpen}
-          onClose={() => setApproveOpen(false)}
+          onClose={() => {
+            setApproveOpen(false);
+            // Closed without signing: give back the hold on today's limit.
+            if (!signedBuild.current && !busy) releaseHoldQuietly(address, built.holdId);
+          }}
           title="Approve Zeke's draft"
           head={
             <>
@@ -818,7 +860,7 @@ function ZekeChat({ caps, address, suggestion }: { caps: ClientCaps; address: st
             </>
           }
           amountSen={BigInt(built.amountSen)}
-          summary="Free between Splashz users · arrives in seconds"
+          summary={publicConfig.feesSponsored ? "Free between Splashz users · arrives in seconds" : "Arrives in seconds"}
           rows={[
             { label: "To", value: `@${built.to.handle}${built.firstTime ? "" : " · sent before"}` },
             { label: "From", value: `Your wallet · ${formatUnits(BigInt(built.amountBase), built.decimals, 2)} ${built.symbol}` },

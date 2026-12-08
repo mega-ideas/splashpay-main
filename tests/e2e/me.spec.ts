@@ -86,17 +86,12 @@ test("no @handle yet: claim one right here", async ({ page }) => {
   await expect(page.getByText("Friends pay yourname.sns instead of a 44-character address")).toBeVisible();
 });
 
-test("crypto details: simple by default, saved on this device", async ({ page }) => {
+test("crypto details: shown as Soon, not a switch that does nothing", async ({ page }) => {
   await signIn(page);
   await page.goto("/me");
-  const sw = page.getByRole("switch", { name: "Crypto details" });
-  await expect(sw).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByText(/Off · simple view in RM/)).toBeVisible();
-  await sw.click();
-  await expect(sw).toHaveAttribute("aria-checked", "true");
-  expect(await page.evaluate(() => localStorage.getItem("splash-crypto-details"))).toBe("crypto");
-  await page.reload();
-  await expect(page.getByRole("switch", { name: "Crypto details" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText("Crypto details")).toBeVisible();
+  await expect(page.getByText("Show tokens, networks and addresses")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Crypto details" })).toHaveCount(0);
 });
 
 test("change photo: downscaled and kept on the device, never uploaded", async ({ page }) => {

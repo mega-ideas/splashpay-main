@@ -123,7 +123,7 @@ test("add recipient: lookup, first-time warning, tick, and the test wallet can't
   let checkUrl = "";
   await fakeApi(page, {
     "/api/handles/*": (route) =>
-      route.request().url().endsWith("/ravi_k") ? json(route, { handle: "ravi_k", address: RAVI_WALLET }) : json(route, { error: "No Splash user with that handle." }, 404),
+      route.request().url().endsWith("/ravi_k") ? json(route, { handle: "ravi_k", address: RAVI_WALLET }) : json(route, { error: "No Splashz user with that handle." }, 404),
     "/api/contacts/check": (route) => {
       checkUrl = route.request().url();
       return json(route, assessment());

@@ -23,10 +23,8 @@ import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { ProfileAvatar } from "@/components/me/avatar";
-import { useCryptoDetails } from "@/components/me/device-store";
 import { shortAddress } from "@/components/me/profile";
 import { HandleSheet, NameSheet } from "@/components/me/profile-sheets";
-import { Switch } from "@/components/me/switch";
 import { SoonChip, TagChip } from "@/components/grow/bits";
 import { PAY_FROM_EARN } from "@/lib/yields";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
@@ -103,7 +101,6 @@ export function MeScreen() {
   const me = useJson<{ wallet?: string; handle: string | null; displayName?: string | null }>(address ? `/api/me?wallet=${address}` : null);
   const handle = me.data?.handle ?? null;
   const displayName = me.data?.displayName ?? null;
-  const [details, setDetails] = useCryptoDetails();
   const [editingName, setEditingName] = useState(false);
   const [claiming, setClaiming] = useState(false);
 
@@ -226,14 +223,13 @@ export function MeScreen() {
       <GlassCard className="px-4">
         <h2 className="pt-4 text-[14px] font-semibold text-sub">Payment settings</h2>
         <Row first tone="gold" icon={<Lightning size={20} weight="fill" />} title={PAY_FROM_EARN.title} hint={PAY_FROM_EARN.body} badge={<SoonChip label="Soon" />} />
-        <div className="flex min-h-16 items-center gap-3 border-t border-line py-3">
+        {/* Nothing reads this view yet, so it isn't a working switch: Soon, like the rows above. */}
+        <div className="flex min-h-16 items-center gap-3 border-t border-line py-3" aria-disabled="true">
           <span className="min-w-0 flex-1">
             <span className="block text-[16px] font-semibold">Crypto details</span>
-            <span className="block text-[13px] text-sub">
-              {details === "crypto" ? "On · show tokens, networks and addresses" : "Off · simple view in RM"} · saved on this phone
-            </span>
+            <span className="block text-[13px] text-sub">Show tokens, networks and addresses</span>
           </span>
-          <Switch checked={details === "crypto"} onChange={(on) => setDetails(on ? "crypto" : "simple")} label="Crypto details" />
+          <SoonChip label="Soon" />
         </div>
         <div className="flex min-h-16 items-center gap-3 border-t border-line py-3">
           <span className="flex-1">

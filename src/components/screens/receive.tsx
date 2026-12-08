@@ -242,7 +242,7 @@ export function ReceiveScreen() {
       {tab === "qr" ? (
         <PillButton data-rise size="lg" onClick={() => shareOrCopy(shareText, markShared)}>
           {shared ? <Check size={20} weight="bold" /> : <Export size={20} />}
-          {shared ? "Copied to share" : "Share my QR"}
+          {shared ? "Copied to share" : "Share my address"}
         </PillButton>
       ) : null}
     </>

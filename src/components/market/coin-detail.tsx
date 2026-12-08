@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import { ArrowClockwise, ChartLineUp, WarningCircle } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -18,14 +18,15 @@ import { PriceSource } from "@/components/market/price-source";
 import { UnitToggle } from "@/components/market/unit-toggle";
 import { useJson } from "@/lib/client/hooks";
 import {
+  MARKET_LIST_KEY,
   RANGES,
   RANGE_INFO,
   coinHref,
   isWatchOnly,
   formatPct,
   formatPrice,
+  marketBackHref,
   trendOf,
-  vsQuery,
   type CandlesResponse,
   type CoinDetailResponse,
   type Range,
@@ -41,6 +42,17 @@ const FULL_CHART = "splashFullChart";
 function onFullChartEntry(): boolean {
   const st: unknown = window.history.state;
   return !!st && typeof st === "object" && (st as Record<string, unknown>)[FULL_CHART] === true;
+}
+
+const noSubscribe = () => () => {};
+
+/** The Market list's saved query string for this tab (null on the server or without storage). */
+function savedListSearch(): string | null {
+  try {
+    return sessionStorage.getItem(MARKET_LIST_KEY);
+  } catch {
+    return null;
+  }
 }
 
 /** The older of two ISO times: a screen is only as fresh as its oldest price. */
@@ -116,7 +128,9 @@ export function CoinDetailScreen({
 
   const change = chart ? (chart.change ?? (range === "1D" ? (d?.change24h ?? null) : null)) : null;
   const trend = trendOf(change);
-  const back = `/market${vsQuery(vs)}`;
+  // Back to the list and filter the person came from (saved by the Market list), in this unit.
+  const listSearch = useSyncExternalStore(noSubscribe, savedListSearch, () => null);
+  const back = marketBackHref(listSearch, vs);
   const words = RANGE_INFO[range].words;
 
   return (

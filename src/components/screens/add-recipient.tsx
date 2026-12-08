@@ -14,6 +14,7 @@ import { normalizeHandle } from "@/lib/handles";
 import { addressesLookAlike } from "@/lib/lookalike";
 import { AddressCompare } from "@/components/pay/address-compare";
 import { NICKNAME_MAX, checkNickname } from "@/lib/nickname";
+import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
 import type { Contact, RecipientAssessment } from "@/server/contacts";
 
@@ -46,6 +47,8 @@ function SplashUserForm({ address }: { address: string }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<(Contact & { nickname?: string | null }) | null>(null);
   const [nickname, setNickname] = useState("");
+  /** Bumped by "Try again" to re-run the lookup and safety check. */
+  const [attempt, setAttempt] = useState(0);
   const nick = checkNickname(nickname);
 
   const h = normalizeHandle(input);
@@ -91,7 +94,7 @@ function SplashUserForm({ address }: { address: string }) {
       ctrl.abort();
       window.clearTimeout(t);
     };
-  }, [h, address]);
+  }, [h, address, attempt]);
 
   const current = lookup.state !== "idle" && lookup.handle === h ? lookup : null;
   const found = current?.state === "found" ? current : null;
@@ -152,7 +155,7 @@ function SplashUserForm({ address }: { address: string }) {
             className="min-h-14 flex-1 bg-transparent text-[18px] outline-none"
           />
         </label>
-        <p className="px-1 text-[13px] text-sub">Splashz to Splashz is free and arrives in seconds.</p>
+        <p className="px-1 text-[13px] text-sub">{publicConfig.feesSponsored ? "Splashz to Splashz is free and arrives in seconds." : "Splashz to Splashz arrives in seconds."}</p>
       </div>
 
       {current?.state === "looking" ? <p className="px-1 text-[14px] text-sub">Looking up @{h}…</p> : null}
@@ -190,7 +193,14 @@ function SplashUserForm({ address }: { address: string }) {
         </label>
       ) : null}
 
-      {found && found.checkError ? <Warning tone="red">{found.checkError} Try again in a moment.</Warning> : null}
+      {found && found.checkError ? (
+        <div className="flex flex-col gap-2">
+          <Warning tone="red">{found.checkError}</Warning>
+          <PillButton variant="secondary" className="self-start" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </PillButton>
+        </div>
+      ) : null}
       {found && !check && !found.checkError ? <p className="px-1 text-[14px] text-sub">Checking it&apos;s safe…</p> : null}
 
       {check?.isMe ? <Warning tone="gold">That&apos;s you. You can&apos;t add yourself.</Warning> : null}

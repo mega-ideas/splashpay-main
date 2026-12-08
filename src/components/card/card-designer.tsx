@@ -7,7 +7,7 @@ import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { fetchPrefs, patchPrefs } from "@/lib/client/palette";
-import { cachedProofHeaders, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
+import { cachedProofHeaders, cachedWalletProof, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { NFT_HINT, NFT_LEFT_WALLET, type CardNft } from "@/lib/card-nfts";
 import { CARD_COLORS, type CardColor } from "@/lib/prefs";
 import { cn } from "@/lib/cn";
@@ -40,10 +40,13 @@ export function CardDesigner({ frozen = false }: { frozen?: boolean }) {
 
   // The saved design, then the ownership re-check (D58): if the NFT has left
   // this wallet, the server clears it and the card falls back to its colour.
+  // Both need a wallet proof this tab already holds; opening Card never pops a
+  // signing prompt (the proof comes with the first save or any money action).
   useEffect(() => {
     if (!address) return;
     let live = true;
     void (async () => {
+      if (!cachedWalletProof(address)) return; // The card follows the theme.
       const prefs = await fetchPrefs(address);
       if (!live || !prefs) return;
       setColor(prefs.cardColor);
@@ -67,7 +70,8 @@ export function CardDesigner({ frozen = false }: { frozen?: boolean }) {
   }, [address]);
 
   function openSheet() {
-    setDraftColor(color);
+    // A colour picked earlier (signed out, or not saved yet) stays picked.
+    setDraftColor((picked) => color ?? picked);
     setDraftNft(nft);
     setStep(1);
     setError(null);
@@ -171,7 +175,16 @@ export function CardDesigner({ frozen = false }: { frozen?: boolean }) {
               ) : null}
 
               {!address ? (
-                <p className="text-[13px] text-sub">Sign in to add an NFT and join the waitlist.</p>
+                <>
+                  <p className="text-[13px] text-sub">Sign in to add an NFT and join the waitlist.</p>
+                  {wallet.configured ? (
+                    <PillButton onClick={wallet.login} className="w-full">
+                      Sign in
+                    </PillButton>
+                  ) : (
+                    <p className="text-[13px] text-sub">Sign-in is unavailable right now.</p>
+                  )}
+                </>
               ) : nfts.status === "failed" ? (
                 <PillButton onClick={() => void join()} disabled={saving} className="w-full">
                   {saving ? "Saving…" : "Join the waitlist"}

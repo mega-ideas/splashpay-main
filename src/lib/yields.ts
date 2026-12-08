@@ -354,3 +354,10 @@ export const RISK_MEANING: Record<VaultRisk, string> = {
 };
 
 export const RISK_ALL_CAN_LOSE = "Every tier can lose money, lower risk included.";
+
+/** ", 6 Dec 2026, 10:21 am" from the server's read time, or nothing if it didn't say. */
+export function asOfText(iso: string | null | undefined): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (Number.isNaN(t)) return "";
+  return `, ${new Date(t).toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}`;
+}

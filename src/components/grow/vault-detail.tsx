@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Plant } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
-import { PillButton } from "@/components/glass/pill-button";
+import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
 import { MainnetChip, RiskCard, SoonChip, TagChip, TrustLine } from "@/components/grow/bits";
 import { CountRate, RateUnavailable } from "@/components/grow/rate-count";
 import { useJson } from "@/lib/client/hooks";
-import { EARN_RISK, RISK_LABEL, compactUsd, rateDisplay, rateText, vaultBySlug, type VaultInfo, type YieldsResponse } from "@/lib/yields";
+import { EARN_RISK, RISK_LABEL, asOfText, compactUsd, rateDisplay, rateText, vaultBySlug, type VaultInfo, type YieldsResponse } from "@/lib/yields";
 
 const RISK_TONE = { lower: "green", medium: "gold", higher: "red" } as const;
 
@@ -53,7 +53,7 @@ function WhereFrom({ v }: { v: VaultInfo }) {
 
 /** Jupiter Lend USDC: real rate, 30-day average, your position, deposit and withdraw. */
 function JupiterVault({ v }: { v: VaultInfo }) {
-  const router = useRouter();
+  const [deposited, setDeposited] = useState(false);
   const state = useEarn();
   const { d, earn, position, live } = state;
   const rates = rateDisplay(d?.avg30dBps, d?.vault.rateBps);
@@ -99,13 +99,19 @@ function JupiterVault({ v }: { v: VaultInfo }) {
 
       <TrustLine />
 
-      {/* After a deposit lands, show it where your position lives. */}
-      <EarnActions state={state} addLabel="Add funds" onDone={(kind) => (kind === "deposit" ? router.push("/grow/earn") : undefined)} />
+      {/* After a deposit, stay here: the result banner (and "still confirming", with
+          its Solscan link) stays in view, and Your Earn is one tap away. */}
+      <EarnActions state={state} addLabel="Add funds" onDone={(kind) => setDeposited(kind === "deposit")} />
+      {deposited ? (
+        <PillLink data-rise href="/grow/earn" variant="secondary" size="lg">
+          See it in Your Earn
+        </PillLink>
+      ) : null}
 
       <WhereFrom v={v} />
       <RiskCard />
       <p data-rise className="px-1 text-[12px] leading-relaxed text-sub">
-        {EARN_RISK} Rate now: Jupiter Lend. 30-day average: DeFiLlama. Your USDC stays in your own wallet as a Jupiter Lend position.
+        {EARN_RISK} Rate now: Jupiter Lend, variable{asOfText(d?.asOf)}. 30-day average: DeFiLlama. Your USDC stays in your own wallet as a Jupiter Lend position.
       </p>
     </>
   );
@@ -158,7 +164,7 @@ function InfoVault({ v }: { v: VaultInfo }) {
       <WhereFrom v={v} />
       <RiskCard />
       <p data-rise className="px-1 text-[12px] leading-relaxed text-sub">
-        {EARN_RISK} Data by DeFiLlama{yields.data?.stale ? " (last good copy)" : ""}. Not financial advice.
+        {EARN_RISK} Rates are variable. Data by DeFiLlama{asOfText(y?.asOf)}{yields.data?.stale ? " (last good copy)" : ""}. Not financial advice.
       </p>
     </>
   );
