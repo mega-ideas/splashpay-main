@@ -149,10 +149,13 @@ test(".sns: a link out to sns.id in a new tab; Splashz sells no names", async ({
 
 test("verify once: coming soon, the real RM 1,500 cap, Start disabled, no ID fields", async ({ page }) => {
   await page.goto("/me/verify");
-  await expect(page.getByRole("heading", { name: "Verify once" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Verify once", exact: true })).toBeVisible();
   await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
   await expect(page.getByText("Up to RM 1,500 a day")).toBeVisible();
   await expect(page.getByRole("button", { name: "Start · coming soon" })).toBeDisabled();
   await expect(page.locator("input, textarea, select")).toHaveCount(0);
   await expect(page.getByText(/licensed payments partner/)).toBeVisible();
+  // Stablecoin sends stay open; bank rails and the card need the check.
+  await expect(page.getByRole("region", { name: "No ID needed" }).getByText("Send USDC and MYRC to anyone")).toBeVisible();
+  await expect(page.getByRole("region", { name: "After you verify once" }).getByText("The Splashz Card")).toBeVisible();
 });
