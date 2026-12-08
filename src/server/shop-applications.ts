@@ -89,7 +89,7 @@ async function takenSlugs(q: Pick<DB, "select">, base: string): Promise<Set<stri
   return new Set(rows.map((r) => r.slug));
 }
 
-const LOCKED = "Your shop is already approved. Ask Splash to change its details.";
+const LOCKED = "Your shop is already approved. Ask Splashz to change its details.";
 
 /**
  * Create the owner's application, or update it while it's pending or after
@@ -100,7 +100,7 @@ export async function submitApplication(wallet: string, input: Application): Pro
   const user = await ownerFor(wallet);
   const options = await settlementOptions(wallet, user.id);
   if (!options.some((o) => o.address === input.settlementWallet)) {
-    throw new ApiError(400, "Takings can only go to your own Splash wallet or a wallet you've linked by signing. Link it first.");
+    throw new ApiError(400, "Takings can only go to your own Splashz wallet or a wallet you've linked by signing. Link it first.");
   }
 
   const db = await getDb();
@@ -109,7 +109,7 @@ export async function submitApplication(wallet: string, input: Application): Pro
   // Someone else's Splash account can't be your shop's wallet (linking already refuses it; this is belt and braces).
   if (input.settlementWallet !== wallet) {
     const other = await db.select({ id: users.id }).from(users).where(eq(users.walletAddress, input.settlementWallet)).limit(1);
-    if (other[0] && other[0].id !== user.id) throw new ApiError(400, "That wallet is another Splash account.");
+    if (other[0] && other[0].id !== user.id) throw new ApiError(400, "That wallet is another Splashz account.");
   }
 
   const fields = {

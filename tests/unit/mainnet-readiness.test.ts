@@ -76,7 +76,7 @@ describe("shop can receive the settle token", () => {
 
 describe("network fee copy", () => {
   it("only says Splash pays when fees are sponsored", () => {
-    expect(networkFeeLabel(true)).toBe("Paid by Splash");
+    expect(networkFeeLabel(true)).toBe("Paid by Splashz");
     expect(networkFeeLabel(false)).toBe("Under RM 0.01, from your SOL");
   });
 });

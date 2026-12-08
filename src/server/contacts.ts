@@ -148,7 +148,7 @@ export function nicknameOrThrow(input: string | null | undefined): string | null
 /** Look up @handle and say whether it needs the first-time or lookalike warning. */
 export async function checkRecipient(wallet: string, handle: string, includeSaved: boolean): Promise<Contact & RecipientAssessment> {
   const found = await lookupHandle(handle);
-  if (!found) throw new ApiError(404, "No Splash user with that handle.");
+  if (!found) throw new ApiError(404, "No Splashz user with that handle.");
   return { ...found, ...assessRecipient(found, await knownTo(wallet, includeSaved), wallet) };
 }
 
@@ -162,7 +162,7 @@ export async function saveContact(
 ): Promise<ContactView> {
   const nickname = input.nickname === undefined ? undefined : nicknameOrThrow(input.nickname);
   const found = await lookupHandle(input.handle);
-  if (!found) throw new ApiError(404, "No Splash user with that handle.");
+  if (!found) throw new ApiError(404, "No Splashz user with that handle.");
   if (found.address === wallet) throw new ApiError(400, "That's you.");
   const check = assessRecipient(found, await knownTo(wallet, true), wallet);
   if ((check.firstTime || check.lookalike || check.handleMoved) && !input.acknowledged) {

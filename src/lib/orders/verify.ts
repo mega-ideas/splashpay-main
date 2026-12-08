@@ -63,7 +63,7 @@ export function verifyPayment(tx: ObservedTransaction, want: ExpectedPayment): V
 
 export const VERIFY_MESSAGES: Record<Exclude<VerifyResult, { ok: true }>["reason"], string> = {
   failed: "The transaction failed on Solana. No money moved.",
-  "no-event": "That transaction isn't a Splash payment.",
+  "no-event": "That transaction isn't a Splashz payment.",
   "wrong-order": "That payment is for a different order.",
   "wrong-mint": "That payment used a token this shop doesn't take.",
   underpaid: "That payment is less than the bill.",

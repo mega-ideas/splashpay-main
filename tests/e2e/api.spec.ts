@@ -60,7 +60,7 @@ test("saved exchange addresses need a wallet signature", async ({ request }) => 
 test("an unclaimed handle is not found", async ({ request }) => {
   const r = await request.get("/api/handles/nobody_here");
   expect(r.status()).toBe(404);
-  expect((await r.json()).error).toBe("No Splash user with that handle.");
+  expect((await r.json()).error).toBe("No Splashz user with that handle.");
 });
 
 test("security headers are set", async ({ request }) => {

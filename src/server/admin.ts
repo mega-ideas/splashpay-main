@@ -49,7 +49,7 @@ export function requireAdmin(req: Request, opts: { fresh?: boolean } = {}): stri
   const wallet = requireWallet(req, opts);
   const admins = adminWallets();
   if (admins.size === 0) throw new MissingEnvError("ADMIN_WALLETS");
-  if (!admins.has(wallet)) throw new ApiError(403, "This wallet isn't a Splash admin.");
+  if (!admins.has(wallet)) throw new ApiError(403, "This wallet isn't a Splashz admin.");
   return wallet;
 }
 
@@ -315,6 +315,8 @@ export async function buildRegisterTransaction(id: string, adminWallet: string):
 
 // ------------------------------------------------------------ review actions
 
+const SHOP_CHANGED = "This shop changed since you opened it. Reload and check again.";
+
 const ACTION_PAST: Record<AdminAction, string> = {
   approve: "approved",
   reject: "rejected",
@@ -327,7 +329,7 @@ export async function act(
   id: string,
   action: AdminAction,
   adminWallet: string,
-  opts: { reason?: string } = {},
+  opts: { reason?: string; settlementWallet?: string } = {},
 ): Promise<AdminShopDetail | { deleted: true }> {
   const shop = await shopById(id);
   const status = shop.status as ShopStatus;
@@ -351,6 +353,9 @@ export async function act(
   const set: Partial<typeof shops.$inferInsert> = { status: nextStatus(status, action) };
   if (action === "approve") {
     if (!ADDRESS_RE.test(shop.walletAddress)) throw new ApiError(409, "This shop has no settlement wallet yet.");
+    // Approve what the admin checked: the owner may have changed the wallet since the page loaded.
+    if (!opts.settlementWallet) throw new ApiError(400, "Send the settlement wallet you checked.");
+    if (opts.settlementWallet !== shop.walletAddress) throw new ApiError(409, SHOP_CHANGED);
     // Owners send their details first and the menu after; a shop with no menu can't be approved.
     const [{ n }] = (await db
       .select({ n: count() })
@@ -373,12 +378,21 @@ export async function act(
     if (!r.ready) throw new ApiError(409, r.problems.join(" "));
     set.onchainShop = pda;
   }
-  // Compare-and-set on the status so two admins can't race each other.
+  // Compare-and-set on the status so two admins can't race each other, and
+  // for approve on the wallet too, so a change since the check isn't approved.
   const updated = await db
     .update(shops)
     .set(set)
-    .where(and(eq(shops.id, shop.id), eq(shops.status, status)))
+    .where(
+      and(
+        eq(shops.id, shop.id),
+        eq(shops.status, status),
+        action === "approve" ? eq(shops.walletAddress, shop.walletAddress) : undefined,
+      ),
+    )
     .returning({ id: shops.id });
-  if (updated.length === 0) throw new ApiError(409, "Someone else changed this shop. Reload and try again.");
+  if (updated.length === 0) {
+    throw new ApiError(409, action === "approve" ? SHOP_CHANGED : "Someone else changed this shop. Reload and try again.");
+  }
   return detailForAdmin(shop.id);
 }

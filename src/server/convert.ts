@@ -121,11 +121,11 @@ export async function buildConvert(owner: string, mint: string): Promise<BuiltCo
   if (!h) throw new ApiError(404, "That token isn't in your wallet any more.");
   await scanDeposits(owner, { extraAccounts: [h.account] }).catch(() => 0);
   const hold = await heldBack(owner, mint);
-  if (hold.rejected > 0n) throw new ApiError(409, "Splash can't convert money from a deposit it couldn't accept. It's still in your wallet.");
+  if (hold.rejected > 0n) throw new ApiError(409, "Splashz can't convert money from a deposit it couldn't accept. It's still in your wallet.");
   if (hold.total > 0n) throw new ApiError(409, "This token arrived recently and is still being checked (about 5 minutes). Try again once it's done.");
 
   const [price, meta, fx] = await Promise.all([getSolanaTokenMyr(mint), getSolanaTokenMeta(mint), getFx()]);
-  if (!price.myr) throw new ApiError(409, "CoinGecko has no price for this token, so Splash won't convert it.");
+  if (!price.myr) throw new ApiError(409, "CoinGecko has no price for this token, so Splashz won't convert it.");
   const sen = senOf(h.amountBase, h.decimals, price.myr);
   const offer = convertOffer({ liquidityUsd: meta.liquidityUsd, valueSen: sen });
   if (!offer.ok) throw new ApiError(409, offer.why === "dust" ? "That's less than RM 1, too little to convert." : "This token doesn't have enough trading for a fair swap.");
@@ -141,7 +141,7 @@ export async function buildConvert(owner: string, mint: string): Promise<BuiltCo
   // The user must be the only signer: nobody else can be asked to approve.
   for (const ix of swap.instructions) {
     for (const a of ix.accounts ?? []) {
-      if (isSignerRole(a.role) && a.address !== owner) throw new ApiError(502, "Jupiter's swap asked for another signer, so Splash stopped.");
+      if (isSignerRole(a.role) && a.address !== owner) throw new ApiError(502, "Jupiter's swap asked for another signer, so Splashz stopped.");
     }
   }
   const usdcAta = await associatedTokenAddress(address(owner), address(out.mint), address(out.tokenProgram));

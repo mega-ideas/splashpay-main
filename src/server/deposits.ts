@@ -225,7 +225,7 @@ export async function declareSource(wallet: string, depositId: string, kind: Dec
     .limit(1);
   const d = rows[0];
   if (!d) throw new ApiError(404, "We couldn't find that deposit.");
-  if (d.screeningStatus === "flagged") throw new ApiError(409, "Splash can't accept this deposit. It's still in your wallet.");
+  if (d.screeningStatus === "flagged") throw new ApiError(409, "Splashz can't accept this deposit. It's still in your wallet.");
   if (d.sourceKind) return;
   await db
     .update(deposits)

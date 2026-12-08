@@ -36,11 +36,11 @@ export async function createLinkRequest(wallet: string): Promise<LinkRequestView
 }
 
 async function requestFor(code: string) {
-  if (!LINK_CODE_RE.test(code)) throw new ApiError(404, "That link isn't valid. Start again from Splash.");
+  if (!LINK_CODE_RE.test(code)) throw new ApiError(404, "That link isn't valid. Start again from Splashz.");
   const db = await getDb();
   const rows = await db.select().from(linkRequests).where(eq(linkRequests.id, code)).limit(1);
   const r = rows[0];
-  if (!r) throw new ApiError(404, "That link isn't valid. Start again from Splash.");
+  if (!r) throw new ApiError(404, "That link isn't valid. Start again from Splashz.");
   return r;
 }
 
@@ -59,9 +59,9 @@ export async function completeLink(
   const r = await requestFor(code);
   if (r.usedAt) {
     if (r.linkedAddress === input.address) return { address: input.address, account: r.account };
-    throw new ApiError(409, "That link was already used. Start again from Splash.");
+    throw new ApiError(409, "That link was already used. Start again from Splashz.");
   }
-  if (r.expiresAt.getTime() < Date.now()) throw new ApiError(410, "That link has expired. Start again from Splash.");
+  if (r.expiresAt.getTime() < Date.now()) throw new ApiError(410, "That link has expired. Start again from Splashz.");
   // The message must have been signed after the code was issued.
   if (Date.parse(input.issuedAt) < r.createdAt.getTime() - 60_000) throw new ApiError(400, "That signature is older than the link. Try again.");
 
@@ -70,9 +70,9 @@ export async function completeLink(
 
   const db = await getDb();
   const splash = await db.select({ id: users.id }).from(users).where(eq(users.walletAddress, input.address)).limit(1);
-  if (splash[0] && splash[0].id !== r.userId) throw new ApiError(409, "That wallet is another Splash account. Link a wallet of your own instead.");
+  if (splash[0] && splash[0].id !== r.userId) throw new ApiError(409, "That wallet is another Splashz account. Link a wallet of your own instead.");
   const existing = await db.select().from(linkedWallets).where(eq(linkedWallets.address, input.address)).limit(1);
-  if (existing[0] && existing[0].userId !== r.userId) throw new ApiError(409, "That wallet is already linked to another Splash account.");
+  if (existing[0] && existing[0].userId !== r.userId) throw new ApiError(409, "That wallet is already linked to another Splashz account.");
 
   await db.transaction(async (tx) => {
     const used = await tx
@@ -80,7 +80,7 @@ export async function completeLink(
       .set({ usedAt: new Date(), linkedAddress: input.address })
       .where(and(eq(linkRequests.id, code), isNull(linkRequests.usedAt)))
       .returning({ id: linkRequests.id });
-    if (used.length === 0) throw new ApiError(409, "That link was already used. Start again from Splash.");
+    if (used.length === 0) throw new ApiError(409, "That link was already used. Start again from Splashz.");
     if (!existing[0]) {
       await tx.insert(linkedWallets).values({
         id: `lw_${randomUUID().replace(/-/g, "").slice(0, 20)}`,

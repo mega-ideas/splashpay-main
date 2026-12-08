@@ -94,7 +94,7 @@ describe("Malaysia time", () => {
 describe("shopListingCheck", () => {
   const W = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
   it("passes only when the listing's wallet is the one on file and live", () => {
-    expect(shopListingCheck({ settlementWallet: W, status: "live" }, W)).toEqual({ ok: true, detail: "Shop wallet matches Splash Menus listing" });
+    expect(shopListingCheck({ settlementWallet: W, status: "live" }, W)).toEqual({ ok: true, detail: "Shop wallet matches Splashz Menus listing" });
     expect(shopListingCheck({ settlementWallet: "Other111111111111111111111111111111111111111", status: "live" }, W).ok).toBe(false);
     expect(shopListingCheck({ settlementWallet: W, status: "suspended" }, W).ok).toBe(false);
     expect(shopListingCheck(null, W).ok).toBe(false);

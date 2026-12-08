@@ -63,7 +63,7 @@ test("a malformed or unknown code says so", async ({ page }) => {
   await page.goto("/add/link?code=bad");
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("That link isn't valid. Start again in Splashz.");
   await page.goto(`/add/link?code=${"x".repeat(32)}`);
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("That link isn't valid. Start again from Splash.");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("That link isn't valid. Start again from Splashz.");
 });
 
 test("outside Phantom, the page offers to open itself in Phantom", async ({ page, request }) => {
