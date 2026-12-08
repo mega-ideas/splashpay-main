@@ -13,10 +13,11 @@ import {
   Microphone,
   PaperPlaneTilt,
   Paperclip,
+  PencilSimple,
+  Scan,
   ShieldCheck,
   Sparkle,
   Storefront,
-  UsersThree,
 } from "@phosphor-icons/react";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
@@ -40,6 +41,7 @@ import { solscanTx } from "@/lib/config";
 import { isTransferId, receiptPath } from "@/lib/transfers/receipt";
 import { greetName, initialsOf } from "@/lib/greet";
 import { shopSubtitle, type ShopsResponse } from "@/lib/shops";
+import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, P2PWidget, WIDGETS, useWidgetPrefs, type WidgetId } from "@/components/home/widgets";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -322,6 +324,55 @@ function ShopsCard() {
   );
 }
 
+/** One Home widget, by id (components/home/widgets: which ones, in what order). */
+function Widget({ id, address }: { id: WidgetId; address: string | null }) {
+  switch (id) {
+    case "zeke":
+      return (
+        <div data-rise className="flex h-[54px] items-center gap-1.5 px-[5px]" style={{ borderRadius: 27, background: "var(--surface)", boxShadow: "var(--shadow)" }}>
+          <Link href="/zeke" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5 pl-1">
+            <Orb tone="ink" size="sm">
+              <Sparkle size={18} weight="fill" />
+            </Orb>
+            <span className="truncate text-[14.5px] text-sub">Ask Zeke: &ldquo;pay Aisyah RM50&rdquo;</span>
+          </Link>
+          <Link href="/zeke?mode=speak" aria-label="Speak to Zeke" className="btn-secondary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
+            <Microphone size={20} />
+          </Link>
+          <Link href="/zeke?mode=upload" aria-label="Upload a photo or file to Zeke" className="btn-primary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
+            <Paperclip size={20} />
+          </Link>
+        </div>
+      );
+    case "discover":
+      return <DiscoverWidget />;
+    case "activity":
+      return address ? (
+        <section data-rise aria-labelledby="recent-activity" className="flex flex-col gap-2">
+          <div className="flex items-center justify-between px-1">
+            <h2 id="recent-activity" className="text-[17px] font-semibold tracking-tight">
+              Recent activity
+            </h2>
+            {/* No full activity list exists: each asset's page lists its own activity. */}
+            <Link href="/assets" aria-label="Activity by asset" className="press flex min-h-11 items-center gap-0.5 px-1 text-[13px] font-semibold text-accent">
+              By asset
+              <CaretRight size={13} weight="bold" aria-hidden="true" />
+            </Link>
+          </div>
+          <Activity address={address} />
+        </section>
+      ) : null;
+    case "shops":
+      return <ShopsCard />;
+    case "earn":
+      return <EarnWidget />;
+    case "coins":
+      return <CoinsWidget />;
+    case "p2p":
+      return <P2PWidget />;
+  }
+}
+
 export function HomeScreen() {
   const wallet = useSplashWallet();
   const signedIn = wallet.authenticated && wallet.address;
@@ -329,6 +380,8 @@ export function HomeScreen() {
   const me = useJson<{ handle?: string | null; displayName?: string | null }>(signedIn ? `/api/me?wallet=${wallet.address}` : null);
   const name = signedIn ? greetName(me.data, wallet.address!) : "Welcome";
   const initials = signedIn ? initialsOf(me.data, wallet.address!) : "SP";
+  const prefs = useWidgetPrefs();
+  const [editing, setEditing] = useState(false);
 
   return (
     <>
@@ -351,13 +404,13 @@ export function HomeScreen() {
             </span>
           </Link>
           <NetworkChip />
-          <Link href="/recipients" aria-label="Recipients" className="group grid h-11 w-11 shrink-0 place-items-center rounded-full">
+          <Link href="/scan" aria-label="Scan a QR" className="group grid h-11 w-11 shrink-0 place-items-center rounded-full">
             <span
               className="grid h-[42px] w-[42px] place-items-center rounded-full transition-transform duration-150 group-active:scale-90"
-              style={{ background: "var(--surface)", boxShadow: "var(--shadow)" }}
+              style={{ background: "var(--btn-primary)", color: "var(--btn-primary-text)", boxShadow: "var(--shadow)" }}
               aria-hidden="true"
             >
-              <UsersThree size={20} />
+              <Scan size={20} weight="bold" />
             </span>
           </Link>
           <ZekeButton />
@@ -374,38 +427,23 @@ export function HomeScreen() {
         </nav>
       </div>
 
-      <div data-rise className="flex h-[54px] items-center gap-1.5 px-[5px]" style={{ borderRadius: 27, background: "var(--surface)", boxShadow: "var(--shadow)" }}>
-        <Link href="/zeke" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5 pl-1">
-          <Orb tone="ink" size="sm">
-            <Sparkle size={18} weight="fill" />
-          </Orb>
-          <span className="truncate text-[14.5px] text-sub">Ask Zeke: &ldquo;pay Aisyah RM50&rdquo;</span>
-        </Link>
-        <Link href="/zeke?mode=speak" aria-label="Speak to Zeke" className="btn-secondary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
-          <Microphone size={20} />
-        </Link>
-        <Link href="/zeke?mode=upload" aria-label="Upload a photo or file to Zeke" className="btn-primary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
-          <Paperclip size={20} />
-        </Link>
-      </div>
+      {prefs
+        .filter((p) => p.on && (!WIDGETS[p.id].signedInOnly || signedIn))
+        .map((p) => (
+          <Widget key={p.id} id={p.id} address={signedIn ? wallet.address! : null} />
+        ))}
 
-      <ShopsCard />
-
-      {signedIn ? (
-        <section data-rise aria-labelledby="recent-activity" className="flex flex-col gap-2">
-          <div className="flex items-center justify-between px-1">
-            <h2 id="recent-activity" className="text-[17px] font-semibold tracking-tight">
-              Recent activity
-            </h2>
-            {/* No full activity list exists: each asset's page lists its own activity. */}
-            <Link href="/assets" aria-label="Activity by asset" className="press flex min-h-11 items-center gap-0.5 px-1 text-[13px] font-semibold text-accent">
-              By asset
-              <CaretRight size={13} weight="bold" aria-hidden="true" />
-            </Link>
-          </div>
-          <Activity address={wallet.address!} />
-        </section>
-      ) : null}
+      <button
+        type="button"
+        data-rise
+        onClick={() => setEditing(true)}
+        className="press mx-auto flex min-h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold"
+        style={{ background: "var(--surface)", boxShadow: "var(--shadow)" }}
+      >
+        <PencilSimple size={16} weight="bold" aria-hidden="true" />
+        Edit widgets
+      </button>
+      <EditWidgetsSheet open={editing} onClose={() => setEditing(false)} />
 
       <p data-rise className="px-1 text-center text-[12px] text-sub">
         Price data by CoinGecko · Splashz never holds your money
