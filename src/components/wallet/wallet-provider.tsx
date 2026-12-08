@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
-import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
+import { PrivyProvider, useAddFunds, usePrivy } from "@privy-io/react-auth";
 import { useExportWallet, useSignAndSendTransaction, useSignMessage, useWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions, getBase58Decoder } from "@solana/kit";
 import { privyChain, publicConfig, publicWsUrl } from "@/lib/config";
+import { cardTopUpOptions, type CardMethod, type TopUpCurrency } from "@/lib/card-topup";
 
 /**
  * One wallet surface for the whole app. Screens never import Privy directly,
@@ -27,6 +28,12 @@ export interface SplashWallet {
   signAndSend: (wireTransaction: Uint8Array, opts?: { sponsor?: boolean }) => Promise<string>;
   signMessage: (message: Uint8Array) => Promise<Uint8Array>;
   exportKey: () => Promise<void>;
+  /**
+   * Buy USDC with a debit card, Apple Pay or Google Pay through Privy's fiat
+   * onramp, straight to this wallet. The card provider handles the card and the
+   * ID check. Resolves when the provider has the payment; rejects if closed.
+   */
+  addFundsWithCard: (opts: { method: CardMethod; currency: TopUpCurrency; amount: number }) => Promise<"submitted" | "confirmed">;
 }
 
 const notConfigured: SplashWallet = {
@@ -45,6 +52,9 @@ const notConfigured: SplashWallet = {
     throw new Error("Sign-in isn't set up here: NEXT_PUBLIC_PRIVY_APP_ID is empty.");
   },
   exportKey: async () => {},
+  addFundsWithCard: async () => {
+    throw new Error("Sign-in isn't set up here: NEXT_PUBLIC_PRIVY_APP_ID is empty.");
+  },
 };
 
 const WalletContext = createContext<SplashWallet>(notConfigured);
@@ -85,6 +95,9 @@ function watchOnlyWallet(address: string): SplashWallet {
       throw new Error(WATCH_ONLY_ERROR);
     },
     exportKey: async () => {},
+    addFundsWithCard: async () => {
+      throw new Error(WATCH_ONLY_ERROR);
+    },
   };
 }
 
@@ -105,6 +118,7 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
   const { signAndSendTransaction } = useSignAndSendTransaction();
   const { signMessage: privySignMessage } = useSignMessage();
   const { exportWallet } = useExportWallet();
+  const { addFunds } = useAddFunds();
 
   // The embedded wallet, never an injected one, is the account that pays.
   const wallet = wallets.find((w) => w.standardWallet?.name === "Privy") ?? wallets[0] ?? null;
@@ -141,6 +155,18 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
     [wallet, privySignMessage],
   );
 
+  const addFundsWithCard = useCallback(
+    async (opts: { method: CardMethod; currency: TopUpCurrency; amount: number }) => {
+      if (!publicConfig.cardTopUp) throw new Error("Adding money by card isn't available yet.");
+      if (!address) throw new Error("No wallet yet. Sign in first.");
+      // Destination is always this person's own embedded wallet (cardTopUpOptions checks it).
+      const result = await addFunds(cardTopUpOptions({ address, ...opts }));
+      if (result.method !== "fiat") throw new Error("Unexpected funding method.");
+      return result.status;
+    },
+    [address, addFunds],
+  );
+
   const value = useMemo<SplashWallet>(
     () => ({
       configured: true,
@@ -156,8 +182,9 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
       exportKey: async () => {
         if (address) await exportWallet({ address });
       },
+      addFundsWithCard,
     }),
-    [ready, authenticated, address, user, signInMethods, login, logout, signAndSend, signMessage, exportWallet],
+    [ready, authenticated, address, user, signInMethods, login, logout, signAndSend, signMessage, exportWallet, addFundsWithCard],
   );
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;

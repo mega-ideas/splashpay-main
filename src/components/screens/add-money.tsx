@@ -28,6 +28,7 @@ import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
+import { CardTopUp } from "@/components/add/card-topup";
 import { postJson, useJson } from "@/lib/client/hooks";
 import { proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { base64ToBytes, waitForSignature } from "@/lib/client/pay";
@@ -647,6 +648,7 @@ export function AddMoney({ initialGuide = null }: { initialGuide?: Guide }) {
       <AddressCard address={address} />
       <Deposits address={address} />
       <Convert address={address} />
+      <CardTopUp />
       <Ways onGuide={setGuide} handle={me.data?.handle ?? null} />
       <CheckedFirst />
       <PillLink href="/receive" variant="secondary" size="lg">

@@ -51,6 +51,10 @@ test("your address, an empty deposits list, and the honest check copy", async ({
   await expect(page.getByRole("link", { name: "Show my Solana address" })).toHaveAttribute("href", "/receive");
   // Devnet: no Jupiter, so no convert section at all.
   await expect(page.getByRole("heading", { name: "Convert to USDC?" })).toHaveCount(0);
+  // Card and Apple Pay top-up is mainnet only and flagged off: Coming soon, no buttons.
+  const card = page.getByRole("region", { name: "With a debit card or Apple Pay" });
+  await expect(card.getByText("Coming soon")).toBeVisible();
+  await expect(card.getByRole("button")).toHaveCount(0);
 });
 
 test("deposits: checking, ready and not accepted; an unknown source asks where it came from", async ({ page }) => {
