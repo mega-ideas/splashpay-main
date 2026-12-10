@@ -71,6 +71,12 @@ jobs:
     name: anchor build and LiteSVM tests
     runs-on: ubuntu-latest
     container: solanafoundation/anchor:v1.0.2
+    env:
+      # The image installs rustup, cargo and the Solana tools under /root, but
+      # Actions sets HOME=/github/home inside job containers, so without these
+      # rustup finds no toolchain ("no default is configured").
+      RUSTUP_HOME: /root/.rustup
+      CARGO_HOME: /root/.cargo
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4

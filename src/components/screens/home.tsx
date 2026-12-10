@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import {
   ArrowDown,
@@ -46,6 +46,16 @@ import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, WIDGETS, use
 function greeting(d = new Date()) {
   const h = d.getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+// Home is prerendered at build time, so the hour can't come from the server:
+// it would bake in the build machine's clock (UTC on CI and Vercel) and then
+// disagree with the phone, and React would throw the server HTML away on that
+// hydration error, taking the theme set before paint with it. The server
+// snapshot is a neutral "Hello"; the phone's own hour takes over on hydration.
+const noSubscribe = () => () => {};
+function useGreeting() {
+  return useSyncExternalStore(noSubscribe, () => greeting(), () => "Hello");
 }
 
 // Each icon has its own small motion (components/motion/action-icons).
@@ -384,6 +394,7 @@ function Widget({ id, address }: { id: WidgetId; address: string | null }) {
 }
 
 export function HomeScreen() {
+  const greet = useGreeting();
   const wallet = useSplashWallet();
   const signedIn = wallet.authenticated && wallet.address;
   // displayName comes from /api/me once the Me screen adds it; read it defensively.
@@ -409,7 +420,7 @@ export function HomeScreen() {
               {initials}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[12.5px] text-sub">{greeting()}</span>
+              <span className="block truncate text-[12.5px] text-sub">{greet}</span>
               <span className="block truncate text-[16px] font-semibold tracking-tight">{name}</span>
             </span>
           </Link>

@@ -35,8 +35,19 @@ type Fit = { overflowX: number; clipped: string[]; offscreen: string[]; underNav
 /** What doesn't fit: sideways scroll, cut-off single-line text that isn't meant
  * to truncate, controls outside the screen, and content stuck under the nav. */
 async function measure(page: import("@playwright/test").Page): Promise<Fit> {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.waitForTimeout(150);
+  // Widgets fill in after load (prices, activity, rates), so sit at the bottom
+  // and wait until the page stops growing: measuring a page that then grows
+  // under the nav would blame the layout for a slow fetch.
+  let last = -1;
+  for (let i = 0; i < 20; i++) {
+    const h = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      return document.documentElement.scrollHeight;
+    });
+    if (h === last) break;
+    last = h;
+    await page.waitForTimeout(250);
+  }
   return page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;

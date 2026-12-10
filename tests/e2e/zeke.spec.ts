@@ -131,7 +131,8 @@ test("“Pay Aisyah RM50” → draft → approve sheet; the test wallet can't s
   await ask.fill("Pay Aisyah RM50");
   await page.getByRole("button", { name: "Send to Zeke" }).click();
 
-  expect(draftBody).toEqual({ source: "typed", text: "Pay Aisyah RM50" });
+  // The route handler runs asynchronously after the click: wait for it.
+  await expect.poll(() => draftBody).toEqual({ source: "typed", text: "Pay Aisyah RM50" });
   expect(draftProof).toBeTruthy();
   const card = page.getByLabel("Draft: RM 50.00 to @aisyah");
   await expect(card.getByText("Ready for you to approve")).toBeVisible();
