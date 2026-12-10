@@ -1,0 +1,658 @@
+[
+  {
+    "name": "zeke-idle",
+    "group": "zeke",
+    "source": "Cute Teal Robot with Golden Antenna.png",
+    "generator": "GPT Image",
+    "cut": [
+      867,
+      1408
+    ],
+    "web": [
+      554,
+      900
+    ],
+    "webKB": 62,
+    "previewKB": 31
+  },
+  {
+    "name": "zeke-wave",
+    "group": "zeke",
+    "source": "Friendly Waving Teal Robot Zeke.png",
+    "generator": "GPT Image",
+    "cut": [
+      962,
+      1199
+    ],
+    "web": [
+      722,
+      900
+    ],
+    "webKB": 66,
+    "previewKB": 32
+  },
+  {
+    "name": "zeke-wave-alt",
+    "group": "zeke",
+    "source": "Gemini_Generated_Image_2dvjgs2dvjgs2dvj.png",
+    "generator": "GPT Image",
+    "cut": [
+      610,
+      796
+    ],
+    "web": [
+      610,
+      796
+    ],
+    "webKB": 48,
+    "previewKB": 31
+  },
+  {
+    "name": "zeke-phone-check",
+    "group": "zeke",
+    "source": "Zeke the Robot with Checkmark Phone.png",
+    "generator": "GPT Image",
+    "cut": [
+      855,
+      1198
+    ],
+    "web": [
+      642,
+      900
+    ],
+    "webKB": 64,
+    "previewKB": 31
+  },
+  {
+    "name": "zeke-scan",
+    "group": "zeke",
+    "source": "Robot Scanning QR Code Display.png",
+    "generator": "GPT Image",
+    "cut": [
+      1211,
+      1024
+    ],
+    "web": [
+      900,
+      761
+    ],
+    "webKB": 77,
+    "previewKB": 37
+  },
+  {
+    "name": "zeke-coin",
+    "group": "zeke",
+    "source": "Teal Robot Presenting a Gold Coin.png",
+    "generator": "GPT Image",
+    "cut": [
+      932,
+      1187
+    ],
+    "web": [
+      707,
+      900
+    ],
+    "webKB": 77,
+    "previewKB": 38
+  },
+  {
+    "name": "zeke-think",
+    "group": "zeke",
+    "source": "Zeke Robot in Thoughtful Pose.png",
+    "generator": "GPT Image",
+    "cut": [
+      869,
+      1428
+    ],
+    "web": [
+      548,
+      900
+    ],
+    "webKB": 61,
+    "previewKB": 31
+  },
+  {
+    "name": "zeke-celebrate",
+    "group": "zeke",
+    "source": "Celebrating Teal Robot Mascot.png",
+    "generator": "GPT Image",
+    "cut": [
+      987,
+      1245
+    ],
+    "web": [
+      713,
+      900
+    ],
+    "webKB": 83,
+    "previewKB": 41
+  },
+  {
+    "name": "zeke-cafe",
+    "group": "zeke",
+    "source": "Zeke the Robot at a Cozy Café.png",
+    "generator": "GPT Image",
+    "cut": [
+      785,
+      1431
+    ],
+    "web": [
+      494,
+      900
+    ],
+    "webKB": 68,
+    "previewKB": 33
+  },
+  {
+    "name": "zeke-peek",
+    "group": "zeke",
+    "source": "Zeke Peeking Around the Edge.png",
+    "generator": "GPT Image",
+    "cut": [
+      653,
+      1297
+    ],
+    "web": [
+      453,
+      900
+    ],
+    "webKB": 49,
+    "previewKB": 24
+  },
+  {
+    "name": "zeke-head",
+    "group": "zeke",
+    "source": "Zeke Robot Head Avatar.png",
+    "generator": "GPT Image",
+    "cut": [
+      923,
+      1176
+    ],
+    "web": [
+      402,
+      512
+    ],
+    "webKB": 24,
+    "previewKB": 15
+  },
+  {
+    "name": "zeke-head-blink",
+    "group": "zeke",
+    "source": "Sleepy Zeke Robot on Green.png",
+    "generator": "GPT Image",
+    "cut": [
+      923,
+      1176
+    ],
+    "web": [
+      402,
+      512
+    ],
+    "webKB": 24,
+    "previewKB": 16
+  },
+  {
+    "name": "zeke-head-happy",
+    "group": "zeke",
+    "source": "Zeke’s Joyful Teal Cube Head.png",
+    "generator": "GPT Image",
+    "cut": [
+      923,
+      1176
+    ],
+    "web": [
+      402,
+      512
+    ],
+    "webKB": 24,
+    "previewKB": 15
+  },
+  {
+    "name": "hero-zeke-splash",
+    "group": "zeke",
+    "source": "Cheerful Robot Splash Leap.png",
+    "generator": "GPT Image",
+    "cut": [
+      1268,
+      941
+    ],
+    "web": [
+      1268,
+      941
+    ],
+    "webKB": 158,
+    "previewKB": 142
+  },
+  {
+    "name": "hero-zeke-splash-mobile",
+    "group": "zeke",
+    "source": "Joyful Robot Splash and Spinning Coin.png",
+    "generator": "GPT Image",
+    "cut": [
+      1105,
+      1161
+    ],
+    "web": [
+      1105,
+      1161
+    ],
+    "webKB": 166,
+    "previewKB": 149
+  },
+  {
+    "name": "icon-qr",
+    "group": "icons",
+    "source": "Isometric QR Scanning Smartphone.png",
+    "generator": "GPT Image",
+    "cut": [
+      694,
+      1246
+    ],
+    "web": [
+      285,
+      512
+    ],
+    "webKB": 23,
+    "previewKB": 13
+  },
+  {
+    "name": "icon-coin",
+    "group": "icons",
+    "source": "Lime Coin with Golden Sparkles.png",
+    "generator": "GPT Image",
+    "cut": [
+      1023,
+      1148
+    ],
+    "web": [
+      456,
+      512
+    ],
+    "webKB": 30,
+    "previewKB": 16
+  },
+  {
+    "name": "icon-approved",
+    "group": "icons",
+    "source": "Isometric Blue Verification Badge.png",
+    "generator": "GPT Image",
+    "cut": [
+      998,
+      1053
+    ],
+    "web": [
+      485,
+      512
+    ],
+    "webKB": 33,
+    "previewKB": 18
+  },
+  {
+    "name": "icon-wallet",
+    "group": "icons",
+    "source": "Chunky Cartoon Wallet with Cards and Coin.png",
+    "generator": "GPT Image",
+    "cut": [
+      993,
+      1060
+    ],
+    "web": [
+      480,
+      512
+    ],
+    "webKB": 33,
+    "previewKB": 17
+  },
+  {
+    "name": "icon-send",
+    "group": "icons",
+    "source": "Teal-Outlined Paper Airplane Trail.png",
+    "generator": "GPT Image",
+    "cut": [
+      1231,
+      940
+    ],
+    "web": [
+      512,
+      391
+    ],
+    "webKB": 25,
+    "previewKB": 12
+  },
+  {
+    "name": "icon-cafe",
+    "group": "icons",
+    "source": "Steaming Teal Coffee Cup.png",
+    "generator": "GPT Image",
+    "cut": [
+      920,
+      1159
+    ],
+    "web": [
+      406,
+      512
+    ],
+    "webKB": 32,
+    "previewKB": 17
+  },
+  {
+    "name": "icon-grow",
+    "group": "icons",
+    "source": "Money Plant with Buried Gold Coin.png",
+    "generator": "GPT Image",
+    "cut": [
+      739,
+      1148
+    ],
+    "web": [
+      330,
+      512
+    ],
+    "webKB": 31,
+    "previewKB": 16
+  },
+  {
+    "name": "icon-lock",
+    "group": "icons",
+    "source": "Bold Isometric Coral Padlock.png",
+    "generator": "GPT Image",
+    "cut": [
+      820,
+      1068
+    ],
+    "web": [
+      393,
+      512
+    ],
+    "webKB": 27,
+    "previewKB": 14
+  },
+  {
+    "name": "icon-card",
+    "group": "icons",
+    "source": "Isometric Blue Payment Card Sticker.png",
+    "generator": "GPT Image",
+    "cut": [
+      900,
+      938
+    ],
+    "web": [
+      491,
+      512
+    ],
+    "webKB": 27,
+    "previewKB": 14
+  },
+  {
+    "name": "icon-earn",
+    "group": "icons",
+    "source": "Mint Piggy Bank with Golden Coin.png",
+    "generator": "GPT Image",
+    "cut": [
+      984,
+      1108
+    ],
+    "web": [
+      455,
+      512
+    ],
+    "webKB": 33,
+    "previewKB": 17
+  },
+  {
+    "name": "icon-split",
+    "group": "icons",
+    "source": "Overlapping Isometric Receipt Stickers.png",
+    "generator": "GPT Image",
+    "cut": [
+      1054,
+      927
+    ],
+    "web": [
+      512,
+      450
+    ],
+    "webKB": 34,
+    "previewKB": 18
+  },
+  {
+    "name": "icon-rocket",
+    "group": "icons",
+    "source": "Bold Isometric Rocket Sticker.png",
+    "generator": "GPT Image",
+    "cut": [
+      905,
+      1036
+    ],
+    "web": [
+      447,
+      512
+    ],
+    "webKB": 31,
+    "previewKB": 16
+  },
+  {
+    "name": "icon-key",
+    "group": "icons",
+    "source": "Chunky Isometric Key and Tag.png",
+    "generator": "GPT Image",
+    "cut": [
+      1103,
+      883
+    ],
+    "web": [
+      512,
+      410
+    ],
+    "webKB": 27,
+    "previewKB": 15
+  },
+  {
+    "name": "icon-bell",
+    "group": "icons",
+    "source": "Isometric Chroma-Green Notification Bell.png",
+    "generator": "GPT Image",
+    "cut": [
+      956,
+      926
+    ],
+    "web": [
+      512,
+      496
+    ],
+    "webKB": 32,
+    "previewKB": 17
+  },
+  {
+    "name": "icon-table",
+    "group": "icons",
+    "source": "Isometric Café QR Sign Table.png",
+    "generator": "GPT Image",
+    "cut": [
+      801,
+      1093
+    ],
+    "web": [
+      375,
+      512
+    ],
+    "webKB": 28,
+    "previewKB": 15
+  },
+  {
+    "name": "icon-sparkle",
+    "group": "icons",
+    "source": "Blue and Gold Sparkle Duo.png",
+    "generator": "GPT Image",
+    "cut": [
+      889,
+      969
+    ],
+    "web": [
+      470,
+      512
+    ],
+    "webKB": 24,
+    "previewKB": 13
+  },
+  {
+    "name": "icon-chart",
+    "group": "icons",
+    "source": "Isometric Analytics Dashboard Chart.png",
+    "generator": "GPT Image",
+    "cut": [
+      876,
+      986
+    ],
+    "web": [
+      455,
+      512
+    ],
+    "webKB": 33,
+    "previewKB": 17
+  },
+  {
+    "name": "guide-pay-at-table",
+    "group": "guides",
+    "source": "Robot Café QR Payment Flow.png",
+    "generator": "GPT Image",
+    "cut": [
+      1672,
+      941
+    ],
+    "web": [
+      1200,
+      675
+    ],
+    "webKB": 130,
+    "previewKB": 61
+  },
+  {
+    "name": "guide-add-money",
+    "group": "guides",
+    "source": "Isometric Robot Payment Station.png",
+    "generator": "GPT Image",
+    "cut": [
+      1396,
+      941
+    ],
+    "web": [
+      1200,
+      809
+    ],
+    "webKB": 111,
+    "previewKB": 52
+  },
+  {
+    "name": "guide-receive",
+    "group": "guides",
+    "source": "Robot Sending Coin by Paper Plane.png",
+    "generator": "GPT Image",
+    "cut": [
+      1511,
+      941
+    ],
+    "web": [
+      1200,
+      747
+    ],
+    "webKB": 100,
+    "previewKB": 47
+  },
+  {
+    "name": "guide-send",
+    "group": "guides",
+    "source": "Zeke’s Golden Flight to Connection.png",
+    "generator": "GPT Image",
+    "cut": [
+      1604,
+      927
+    ],
+    "web": [
+      1200,
+      694
+    ],
+    "webKB": 85,
+    "previewKB": 41
+  },
+  {
+    "name": "guide-cash-out",
+    "group": "guides",
+    "source": "Robot Pushing Coins to Bank.png",
+    "generator": "GPT Image",
+    "cut": [
+      1607,
+      910
+    ],
+    "web": [
+      1200,
+      680
+    ],
+    "webKB": 101,
+    "previewKB": 48
+  },
+  {
+    "name": "guide-earn",
+    "group": "guides",
+    "source": "Robot Watering a Coin Plant 恒一.png",
+    "generator": "GPT Image",
+    "cut": [
+      1593,
+      933
+    ],
+    "web": [
+      1200,
+      703
+    ],
+    "webKB": 117,
+    "previewKB": 56
+  },
+  {
+    "name": "guide-split-table",
+    "group": "guides",
+    "source": "Three Robots, One Torn Receipt.png",
+    "generator": "GPT Image",
+    "cut": [
+      1406,
+      941
+    ],
+    "web": [
+      1200,
+      803
+    ],
+    "webKB": 141,
+    "previewKB": 65
+  },
+  {
+    "name": "guide-link-wallet",
+    "group": "guides",
+    "source": "Robot Wallet Connection Success.png",
+    "generator": "GPT Image",
+    "cut": [
+      1303,
+      941
+    ],
+    "web": [
+      1200,
+      867
+    ],
+    "webKB": 104,
+    "previewKB": 49
+  },
+  {
+    "name": "guide-backup",
+    "group": "guides",
+    "source": "Zeke Unlocks the Vault.png",
+    "generator": "GPT Image",
+    "cut": [
+      1430,
+      935
+    ],
+    "web": [
+      1200,
+      785
+    ],
+    "webKB": 113,
+    "previewKB": 54
+  }
+]

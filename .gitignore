@@ -24,3 +24,11 @@ id.json
 .pnpm-store/
 .claude/settings.local.json
 drizzle/meta/_journal.json.bak
+
+# Design sources kept locally only: the GPT Image originals (raw/) and the
+# trimmed masters (cut/) are ~58 MB of PNG; the exported WebP under
+# public/art and design/preview/art is what the app and the preview use.
+design/**/raw/
+design/**/cut/
+# Old screenshots from the retired Calm look.
+design/screenshots-calm/

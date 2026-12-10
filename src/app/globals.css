@@ -746,3 +746,17 @@ select:focus-visible {
   .disc-card:hover .disc-art-front { transform: rotate(-2deg) translateY(-4px); }
   .disc-card:hover .disc-art-back { transform: rotate(18deg) translate(8px, -10px); }
 }
+
+/* Zeke's head (components/zeke/zeke-face): the closed-eyes render sits on
+   top and flips on for a moment every few seconds. Still under reduced motion. */
+.zeke-face { position: relative; display: inline-block; }
+.zeke-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.zeke-face-blink { opacity: 0; animation: zeke-blink 5.4s steps(1, end) infinite; }
+@keyframes zeke-blink {
+  0%, 92% { opacity: 0; }
+  93%, 96% { opacity: 1; }
+  97%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zeke-face-blink { animation: none; }
+}

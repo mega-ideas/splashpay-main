@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Export, HourglassMedium, X } from "@phosphor-icons/react";
+import { Export, HourglassMedium, X } from "@/components/icons";
+import { ZekeArt } from "@/components/zeke/zeke-art";
 import { SuccessTick } from "@/components/pay/success-tick";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Amount } from "@/components/glass/amount";
@@ -82,6 +83,11 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
           <p data-rise className="text-[14px] font-semibold text-green">
             {order.shop.name} has your order. Saved to Recent activity.
           </p>
+        ) : null}
+        {paid ? (
+          <div data-rise>
+            <ZekeArt name="zeke-celebrate" width={112} />
+          </div>
         ) : null}
 
         <GlassCard className="mt-4 w-full px-4 py-1 text-left">

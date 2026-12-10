@@ -16,7 +16,6 @@ import {
   PencilSimple,
   Scan,
   ShieldCheck,
-  Sparkle,
   Storefront,
 } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -28,6 +27,7 @@ import { MoneyActionLink } from "@/components/motion/action-icons";
 import type { ActionKind } from "@/components/motion/action-motion";
 import { NetworkChip } from "@/components/shell/judge-chip";
 import { ZekeButton } from "@/components/shell/zeke-button";
+import { ZekeFace } from "@/components/zeke/zeke-face";
 import { SplashzMark } from "@/components/onboarding/splashz-mark";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { BackupPromptSheet } from "@/components/security/backup-prompt";
@@ -346,9 +346,7 @@ function Widget({ id, address }: { id: WidgetId; address: string | null }) {
       return (
         <div data-rise className="flex h-[54px] items-center gap-1.5 px-[5px]" style={{ borderRadius: 27, background: "var(--surface)", boxShadow: "var(--shadow)" }}>
           <Link href="/zeke" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5 pl-1">
-            <Orb tone="ink" size="sm">
-              <Sparkle size={18} weight="fill" />
-            </Orb>
+            <ZekeFace size="sm" />
             <span className="truncate text-[14.5px] text-sub">Ask Zeke: &ldquo;pay Aisyah RM50&rdquo;</span>
           </Link>
           <Link href="/zeke?mode=speak" aria-label="Speak to Zeke" className="btn-secondary press grid h-11 w-11 shrink-0 place-items-center rounded-full">

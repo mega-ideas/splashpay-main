@@ -3,9 +3,10 @@
 import { networkFeeLabel } from "@/lib/fees";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Export, Microphone, Paperclip, ShieldCheck, ShieldWarning, Sparkle } from "@phosphor-icons/react";
+import { ArrowUp, Export, Microphone, Paperclip, ShieldCheck, ShieldWarning } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
-import { Orb } from "@/components/glass/orb";
+import { ZekeArt } from "@/components/zeke/zeke-art";
+import { ZekeFace } from "@/components/zeke/zeke-face";
 import { Amount } from "@/components/glass/amount";
 import { PillButton } from "@/components/glass/pill-button";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
@@ -123,9 +124,7 @@ function fromStored(m: StoredMsg): Msg | null {
 function SignInCard({ configured, login }: { configured: boolean; login: () => void }) {
   return (
     <GlassCard data-rise strong className="flex flex-col items-start gap-3 p-5">
-      <Orb tone="violet" size="lg">
-        <Sparkle size={26} weight="fill" />
-      </Orb>
+      <ZekeFace size="lg" />
       <h2 className="text-[20px] font-bold">Sign in to use Zeke</h2>
       <p className="text-[15px] text-sub">Zeke drafts payments from what you type, say or upload. You check and sign every one yourself.</p>
       {configured ? <PillButton onClick={login}>Sign in</PillButton> : <p className="text-[13px] text-sub">Sign-in is unavailable right now.</p>}
@@ -707,6 +706,11 @@ function ZekeChat({ caps, address, suggestion, mode }: { caps: ClientCaps; addre
   return (
     <>
       <div className="flex flex-col gap-3" aria-live="polite">
+        {msgs.length === 0 ? (
+          <div className="flex justify-center pt-1">
+            <ZekeArt name="zeke-wave" width={132} priority />
+          </div>
+        ) : null}
         <ZekeBubble>
           Hi{me.data?.handle ? ` @${me.data.handle}` : ""}. {ways} I&apos;ll set up the payment; you approve it.
         </ZekeBubble>

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Check, Plant, Receipt, LockKey } from "@phosphor-icons/react";
+import { ArrowLeft, Check, Plant, Receipt, LockKey } from "@/components/icons";
+import { ZekeArt } from "@/components/zeke/zeke-art";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -321,7 +322,12 @@ export function TakingsScreen({
                   {serveError}
                 </p>
               ) : null}
-              {snap && snap.orders.length === 0 ? <p className="py-4 text-[14px] text-sub">No orders yet today.</p> : null}
+              {snap && snap.orders.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 py-4 text-center">
+                  <ZekeArt name="zeke-cafe" width={120} />
+                  <p className="text-[14px] text-sub">No orders yet today.</p>
+                </div>
+              ) : null}
               <ul>
                 <AnimatePresence initial={false}>
                   {(snap?.orders ?? []).slice(0, 30).map((o, i) => (

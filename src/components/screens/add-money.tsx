@@ -21,8 +21,9 @@ import {
   UsersThree,
   Wallet,
   WarningCircle,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
+import { ZekeArt } from "@/components/zeke/zeke-art";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
@@ -280,7 +281,10 @@ function Deposits({ address }: { address: string }) {
         ) : !data ? (
           <div className="my-3 h-11 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
         ) : items.length === 0 ? (
-          <p className="py-4 text-[14px] text-sub">Nothing yet. Money you add shows here within seconds of landing.</p>
+          <div className="flex items-center gap-3 py-4">
+            <ZekeArt name="zeke-coin" width={72} className="shrink-0" />
+            <p className="text-[14px] text-sub">Nothing yet. Money you add shows here within seconds of landing.</p>
+          </div>
         ) : (
           <ul>
             <AnimatePresence initial={false}>

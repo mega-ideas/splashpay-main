@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Lifebuoy } from "@phosphor-icons/react";
-import { Orb } from "@/components/glass/orb";
+import { ZekeArt } from "@/components/zeke/zeke-art";
 import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { BackupOptions, useBackupLinker, usePrivyMethods } from "@/components/security/privy-link";
@@ -58,12 +57,10 @@ function PrivyBackupPrompt({ balanceSen }: { balanceSen: bigint | null }) {
   const only = methods[0];
   return (
     <Sheet open={open} onClose={() => setClosed(true)} title="Add a backup sign-in">
-      <div className="flex items-center gap-3">
-        <Orb tone="teal" size="lg">
-          <Lifebuoy size={26} weight="fill" />
-        </Orb>
-        <p className="text-[20px] font-bold leading-tight">Add a backup sign-in</p>
+      <div className="overflow-hidden rounded-2xl px-3 pt-3" style={{ background: "var(--surface-2)" }}>
+        <ZekeArt name="guide-backup" width={420} className="mx-auto" />
       </div>
+      <p className="mt-3 text-[20px] font-bold leading-tight">Add a backup sign-in</p>
       <p className="mt-3 text-[15px] text-sub">
         You now hold over RM 500. If you ever lose your {only ? LOSE[only.type] : "sign-in"}, a second sign-in is the only way back into your wallet.
       </p>

@@ -16,9 +16,10 @@ import {
   Sparkle,
   WarningCircle,
   XCircle,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
+import { ZekeFace } from "@/components/zeke/zeke-face";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { formatRinggit, formatUnits } from "@/lib/money";
 import { HANDLE_RE } from "@/lib/handles";
@@ -140,9 +141,7 @@ export function StarterCards({
 export function ZekeBubble({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "error" }) {
   return (
     <div className="flex items-start gap-2">
-      <Orb tone="violet" size="sm">
-        <Sparkle size={16} weight="fill" />
-      </Orb>
+      <ZekeFace size="sm" />
       <p
         className={cn("glass max-w-[85%] px-3.5 py-2.5 text-[15px] leading-snug", tone === "error" && "font-semibold text-red")}
         style={{ borderRadius: "6px 18px 18px 18px" }}
