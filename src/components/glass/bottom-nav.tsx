@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Cards, ChartLineUp, CreditCard, CurrencyDollar, House, Plant, SquaresFour, Users, Wallet } from "@phosphor-icons/react";
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { Cards, ChartLineUp, CreditCard, CurrencyDollar, House, Plant, SquaresFour, Users, Wallet } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import { SHEET_SPRING } from "@/lib/motion";
 
 type Icon = typeof House;
+type Mode = "pay" | "trade";
 interface Item {
   href: string;
   label: string;
@@ -18,52 +20,17 @@ interface Item {
 /** Pay mode: everyday money. Trade sits apart on the right. */
 const PAY: Item[] = [
   { href: "/", label: "Home", Icon: House, match: (p) => p === "/" },
-  {
-    href: "/card",
-    label: "Card",
-    Icon: CreditCard,
-    match: (p) => p.startsWith("/card"),
-  },
-  {
-    href: "/recipients",
-    label: "Recipients",
-    Icon: Users,
-    match: (p) => p.startsWith("/recipients"),
-  },
-  {
-    href: "/assets",
-    label: "Assets",
-    Icon: Wallet,
-    match: (p) => p.startsWith("/assets"),
-  },
+  { href: "/card", label: "Card", Icon: CreditCard, match: (p) => p.startsWith("/card") },
+  { href: "/recipients", label: "Recipients", Icon: Users, match: (p) => p.startsWith("/recipients") },
+  { href: "/assets", label: "Assets", Icon: Wallet, match: (p) => p.startsWith("/assets") },
 ];
 
 /** Trade mode: markets, collectibles and Earn. Pay sits apart on the left. */
 const TRADE: Item[] = [
-  {
-    href: "/trade",
-    label: "Home",
-    Icon: SquaresFour,
-    match: (p) => p === "/trade",
-  },
-  {
-    href: "/market",
-    label: "Trade",
-    Icon: ChartLineUp,
-    match: (p) => p.startsWith("/market") || p.startsWith("/trade/perps"),
-  },
-  {
-    href: "/trade/collectibles",
-    label: "Collect",
-    Icon: Cards,
-    match: (p) => p.startsWith("/trade/collectibles"),
-  },
-  {
-    href: "/grow",
-    label: "Earn",
-    Icon: Plant,
-    match: (p) => p.startsWith("/grow"),
-  },
+  { href: "/trade", label: "Home", Icon: SquaresFour, match: (p) => p === "/trade" },
+  { href: "/market", label: "Trade", Icon: ChartLineUp, match: (p) => p.startsWith("/market") || p.startsWith("/trade/perps") },
+  { href: "/trade/collectibles", label: "Collect", Icon: Cards, match: (p) => p.startsWith("/trade/collectibles") },
+  { href: "/grow", label: "Earn", Icon: Plant, match: (p) => p.startsWith("/grow") },
 ];
 
 export function isTradeMode(pathname: string) {
@@ -75,88 +42,139 @@ const PILL_STYLE: React.CSSProperties = {
   backdropFilter: "blur(20px) saturate(180%)",
   WebkitBackdropFilter: "blur(20px) saturate(180%)",
   boxShadow: "var(--shadow)",
+  borderRadius: 36,
 };
 
-/** The round button that switches between Pay and Trade. */
-function ModeButton({ href, label, Icon, to }: { href: string; label: string; Icon: Icon; to: "trade" | "pay" }) {
+/** The pill and the round button trade places with one spring. */
+const MORPH = { type: "spring", stiffness: 420, damping: 38, mass: 0.9 } as const;
+const EASE = [0.2, 0, 0, 1] as const;
+
+/** One mode's tabs, shown when that mode's shape is the wide pill. */
+function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: string; mode: Mode; reduce: boolean }) {
   return (
-    <Link
-      href={href}
-      className="press flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-[3px] rounded-full text-[10.5px] font-semibold text-ink"
-      style={PILL_STYLE}
-      aria-label={to === "trade" ? "Switch to Trade" : "Switch to Pay"}
+    <motion.ul
+      key="tabs"
+      layout="position"
+      className="grid h-full w-full min-w-0 grid-cols-4 items-center px-1.5"
+      initial={reduce ? false : { opacity: 0, scale: 0.9, filter: "blur(6px)" }}
+      animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+      exit={reduce ? undefined : { opacity: 0, scale: 0.86, filter: "blur(6px)", transition: { duration: 0.12, ease: EASE } }}
+      transition={{ duration: 0.28, ease: EASE, delay: reduce ? 0 : 0.1 }}
     >
-      <span
-        className="grid h-7 w-7 place-items-center rounded-[9px]"
-        style={{
-          background: "var(--btn-primary)",
-          color: "var(--btn-primary-text)",
-        }}
-        aria-hidden="true"
+      {items.map(({ href, label, Icon, match }, k) => {
+        const active = match(pathname);
+        return (
+          <motion.li
+            key={href}
+            className="relative min-w-0"
+            initial={reduce ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.26, ease: EASE, delay: reduce ? 0 : 0.12 + k * 0.035 }}
+          >
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "press nav-tab relative flex h-[58px] flex-col items-center justify-center gap-[3px] text-[10.5px] font-semibold",
+                active ? "text-accent" : "text-sub",
+              )}
+            >
+              {active ? (
+                <motion.span
+                  layoutId={`nav-active-${mode}`}
+                  className="absolute inset-0 rounded-[29px]"
+                  style={{ background: "var(--nav-ind)" }}
+                  transition={SHEET_SPRING}
+                  aria-hidden="true"
+                />
+              ) : null}
+              <Icon size={24} weight={active ? "fill" : "regular"} className="nav-icon relative" aria-hidden="true" />
+              <span className="relative max-w-full truncate px-0.5">{label}</span>
+            </Link>
+          </motion.li>
+        );
+      })}
+    </motion.ul>
+  );
+}
+
+/** The round button that switches to the other mode. */
+function ModeButton({ to, onGo, reduce }: { to: Mode; onGo: () => void; reduce: boolean }) {
+  const Icon = to === "trade" ? ChartLineUp : CurrencyDollar;
+  return (
+    <motion.div
+      key="mode"
+      layout="position"
+      className="h-full w-full"
+      initial={reduce ? false : { opacity: 0, scale: 0.6, rotate: to === "trade" ? 30 : -30 }}
+      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+      exit={reduce ? undefined : { opacity: 0, scale: 0.6, transition: { duration: 0.1, ease: EASE } }}
+      transition={{ type: "spring", stiffness: 520, damping: 30, delay: reduce ? 0 : 0.08 }}
+    >
+      <Link
+        href={to === "trade" ? "/trade" : "/"}
+        onClick={onGo}
+        className="press mode-btn flex h-full w-full flex-col items-center justify-center gap-[3px] rounded-full text-[10.5px] font-semibold text-ink"
+        aria-label={to === "trade" ? "Switch to Trade" : "Switch to Pay"}
       >
-        <Icon size={17} weight="bold" />
-      </span>
-      <span>{label}</span>
-    </Link>
+        <span className="mode-btn-tile grid h-7 w-7 place-items-center rounded-[9px]" aria-hidden="true">
+          <Icon size={17} weight="fill" />
+        </span>
+        <span>{to === "trade" ? "Trade" : "Pay"}</span>
+      </Link>
+    </motion.div>
   );
 }
 
 /**
  * Floating nav in two modes, like two accounts in one app. Pay: Home, Card,
- * Recipients, Assets, with Trade on the right. Trade: Home, Trade,
- * Collectibles, Earn, with Pay on the left. The active item's indicator
- * slides (Motion layoutId); switching mode slides the pill across.
+ * Recipients, Assets, with a round Trade button on the right. Trade: a round
+ * Pay button on the left, then Home, Trade, Collect, Earn.
+ *
+ * Both modes are always on screen as two shapes. Switching morphs them: the
+ * wide pill shrinks into the round button on its side while the round button
+ * grows into the pill, with the tabs fading in once there's room. The switch
+ * starts on tap, before the new page loads. Reduced motion: instant.
  */
 export function BottomNav() {
   const pathname = usePathname() ?? "/";
-  const trade = isTradeMode(pathname);
-  const items = trade ? TRADE : PAY;
-  const reduce = useReducedMotion();
-  const offset = reduce ? 0 : trade ? 24 : -24;
+  const reduce = useReducedMotion() ?? false;
+  const routeMode: Mode = isTradeMode(pathname) ? "trade" : "pay";
+  // A tap switches at once; once the route changes, the route decides again.
+  const [pending, setPending] = useState<{ mode: Mode; from: string } | null>(null);
+  const mode = pending && pending.from === pathname ? pending.mode : routeMode;
+
+  const shape = (m: Mode) => {
+    const wide = mode === m;
+    return (
+      <motion.div
+        layout
+        transition={reduce ? { duration: 0 } : MORPH}
+        className={cn("relative h-[72px] overflow-hidden", wide ? "min-w-0 flex-1" : "w-[72px] shrink-0")}
+        style={PILL_STYLE}
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
+          {wide ? (
+            <Tabs items={m === "pay" ? PAY : TRADE} pathname={pathname} mode={m} reduce={reduce} />
+          ) : (
+            <ModeButton to={m} onGo={() => setPending({ mode: m, from: pathname })} reduce={reduce} />
+          )}
+        </AnimatePresence>
+      </motion.div>
+    );
+  };
 
   return (
-    <nav aria-label={trade ? "Trade" : "Main"} className="fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[440px] px-[14px]">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={trade ? "trade" : "pay"}
-          className={cn("flex items-center gap-2", trade && "flex-row-reverse")}
-          initial={{ opacity: 0, x: offset }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -offset }}
-          transition={{ duration: reduce ? 0 : 0.18, ease: [0.2, 0, 0, 1] }}
-        >
-          <ul className="grid h-[72px] min-w-0 flex-1 grid-cols-4 items-center rounded-[36px] px-1.5" style={PILL_STYLE}>
-            {items.map(({ href, label, Icon, match }) => {
-              const active = match(pathname);
-              return (
-                <li key={href} className="relative min-w-0">
-                  <Link
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "press relative flex h-[58px] flex-col items-center justify-center gap-[3px] text-[10.5px] font-semibold",
-                      active ? "text-accent" : "text-sub",
-                    )}
-                  >
-                    {active ? (
-                      <motion.span
-                        layoutId={`nav-active-${trade ? "t" : "p"}`}
-                        className="absolute inset-0 rounded-[29px]"
-                        style={{ background: "var(--nav-ind)" }}
-                        transition={SHEET_SPRING}
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                    <Icon size={24} weight={active ? "fill" : "regular"} className="relative" aria-hidden="true" />
-                    <span className="relative max-w-full truncate px-0.5">{label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {trade ? <ModeButton href="/" label="Pay" Icon={CurrencyDollar} to="pay" /> : <ModeButton href="/trade" label="Trade" Icon={ChartLineUp} to="trade" />}
-        </motion.div>
-      </AnimatePresence>
+    <nav
+      aria-label={mode === "trade" ? "Trade" : "Main"}
+      className="fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[440px] px-[14px]"
+    >
+      <LayoutGroup>
+        <div className="flex items-center gap-2">
+          {shape("pay")}
+          {shape("trade")}
+        </div>
+      </LayoutGroup>
     </nav>
   );
 }

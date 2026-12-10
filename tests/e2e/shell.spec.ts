@@ -126,7 +126,7 @@ test("Pay nav: Home, Card, Recipients, Assets, then Trade. Trade nav: Pay, then 
   await expect(nav.getByRole("link", { name: "Zeke" })).toHaveCount(0);
   await page.goto("/trade");
   const trade = page.getByRole("navigation", { name: "Trade" });
-  await expect(trade.getByRole("link")).toHaveText(["Home", "Trade", "Collect", "Earn", "Pay"]);
+  await expect(trade.getByRole("link")).toHaveText(["Pay", "Home", "Trade", "Collect", "Earn"]);
 });
 
 test("every tab header has the Zeke button; Back returns to the tab it came from", async ({ page }) => {
