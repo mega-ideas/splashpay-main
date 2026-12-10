@@ -157,8 +157,8 @@ test("cards are solid with no blur; the page has the soft accent glow at the top
   await page.goto("/");
   const card = page.locator(".glass").first();
   await expect(card).toBeVisible();
-  expect(await card.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe("none");
-  expect(await card.evaluate((el) => getComputedStyle(el).backgroundImage)).toBe("none");
+  await expect(card).toHaveCSS("backdrop-filter", "none");
+  await expect(card).toHaveCSS("background-image", "none");
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toMatch(/^radial-gradient/);
   await expect(page.locator(".aurora")).toHaveCount(0);
 });

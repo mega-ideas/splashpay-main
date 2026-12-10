@@ -86,6 +86,7 @@ export default defineConfig({
     port,
     env: serverEnv,
     reuseExistingServer: !process.env.CI,
-    timeout: 300_000,
+    // Builds on a slow disk can pass 5 minutes: E2E_SERVER_TIMEOUT (ms) raises it.
+    timeout: Number(process.env.E2E_SERVER_TIMEOUT ?? 300_000),
   },
 });
