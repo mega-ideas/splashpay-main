@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Splashz mark">
+  <g fill="#0b0f17" transform="translate(11 0) skewX(-12)">
+    <path d="M14 16h60v15L37 69h37v15H14V69l37-38H14z"/>
+  </g>
+  <g fill="#2463eb">
+    <circle cx="86" cy="11" r="6.5"/>
+    <circle cx="95" cy="4.5" r="3.8"/>
+    <circle cx="97" cy="17" r="2.8"/>
+    <circle cx="78" cy="3.5" r="2.4"/>
+  </g>
+</svg>
