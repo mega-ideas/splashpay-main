@@ -66,7 +66,8 @@ test("assets: balance in RM or US$, tokens; no Fiat tab (round 1)", async ({ pag
 test("assets shortcuts: Earn explores Earn, cash out to your own exchange, Add; no Shariah funds (round 1)", async ({ page }) => {
   await signIn(page);
   await page.goto("/assets");
-  await expect(page.getByRole("link", { name: /^Earn/ })).toHaveAttribute("href", "/grow/explore");
+  // Scoped to main: the nav has an Earn tab too since round 1.
+  await expect(page.getByRole("main").getByRole("link", { name: /^Earn/ })).toHaveAttribute("href", "/grow/explore");
   const more = page.getByRole("navigation", { name: "More with your money" });
   await expect(more.getByRole("link", { name: /Cash out To your own exchange account/ })).toHaveAttribute("href", "/cash-out");
   await expect(more.getByRole("link", { name: /^Add/ })).toHaveAttribute("href", "/add");

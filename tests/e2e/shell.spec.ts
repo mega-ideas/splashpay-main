@@ -129,6 +129,26 @@ test("bottom nav moves between the Pay tabs, and Trade switches mode", async ({ 
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("the nav paints above its backdrop fade", async ({ page }) => {
+  // The fade behind the nav is a positioned sibling with a z-index. Pointer events pass through it and
+  // every box check passes even when it covers the pills, so check the stacking order itself, and the
+  // pixels: the pill's background must differ from the page background behind it.
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
+  const z = await page.evaluate(() => {
+    const num = (el: Element | null) => Number(getComputedStyle(el as Element).zIndex);
+    return { fade: num(document.querySelector("[data-nav-fade]")), pills: num(document.querySelector("[data-nav-pills]")) };
+  });
+  expect(z.pills).toBeGreaterThan(z.fade);
+  // One pixel just inside the pill's left edge against one in the 8 px gap between the pill and the
+  // round button, where only the fade (the page colour) shows. Covered pills make them the same.
+  const pill = (await nav.locator("[data-nav-pills] > div").first().boundingBox())!;
+  const inside = await page.screenshot({ clip: { x: pill.x + 3, y: pill.y + pill.height / 2, width: 1, height: 1 } });
+  const gap = await page.screenshot({ clip: { x: pill.x + pill.width + 4, y: pill.y + pill.height / 2, width: 1, height: 1 } });
+  expect(inside.equals(gap)).toBe(false);
+});
+
 test("Pay nav: Home, Scan, Earn, Card, then Trade. Trade nav: Pay, then Home, Markets (Collect waits for its flag)", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });

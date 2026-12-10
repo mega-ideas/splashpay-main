@@ -190,14 +190,17 @@ export function BottomNav({ collect = false }: { collect?: boolean }) {
       aria-label={mode === "trade" ? "Trade" : "Main"}
       className="fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[440px] px-[14px]"
     >
-      {/* A fade behind the nav, so page text never shows between the pill and the round button. */}
+      {/* A fade behind the nav, so page text never shows between the pill and the round button.
+          It's positioned with a z-index, so the pills need one too (z-10) or the fade paints over
+          them: pointer events still pass through and every box test passes, but nothing shows. */}
       <div
+        data-nav-fade
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-[39]"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-0"
         style={{ height: "calc(130px + env(safe-area-inset-bottom))", background: "linear-gradient(to top, var(--bg-base) 58%, transparent)" }}
       />
       <LayoutGroup>
-        <div className="relative flex items-center gap-2">
+        <div data-nav-pills className="relative z-10 flex items-center gap-2">
           {shape("pay")}
           {shape("trade")}
         </div>
