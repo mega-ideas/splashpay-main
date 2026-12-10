@@ -243,7 +243,8 @@ async function buildChecked(kind: "deposit" | "withdraw", owner: string, token: 
   const sharesBefore = tokenAccountAmount(pre.value[1] ? pre.value[1].data[0] : null) ?? 0n;
   // With sponsored fees the owner may hold no SOL: test-run with the sim fee payer.
   const sim = await simulateWireAs(transaction as Base64EncodedWireTransaction, address(owner), watch);
-  const { accounts, ...simulation } = sim;
+  const { accounts, lamports: _lamports, ...simulation } = sim;
+  void _lamports;
   const fail = (reason: string): BuiltEarn => ({ wire: transaction, kind, amountBase: amount.toString(), simulation: { ...simulation, ok: false, error: reason } });
   if (!simulation.ok) return { wire: transaction, kind, amountBase: amount.toString(), simulation };
 

@@ -68,6 +68,23 @@ export async function getVaultYields(): Promise<YieldsResponse> {
   return inflight;
 }
 
+/**
+ * One DeFiLlama pool outside the Explore list (Stake SOL's JupSOL pool), with
+ * the same hour cache and last-good fallback. Null when DeFiLlama has never
+ * answered. Never throws.
+ */
+export async function getPoolYield(pool: string): Promise<{ value: VaultYield; stale: boolean } | null> {
+  const now = Date.now();
+  const cached = lastGood.get(pool);
+  if (cached && now - cached.at < FRESH_MS) return { value: cached.value, stale: false };
+  const fresh = await fetchPool(pool);
+  if (fresh) {
+    lastGood.set(pool, { at: now, value: fresh });
+    return { value: fresh, stale: false };
+  }
+  return cached ? { value: cached.value, stale: true } : null;
+}
+
 export function __resetYieldsCache() {
   lastGood.clear();
   inflight = null;

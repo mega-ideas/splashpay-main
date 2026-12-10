@@ -62,6 +62,38 @@ const DEVNET: TokenInfo[] = [
   },
 ];
 
+/** Wrapped SOL: Jupiter quotes native SOL by this mint. */
+export const WSOL_MINT = "So11111111111111111111111111111111111111112";
+
+/**
+ * JupSOL, the liquid staking token Stake SOL (D50) swaps into. Mainnet only,
+ * and deliberately not in `tokensFor`: it isn't a payment token, so it never
+ * shows up in Send, Receive, Cash out or the RM balance total.
+ *
+ * Verified 9 Dec 2026 from two primary sources:
+ * - Jupiter Token API v2 (lite-api.jup.ag/tokens/v2/search): "Jupiter Staked
+ *   SOL", symbol JupSOL, isVerified true, 9 decimals, classic SPL Token
+ *   program, freeze authority disabled, mint authority
+ *   EMjuABxELpYWYEwjkKmQKBNCwdaFAy4QYAs6W9bDQDNw.
+ * - The mint account on mainnet (getAccountInfo): owner TokenkegQ…, 9
+ *   decimals, freezeAuthority null, same mint authority.
+ * - The stake pool account 8VpRhuxa… (owner SPMBzsVU…, the SPL stake pool
+ *   program deployment JupSOL uses) has pool_mint = this mint, and its
+ *   withdraw-authority PDA (seeds [pool, "withdraw"], bump 255) is exactly
+ *   the mint authority above. So only that stake pool can mint JupSOL.
+ */
+export const JUPSOL = {
+  symbol: "JupSOL",
+  mint: "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+  decimals: 9,
+  tokenProgram: TOKEN_PROGRAM,
+  name: "Jupiter Staked SOL",
+  /** The SPL stake pool behind JupSOL (its SOL value per JupSOL). */
+  stakePool: "8VpRhuxa7sUUepdY3kQiTmX9rS5vx4WgaXiAnXq4KCtr",
+  /** The program that owns that pool account (checked 9 Dec 2026). */
+  stakePoolProgram: "SPMBzsVUuoHA4Jm6KunbsotaahvVikZs1JyTW6iJvbn",
+} as const;
+
 export function tokensFor(cluster: Cluster): TokenInfo[] {
   return cluster === "mainnet-beta" ? MAINNET : DEVNET;
 }

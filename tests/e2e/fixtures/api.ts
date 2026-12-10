@@ -103,6 +103,21 @@ export const defaults = {
     position: null,
     earnedBase: null,
   },
+  // Stake SOL (D50): mainnet only, so off on the devnet test build. Rates are
+  // DeFiLlama's, the SOL price CoinGecko's (RM 650.12345678 per SOL).
+  "/api/stake": {
+    available: false,
+    reason: "Stake SOL runs on mainnet only. Jupiter has no devnet.",
+    mint: "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+    pool: null,
+    apy: { avg30dBps: 514, latestBps: 520, asOf: NOW() },
+    solMyr: "65012345678",
+    priceAsOf: NOW(),
+    wallet: null,
+    reserveLamports: "50000000",
+    slippageBps: 50,
+    asOf: NOW(),
+  },
 } satisfies Record<string, Json>;
 
 export type FakeRoutes = Partial<Record<keyof typeof defaults | (string & {}), Handler>>;

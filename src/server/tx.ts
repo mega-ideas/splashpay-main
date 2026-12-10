@@ -84,6 +84,8 @@ export interface SimulateOptions {
 export interface SimulationWithAccounts extends Simulation {
   /** Raw base64 data of each watched account after the simulated run (null = closed/missing). */
   accounts: Array<string | null>;
+  /** Lamports of each watched account after the simulated run (null = closed/missing). */
+  lamports: Array<bigint | null>;
 }
 
 export async function simulateWire(wire: Base64EncodedWireTransaction, opts: SimulateOptions = {}): Promise<SimulationWithAccounts> {
@@ -100,14 +102,16 @@ export async function simulateWire(wire: Base64EncodedWireTransaction, opts: Sim
       .send(),
   );
   const logs = sim.value.logs ?? [];
-  const raw = (sim.value as unknown as { accounts?: Array<{ data: [string, string] } | null> | null }).accounts ?? [];
+  const raw = (sim.value as unknown as { accounts?: Array<{ data: [string, string]; lamports?: bigint | number } | null> | null }).accounts ?? [];
   const accounts = raw.map((a) => (a ? a.data[0] : null));
+  const lamports = raw.map((a) => (a && a.lamports !== undefined ? BigInt(a.lamports) : null));
   return {
     ok: sim.value.err === null,
     error: sim.value.err === null ? null : describeError(sim.value.err, logs),
     unitsConsumed: sim.value.unitsConsumed === undefined ? null : Number(sim.value.unitsConsumed),
     logs: logs.slice(-30),
     accounts,
+    lamports,
   };
 }
 
@@ -169,9 +173,14 @@ export function withPriorityFee(instructions: Instruction[], cluster = publicCon
   if (cluster !== "mainnet-beta") return instructions;
   const hasPrice = instructions.some((ix) => ix.programAddress === COMPUTE_BUDGET && ix.data?.[0] === 3);
   if (hasPrice) return instructions;
-  const env = serverEnv().PRIORITY_FEE_MICROLAMPORTS;
-  const price = micro ?? (env ? BigInt(env) : DEFAULT_PRIORITY_MICROLAMPORTS);
+  const price = micro ?? priorityFeeMicroLamports();
   return [getSetComputeUnitPriceInstruction({ microLamports: price }), ...instructions];
+}
+
+/** The compute-unit price withPriorityFee adds on mainnet (env, else the default). */
+export function priorityFeeMicroLamports(): bigint {
+  const env = serverEnv().PRIORITY_FEE_MICROLAMPORTS;
+  return env ? BigInt(env) : DEFAULT_PRIORITY_MICROLAMPORTS;
 }
 
 /**
@@ -185,7 +194,17 @@ export function simulationFeePayer(user: Address): Address {
   return publicConfig.feesSponsored && sim ? address(sim) : user;
 }
 
-type BuildInput = { payer: Address; instructions: Instruction[]; lookupTables?: string[] };
+type BuildInput = {
+  payer: Address;
+  instructions: Instruction[];
+  lookupTables?: string[];
+  /**
+   * The user pays this transaction's fee from their own SOL (signed with
+   * sponsorship off), so the test run uses the user as fee payer and the
+   * full size limit applies. Stake SOL uses this.
+   */
+  selfFunded?: boolean;
+};
 
 /** Compile a v0 transaction for `payer`, compressed with lookup tables (not simulated). */
 async function compile(input: BuildInput) {
@@ -206,9 +225,9 @@ async function compile(input: BuildInput) {
   };
   const wire = make(input.payer);
   const bytes = wireBytes(wire);
-  const limit = txSizeLimit();
+  const limit = txSizeLimit(input.selfFunded ? false : publicConfig.feesSponsored);
   if (bytes > limit) throw new TxTooLargeError(bytes, limit);
-  const simPayer = simulationFeePayer(input.payer);
+  const simPayer = input.selfFunded ? input.payer : simulationFeePayer(input.payer);
   const simWire = simPayer === input.payer ? wire : make(simPayer);
   return { wire, simWire, lastValidBlockHeight: latest.value.lastValidBlockHeight.toString() };
 }
@@ -216,16 +235,20 @@ async function compile(input: BuildInput) {
 /** Compile a v0 transaction for `payer`, compress with lookup tables, simulate. */
 export async function buildAndSimulate(input: BuildInput): Promise<BuiltTransaction> {
   const { wire, simWire, lastValidBlockHeight } = await compile(input);
-  const { accounts: _accounts, ...simulation } = await simulateWire(simWire);
+  const { accounts: _accounts, lamports: _lamports, ...simulation } = await simulateWire(simWire);
   void _accounts;
+  void _lamports;
   return { wire, simulation, lastValidBlockHeight };
 }
 
 /** Like buildAndSimulate, and also returns the simulated state of `watch` accounts (for amount checks). */
-export async function buildSimulateWatching(input: BuildInput, watch: string[]): Promise<{ built: BuiltTransaction; accounts: Array<string | null> }> {
+export async function buildSimulateWatching(
+  input: BuildInput,
+  watch: string[],
+): Promise<{ built: BuiltTransaction; accounts: Array<string | null>; lamports: Array<bigint | null> }> {
   const { wire, simWire, lastValidBlockHeight } = await compile(input);
-  const { accounts, ...simulation } = await simulateWire(simWire, { watch });
-  return { built: { wire, simulation, lastValidBlockHeight }, accounts };
+  const { accounts, lamports, ...simulation } = await simulateWire(simWire, { watch });
+  return { built: { wire, simulation, lastValidBlockHeight }, accounts, lamports };
 }
 
 /** Amount field of a classic SPL token account (bytes 64..72, u64 LE). */

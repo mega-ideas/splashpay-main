@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAnimate, useReducedMotion } from "motion/react";
-import { ArrowUpRight, CaretRight, Coins, Compass, Info, Lightning, Scales } from "@phosphor-icons/react";
+import { ArrowUpRight, CaretRight, Coins, Compass, Info, Lightning, Scales } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
@@ -16,10 +16,12 @@ import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
 import { Chip, MainnetChip, SoonChip, TrustLine } from "@/components/grow/bits";
 import { CountAmount, CountRate, RateUnavailable } from "@/components/grow/rate-count";
 import { DailyEarnings, useEarnedTodayBase } from "@/components/grow/daily-earnings";
+import { StakePositionRow, stakeRateShort, useStake } from "@/components/grow/stake-flow";
 import { rangeText, vaultCountText, vaultRateRange } from "@/components/grow/summary";
 import { useJson } from "@/lib/client/hooks";
 import { formatBps } from "@/lib/earn";
 import { formatRinggit, usdBaseToSen } from "@/lib/money";
+import { publicConfig } from "@/lib/config";
 import { EASE } from "@/lib/motion";
 import { EARN_RISK, EARN_SHARIAH_LABEL, ESTIMATE_NOTE, PAY_FROM_EARN, asOfText, JUPITER_LEND_USDC, exampleEstimateText, rateDisplay, type YieldsResponse } from "@/lib/yields";
 
@@ -97,6 +99,11 @@ export function GrowScreen() {
   // Vault count is the real Explore list; the range only uses reported rates.
   const range = vaultRateRange(yields.data?.vaults ?? [], { slug: JUPITER_LEND_USDC, avgBps: d?.avg30dBps, todayBps: d?.vault.rateBps });
   const rangeLine = yields.loading || (earn.loading && !yields.data) ? "loading rates" : rangeText(range);
+  // Stake SOL (D50): a JupSOL row under "Your vaults" when the wallet holds some.
+  const staked = useStake();
+  const hasEarn = position > 0n && Boolean(d);
+  const hasStake = staked.jupsol > 0n;
+  const stakeRate = stakeRateShort(staked.d);
 
   // One settle on the hero after a deposit lands. Off under reduced motion.
   const [cardRef, animate] = useAnimate<HTMLDivElement>();
@@ -177,26 +184,33 @@ export function GrowScreen() {
         <EarnActions state={state} prefillAll={depositAll} onDone={settle} />
       </div>
 
-      {position > 0n && d ? (
+      {hasEarn || hasStake ? (
         <section data-rise aria-labelledby="grow-yours">
           <h2 id="grow-yours" className="mb-2 px-1 text-[17px] font-bold">
             Your vaults
           </h2>
           <GlassCard rise={false} className="px-4">
-            <Link href="/grow/earn" className="press flex min-h-[72px] items-center gap-3 py-3">
-              <CoinBadge symbol="USDC" image={images.USDC ?? null} size={44} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-bold">Jupiter Lend USDC</span>
-                <span className="tabular block text-[13px] text-sub">{usdc(position)} USDC</span>
-              </span>
-              <span className="text-right">
-                <span className="tabular block text-[20px] font-bold leading-tight text-green">{formatBps(d.vault.rateBps)}</span>
-                <span className="block text-[11.5px] text-sub">
-                  <span>now</span> · variable
+            {hasEarn && d ? (
+              <Link href="/grow/earn" className="press flex min-h-[72px] items-center gap-3 py-3">
+                <CoinBadge symbol="USDC" image={images.USDC ?? null} size={44} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] font-bold">Jupiter Lend USDC</span>
+                  <span className="tabular block text-[13px] text-sub">{usdc(position)} USDC</span>
                 </span>
-              </span>
-              <CaretRight size={16} className="shrink-0 text-sub" aria-hidden="true" />
-            </Link>
+                <span className="text-right">
+                  <span className="tabular block text-[20px] font-bold leading-tight text-green">{formatBps(d.vault.rateBps)}</span>
+                  <span className="block text-[11.5px] text-sub">
+                    <span>now</span> · variable
+                  </span>
+                </span>
+                <CaretRight size={16} className="shrink-0 text-sub" aria-hidden="true" />
+              </Link>
+            ) : null}
+            {hasStake ? (
+              <div className={hasEarn ? "border-t border-line" : undefined}>
+                <StakePositionRow state={staked} />
+              </div>
+            ) : null}
           </GlassCard>
         </section>
       ) : null}
@@ -217,8 +231,12 @@ export function GrowScreen() {
               </>
             }
           />
-          {/* Stake SOL as JupSOL (D50) isn't built yet. */}
-          <DiscoverCard tone="teal" icon={<Coins size={20} weight="fill" />} title="Stake SOL" body="Earn on SOL as JupSOL" soon />
+          {/* Stake SOL as JupSOL (D50): live behind NEXT_PUBLIC_STAKE_SOL_ENABLED, else Coming soon. */}
+          {publicConfig.stakeSol ? (
+            <DiscoverCard href="/grow/stake" tone="teal" icon={<Coins size={20} weight="fill" />} title="Stake SOL" body={stakeRate ? `Earn on SOL as JupSOL · ${stakeRate}` : "Earn on SOL as JupSOL"} />
+          ) : (
+            <DiscoverCard tone="teal" icon={<Coins size={20} weight="fill" />} title="Stake SOL" body="Earn on SOL as JupSOL" soon />
+          )}
           {/* Pay from Earn (D52) isn't built yet: the same title and line as everywhere. */}
           <DiscoverCard tone="gold" icon={<Lightning size={20} weight="fill" />} title={PAY_FROM_EARN.title} body={PAY_FROM_EARN.body} soon />
           <DiscoverCard href="/grow/funds" tone="blue" icon={<Scales size={20} weight="fill" />} title="Shariah funds" body="From a licensed fund manager · not open yet" />

@@ -39,6 +39,12 @@ export const publicConfig = {
    * must be switched on in the Privy dashboard first. Off shows "Coming soon".
    */
   cardTopUp: cluster() === "mainnet-beta" && process.env.NEXT_PUBLIC_CARD_TOPUP_ENABLED === "true",
+  /**
+   * Stake SOL as JupSOL (D50): a Jupiter swap in the user's own wallet. On
+   * unless NEXT_PUBLIC_STAKE_SOL_ENABLED is "false"; off shows "Coming soon".
+   * Staking itself still only works on mainnet (Jupiter has no devnet).
+   */
+  stakeSol: process.env.NEXT_PUBLIC_STAKE_SOL_ENABLED !== "false",
 } as const;
 
 /** Privy's chain id for the configured cluster. */

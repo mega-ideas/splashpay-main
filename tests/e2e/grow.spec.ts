@@ -34,7 +34,8 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   // Not-yet-real features say Coming soon; the vault row says what's true.
   await expect(page.getByText("Pay from Earn", { exact: true })).toBeVisible();
   await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
-  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(2);
+  // Stake SOL is live (D50), so only Pay from Earn says Coming soon.
+  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(1);
   // Earn on stablecoins: the real vault count; the range only from reported rates
   // (DeFiLlama is down in the fixtures, so only Jupiter Lend USDC's 4.47%).
   await expect(page.getByText("6 Solana vaults · 4.47% a year")).toBeVisible();
