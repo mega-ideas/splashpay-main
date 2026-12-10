@@ -378,7 +378,7 @@ export function SendScreen({
         {wallet.configured ? (
           <PillButton onClick={wallet.login}>Sign in</PillButton>
         ) : (
-          <p className="text-[13px] text-sub">Sign-in isn&apos;t set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID).</p>
+          <p className="text-[13px] text-sub">Sign-in isn&apos;t available right now. Try again in a few minutes.</p>
         )}
       </GlassCard>
     );

@@ -16,6 +16,8 @@ for (const path of PAGES) {
     expect(text).not.toMatch(/shariah[- ]compliant[^.]*MYRC/i);
     if (/card/i.test(text)) expect(text).not.toMatch(/card[^.]*non-custodial/i);
     expect(text).not.toMatch(/\bwe hold your|holds? your funds\b/i);
+    // Developer setting names never reach the screen (round 1, A3).
+    expect(text).not.toMatch(/NEXT_PUBLIC_|process\.env/);
   });
 }
 

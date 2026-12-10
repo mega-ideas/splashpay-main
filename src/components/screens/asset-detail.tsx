@@ -271,7 +271,7 @@ export function AssetDetailScreen({ symbol }: { symbol: TokenSymbol }) {
         <div className="mt-4 min-h-[52px]">
           {!address ? (
             <p className="text-[15px] text-sub">
-              {wallet.configured ? "Sign in to see your balance." : "Sign-in isn't set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID)."}
+              {wallet.configured ? "Sign in to see your balance." : "Sign-in isn't available right now. Try again in a few minutes."}
             </p>
           ) : !onNetwork ? (
             <p className="text-[15px] text-sub">{symbol} isn&apos;t on {publicConfig.cluster} in this app. Judge mode uses devnet USDC.</p>

@@ -164,7 +164,7 @@ export function SecurityScreen() {
           <GlassCard rise={false} className="flex flex-col items-start gap-3 p-4">
             {!privy ? (
               <p className="text-[14px] text-sub">
-                Sign-in isn&apos;t set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID), so there are no sign-in methods to show.
+                Sign-in isn&apos;t available right now. Try again in a few minutes.
               </p>
             ) : (
               <>

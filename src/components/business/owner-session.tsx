@@ -130,7 +130,7 @@ export function SignInCard({ title }: { title: string }) {
         </PillButton>
       ) : (
         <p className="rounded-2xl px-3 py-2 text-[13px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-          Sign-in isn&apos;t set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID).
+          Sign-in isn&apos;t available right now. Try again in a few minutes.
         </p>
       )}
     </GlassCard>

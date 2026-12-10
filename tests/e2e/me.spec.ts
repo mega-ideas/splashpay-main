@@ -10,7 +10,7 @@ const PNG_1X1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 test("signed out: asks to sign in, says it isn't set up here", async ({ page }) => {
   await page.goto("/me");
   await expect(page.getByRole("heading", { name: "Sign in to see your profile" })).toBeVisible();
-  await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
+  await expect(page.getByText("Sign-in isn't available right now. Try again in a few minutes.")).toBeVisible();
   await expect(page.getByText(/Splashz never holds your money/)).toBeVisible();
 });
 

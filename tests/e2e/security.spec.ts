@@ -5,7 +5,7 @@ test("security without sign-in set up: honest states, nothing invented", async (
   await page.goto("/me/security");
   await expect(page.getByText("Your wallet is yours · no seed phrase")).toBeVisible();
   await expect(page.getByText(/Splashz never holds your money\./)).toBeVisible();
-  await expect(page.getByText(/Sign-in isn't set up on this deployment \(NEXT_PUBLIC_PRIVY_APP_ID\)/)).toBeVisible();
+  await expect(page.getByText("Sign-in isn't available right now. Try again in a few minutes.")).toBeVisible();
   // Signed out there's no session, so no Devices section.
   await expect(page.getByText("Devices", { exact: true })).toHaveCount(0);
   // Face ID for payments isn't confirmed yet: labelled, not claimed.
