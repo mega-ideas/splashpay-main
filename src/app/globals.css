@@ -57,6 +57,10 @@
   --chip-violet-bg: rgba(91, 63, 208, 0.09);
   --chip-pink-bg: rgba(201, 61, 130, 0.09);
 
+  /* The droplets in the Splashz mark. Brand blue in every theme, so it is
+     separate from --accent (which Lime, Midnight and Coral change). */
+  --mark-drop: #2463eb;
+
   /* The one accent: links, the Zeke button, action icons, focus. */
   --accent: #2463eb;
   --accent-text: #ffffff;
