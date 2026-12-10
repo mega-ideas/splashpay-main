@@ -55,7 +55,8 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
     <motion.ul
       key="tabs"
       layout="position"
-      className="grid h-full w-full min-w-0 grid-cols-4 items-center px-1.5"
+      className="grid h-full w-full min-w-0 items-center px-1.5"
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
       initial={reduce ? false : { opacity: 0, scale: 0.9, filter: "blur(6px)" }}
       animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
       exit={reduce ? undefined : { opacity: 0, scale: 0.86, filter: "blur(6px)", transition: { duration: 0.12, ease: EASE } }}
@@ -136,8 +137,10 @@ function ModeButton({ to, onGo, reduce }: { to: Mode; onGo: () => void; reduce: 
  * grows into the pill, with the tabs fading in once there's room. The switch
  * starts on tap, before the new page loads. Reduced motion: instant.
  */
-export function BottomNav() {
+export function BottomNav({ collect = false }: { collect?: boolean }) {
   const pathname = usePathname() ?? "/";
+  // Collect shows only with COLLECT_ENABLED (round 1).
+  const trade = collect ? TRADE : TRADE.filter((t) => t.href !== "/trade/collectibles");
   const reduce = useReducedMotion() ?? false;
   const routeMode: Mode = isTradeMode(pathname) ? "trade" : "pay";
   // A tap switches at once; once the route changes, the route decides again.
@@ -155,7 +158,7 @@ export function BottomNav() {
       >
         <AnimatePresence mode="popLayout" initial={false}>
           {wide ? (
-            <Tabs items={m === "pay" ? PAY : TRADE} pathname={pathname} mode={m} reduce={reduce} />
+            <Tabs items={m === "pay" ? PAY : trade} pathname={pathname} mode={m} reduce={reduce} />
           ) : (
             <ModeButton to={m} onGo={() => setPending({ mode: m, from: pathname })} reduce={reduce} />
           )}

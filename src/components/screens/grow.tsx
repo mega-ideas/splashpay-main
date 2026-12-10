@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAnimate, useReducedMotion } from "motion/react";
-import { ArrowUpRight, CaretRight, Coins, Compass, Info, Lightning, Scales } from "@/components/icons";
+import { ArrowUpRight, CaretRight, Coins, Compass, Info } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
@@ -13,17 +13,15 @@ import { Sheet } from "@/components/glass/sheet";
 import { TabHeader } from "@/components/shell/tab-header";
 import { CoinBadge } from "@/components/market/coin-badge";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
-import { Chip, MainnetChip, SoonChip, TrustLine } from "@/components/grow/bits";
+import { Chip, MainnetChip, TrustLine } from "@/components/grow/bits";
 import { CountAmount, CountRate, RateUnavailable } from "@/components/grow/rate-count";
 import { DailyEarnings, useEarnedTodayBase } from "@/components/grow/daily-earnings";
 import { StakePositionRow, stakeRateShort, useStake } from "@/components/grow/stake-flow";
-import { rangeText, vaultCountText, vaultRateRange } from "@/components/grow/summary";
-import { useJson } from "@/lib/client/hooks";
 import { formatBps } from "@/lib/earn";
 import { formatRinggit, usdBaseToSen } from "@/lib/money";
 import { publicConfig } from "@/lib/config";
 import { EASE } from "@/lib/motion";
-import { EARN_RISK, EARN_SHARIAH_LABEL, ESTIMATE_NOTE, PAY_FROM_EARN, asOfText, JUPITER_LEND_USDC, exampleEstimateText, rateDisplay, type YieldsResponse } from "@/lib/yields";
+import { EARN_RISK, EARN_SHARIAH_LABEL, ESTIMATE_NOTE, asOfText, exampleEstimateText, rateDisplay } from "@/lib/yields";
 
 /** "8 Dec" from when the server read the rate, or null. */
 function shortDate(iso: string | undefined): string | null {
@@ -51,35 +49,20 @@ function EarnedPill({ positionBase, rateBps, earnedLine }: { positionBase: bigin
   );
 }
 
-/** A soft pastel card in the Discover row: a link when it's real, "Coming soon" when it isn't. */
-function DiscoverCard({ href, tone, icon, title, body, soon }: { href?: string; tone: "violet" | "teal" | "gold" | "blue"; icon: React.ReactNode; title: string; body: React.ReactNode; soon?: boolean }) {
+/** A soft pastel card in the Discover row. Every card opens something real (round 1). */
+function DiscoverCard({ href, tone, icon, title, body }: { href: string; tone: "violet" | "teal" | "gold" | "blue"; icon: React.ReactNode; title: string; body: React.ReactNode }) {
   const style = { background: `color-mix(in srgb, var(--${tone}-text) 10%, var(--surface))` };
-  const inner = (
-    <>
+  return (
+    <Link href={href} className="press flex min-h-[168px] w-[164px] shrink-0 snap-start flex-col rounded-[var(--radius-card)] border border-line p-4" style={style}>
       <span className="flex items-start justify-between gap-2">
         <Orb tone={tone} size="row">
           {icon}
         </Orb>
-        {href ? <ArrowUpRight size={18} weight="bold" className="mt-0.5 shrink-0 text-sub" aria-hidden="true" /> : null}
+        <ArrowUpRight size={18} weight="bold" className="mt-0.5 shrink-0 text-sub" aria-hidden="true" />
       </span>
       <span className="block pt-5 text-[16px] font-bold leading-snug">{title}</span>
       <span className="mt-1 block text-[13px] leading-snug text-sub">{body}</span>
-      {soon ? (
-        <span className="mt-auto flex pt-3">
-          <SoonChip />
-        </span>
-      ) : null}
-    </>
-  );
-  const cls = "flex min-h-[168px] w-[164px] shrink-0 snap-start flex-col rounded-[var(--radius-card)] border border-line p-4";
-  return href ? (
-    <Link href={href} className={`press ${cls}`} style={style}>
-      {inner}
     </Link>
-  ) : (
-    <div className={cls} style={style} aria-disabled="true">
-      {inner}
-    </div>
   );
 }
 
@@ -90,15 +73,11 @@ export function GrowScreen() {
   // The café's "Move today's USDC to Earn" and Zeke link here with ?deposit=all.
   const depositAll = params.get("deposit") === "all";
   const [about, setAbout] = useState(false);
-  const yields = useJson<YieldsResponse>("/api/yields");
   const rates = rateDisplay(d?.avg30dBps, d?.vault.rateBps);
   const rateDay = shortDate(d?.asOf);
   const earnedSen = d?.earnedBase && rate ? usdBaseToSen(BigInt(d.earnedBase), rate) : 0n;
   // Only what the Earn API reports: no daily history, so no "yesterday" figure.
   const earnedLine = d?.earnedBase && BigInt(d.earnedBase) > 0n ? (earnedSen > 0n ? `+${formatRinggit(earnedSen)} earned so far` : `+${usdc(d.earnedBase, 4)} USDC earned so far`) : null;
-  // Vault count is the real Explore list; the range only uses reported rates.
-  const range = vaultRateRange(yields.data?.vaults ?? [], { slug: JUPITER_LEND_USDC, avgBps: d?.avg30dBps, todayBps: d?.vault.rateBps });
-  const rangeLine = yields.loading || (earn.loading && !yields.data) ? "loading rates" : rangeText(range);
   // Stake SOL (D50): a JupSOL row under "Your vaults" when the wallet holds some.
   const staked = useStake();
   const hasEarn = position > 0n && Boolean(d);
@@ -224,22 +203,13 @@ export function GrowScreen() {
             href="/grow/explore"
             tone="violet"
             icon={<Compass size={20} weight="fill" />}
-            title="Earn on stablecoins"
-            body={
-              <>
-                {vaultCountText()} · {rangeLine}
-              </>
-            }
+            title="Earn on USDC"
+            body={d ? `${rates.big} a year${rates.isAverage ? " · 30-day avg" : ""} · Jupiter Lend` : "Jupiter Lend · variable rate"}
           />
-          {/* Stake SOL as JupSOL (D50): live behind NEXT_PUBLIC_STAKE_SOL_ENABLED, else Coming soon. */}
+          {/* Stake SOL as JupSOL (D50): shown only when NEXT_PUBLIC_STAKE_SOL_ENABLED is on. */}
           {publicConfig.stakeSol ? (
             <DiscoverCard href="/grow/stake" tone="teal" icon={<Coins size={20} weight="fill" />} title="Stake SOL" body={stakeRate ? `Earn on SOL as JupSOL · ${stakeRate}` : "Earn on SOL as JupSOL"} />
-          ) : (
-            <DiscoverCard tone="teal" icon={<Coins size={20} weight="fill" />} title="Stake SOL" body="Earn on SOL as JupSOL" soon />
-          )}
-          {/* Pay from Earn (D52) isn't built yet: the same title and line as everywhere. */}
-          <DiscoverCard tone="gold" icon={<Lightning size={20} weight="fill" />} title={PAY_FROM_EARN.title} body={PAY_FROM_EARN.body} soon />
-          <DiscoverCard href="/grow/funds" tone="blue" icon={<Scales size={20} weight="fill" />} title="Shariah funds" body="From a licensed fund manager · not open yet" />
+          ) : null}
         </div>
       </section>
 
@@ -247,7 +217,7 @@ export function GrowScreen() {
         <h2 id="grow-vaults" className="px-1 text-[17px] font-bold">
           Vaults
         </h2>
-        <p className="mb-2.5 mt-0.5 px-1 text-[13px] text-sub">Compare vaults by risk before you put any money in. Your money stays in your wallet.</p>
+        <p className="mb-2.5 mt-0.5 px-1 text-[13px] text-sub">Read the risks before you put any money in. Your money stays in your wallet.</p>
         <GlassCard rise={false} className="px-4">
           <Link href="/grow/jupiter-lend-usdc" className="press flex min-h-[76px] items-center gap-3 py-3.5">
             <CoinBadge symbol="USDC" image={images.USDC ?? null} size={44} />
@@ -271,7 +241,7 @@ export function GrowScreen() {
           </Link>
         </GlassCard>
         <PillLink href="/grow/explore" variant="secondary" size="lg" className="mt-3 w-full">
-          Explore vaults
+          Explore Earn
         </PillLink>
       </section>
 
@@ -287,7 +257,7 @@ export function GrowScreen() {
           <li>Your USDC goes into Jupiter Lend&apos;s USDC vault from your own wallet. You get vault shares back, in your name.</li>
           <li>The rate comes from borrowers paying interest, so it moves every day. Today: {d ? formatBps(d.vault.rateBps) : "–"} a year.</li>
           <li>
-            <strong>{EARN_SHARIAH_LABEL}.</strong> For Shariah-compliant options, funds from a licensed fund manager are coming soon.
+            <strong>{EARN_SHARIAH_LABEL}.</strong> Splashz offers no Shariah-compliant Earn option today.
           </li>
           <li>Jupiter Lend is a smart-contract protocol. Contracts can fail, and withdrawals can wait if the vault is short of cash.</li>
           <li>Splashz never holds your money. Every deposit and withdrawal is a transaction you sign.</li>

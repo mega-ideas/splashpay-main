@@ -63,12 +63,18 @@ export function MarketScreen({
   initialVs,
   initialFilter = "shariah",
   shariahEnabled = true,
+  stocksEnabled = false,
+  perpsEnabled = false,
 }: {
   initialSegment: Segment;
   initialVs: Vs;
   initialFilter?: CoinFilter;
   /** SHARIAH_SCREENING_ENABLED: off hides the Shariah filter, chips and source line. */
   shariahEnabled?: boolean;
+  /** STOCKS_ENABLED: off hides the Stocks list (round 1). */
+  stocksEnabled?: boolean;
+  /** PERPS_ENABLED: off means Spot only, so no Spot/Perpetual switch (round 1). */
+  perpsEnabled?: boolean;
 }) {
   const [segment, setSegment] = useState<Segment>(initialSegment);
   const [vs, setVs] = useState<Vs>(initialVs);
@@ -95,18 +101,19 @@ export function MarketScreen({
   };
   const coins = segment === "top";
   const rows = data ? (coins && filter === "shariah" ? data.rows.filter((r) => hasShariahRuling(r.id)) : data.rows) : null;
+  const segments = SEGMENTS.filter((s) => s !== "stocks" || stocksEnabled);
 
   return (
     <RiseIn className="flex flex-col gap-4">
-      <LevelGate />
+      {perpsEnabled ? <LevelGate /> : null}
       <TabHeader title="Trade" actions={<UnitToggle value={vs} onChange={pickVs} />} />
-      <TradeSwitch active="spot" />
+      {perpsEnabled ? <TradeSwitch active="spot" /> : null}
       <p data-rise className="-mt-1 px-1 text-[13px] text-sub">
         No leverage · prices by CoinGecko · buy on a regulated exchange like Hata
       </p>
 
       <div data-rise role="tablist" aria-label="Market lists" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
-        {SEGMENTS.map((s) => {
+        {segments.map((s) => {
           const on = s === segment;
           return (
             <button

@@ -159,12 +159,9 @@ test("market lists: top coins in RM, attribution, segments from CoinGecko catego
   await expect(page.getByText(/^Price data by CoinGecko · as of \d\d:\d\d$/)).toBeVisible();
   expect(asked[0]).toBe("segment=top&vs=myr");
 
-  // Three tabs: Coins, Stocks, Stablecoins. The Solana list is gone; old links open Coins.
-  await expect(page.getByRole("tab")).toHaveText(["Coins", "Stocks", "Stablecoins"]);
-
-  await page.getByRole("tab", { name: "Stocks" }).click();
-  await expect(page.getByText(/^Tokenized US stocks on Solana\. You can buy them on Jupiter, which decides where stocks are available\. Not available in every country\.$/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /NVIDIA xStock/ })).toContainText("NVDAX · xStocks");
+  // Two tabs: Coins, Stablecoins. Stocks waits for STOCKS_ENABLED (round 1); old links open Coins.
+  await expect(page.getByRole("tab")).toHaveText(["Coins", "Stablecoins"]);
+  await expect(page.getByText(/Tokenized US stocks/)).toHaveCount(0);
 
   await page.getByRole("tab", { name: "Stablecoins" }).click();
   await expect(page.getByText(/^Peg checks run before every Splashz payment/)).toBeVisible();
@@ -475,21 +472,14 @@ test("Buy on a regulated exchange opens SC-registered exchanges in new tabs; Spl
   await expect(s).toBeHidden();
 });
 
-test("perps is a warning and a link out, only after the risk box is ticked", async ({ page }) => {
+test("perps: no Trade perps button while PERPS_ENABLED is off, even for a coin Jupiter Perps lists", async ({ page }) => {
   await fakeMarket(page);
   await page.goto("/market/solana");
-  await page.getByRole("button", { name: "Trade perps" }).click();
-  const s = sheet(page, "You're leaving Splashz");
-  await expect(s).toBeVisible();
-  await expect(s.getByText(/Jupiter Perps.*an external app\. Splashz doesn't run, check or protect these trades\./)).toBeVisible();
-  await expect(s.getByText(/Leverage can wipe out your whole deposit in minutes/)).toBeVisible();
-  await expect(s.getByRole("button", { name: "Continue" })).toBeDisabled();
-  await s.getByRole("checkbox", { name: /I understand how perpetual futures work/ }).check();
-  const go = s.getByRole("link", { name: "Continue" });
-  await expect(go).toHaveAttribute("href", "https://jup.ag/perps");
-  await expect(go).toHaveAttribute("target", "_blank");
-  await s.getByRole("button", { name: "Stay here" }).click();
-  await expect(s).toBeHidden();
+  // The fixture says perps: true for Solana; the flag (off in this build) still wins.
+  await expect(page.getByRole("heading", { name: "Solana", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Trade perps" })).toHaveCount(0);
+  await expect(page.getByText(/Jupiter Perps/)).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "You're leaving Splashz" })).toHaveCount(0);
 });
 
 test("tokenized stocks: Jupiter only, with the country note; no exchanges, no perps", async ({ page }) => {

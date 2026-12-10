@@ -14,7 +14,6 @@ import {
   Check,
   Coins,
   Copy,
-  CreditCard,
   ShieldCheck,
   QrCode,
   Sparkle,
@@ -569,20 +568,7 @@ function Ways({ onGuide, handle }: { onGuide: (g: Exclude<Guide, null>) => void;
               <CaretRight size={18} className="text-sub" />
             </Link>
           </li>
-          {/* With card top-up on, the live card section above is the way: no "Coming soon" row. */}
-          {publicConfig.cardTopUp ? null : (
-            <li className="border-t border-line">
-              <div className={cn(row, "cursor-default")} aria-disabled="true">
-                <Orb tone="ink" size="md">
-                  <CreditCard size={20} weight="fill" />
-                </Orb>
-                {text("Card or Apple Pay", "Not available yet")}
-                <span className="rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-neutral-bg)" }}>
-                  Coming soon
-                </span>
-              </div>
-            </li>
-          )}
+          {/* With card top-up on, the live card section above is the way; off, nothing is listed (round 1). */}
         </ul>
       </GlassCard>
     </section>

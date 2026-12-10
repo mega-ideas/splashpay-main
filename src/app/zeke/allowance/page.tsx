@@ -1,8 +1,10 @@
+import { notFound } from "next/navigation";
 import { CalendarBlank, Prohibit, ShieldCheck, Sparkle, UsersThree } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { SubPage } from "@/components/shell/sub-page";
 import { ComingSoon } from "@/components/shell/coming-soon";
+import { zekeAllowanceOn } from "@/server/flags";
 
 export const metadata = { title: "Zeke's allowance" };
 
@@ -16,6 +18,8 @@ const ROWS = [
 ];
 
 export default function Page() {
+  // Round 1: a 404 until ZEKE_ALLOWANCE_ENABLED; Zeke only drafts today.
+  if (!zekeAllowanceOn()) notFound();
   return (
     <SubPage title="Zeke's allowance" back="/zeke" zeke={false}>
       <div data-rise>

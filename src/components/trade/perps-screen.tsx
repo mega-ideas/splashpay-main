@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, GraduationCap, Warning } from "@/components/icons";
+import { ArrowSquareOut, GraduationCap, Warning } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { RiseIn } from "@/components/glass/rise";
 import { CoinBadge } from "@/components/market/coin-badge";
@@ -24,9 +24,9 @@ const PERP_MARKETS = [
 ] as const;
 
 /**
- * Perpetual: a warning first, then the three markets with live CoinGecko
- * prices. Long and Short open Jupiter Perps after the risk sheet; Splashz
- * places no perps trades itself (trading inside Splashz is coming soon).
+ * Perpetual (PERPS_ENABLED only): a warning first, then the three markets with
+ * live CoinGecko prices, and one link out to Jupiter Perps behind the risk
+ * sheet. Splashz places no perps trades and has no Long or Short buttons.
  */
 export function PerpsScreen() {
   const level = useTradeLevel();
@@ -110,29 +110,12 @@ export function PerpsScreen() {
         </GlassCard>
       </section>
 
-      <div data-rise className="grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={() => setSheet(true)}
-          className="press flex min-h-14 items-center justify-center gap-2 rounded-full text-[17px] font-semibold text-white"
-          style={{ background: "var(--color-green)" }}
-        >
-          <ArrowUpRight size={20} weight="bold" aria-hidden="true" />
-          Long
-        </button>
-        <button
-          type="button"
-          onClick={() => setSheet(true)}
-          className="press flex min-h-14 items-center justify-center gap-2 rounded-full text-[17px] font-semibold text-white"
-          style={{ background: "var(--color-red)" }}
-        >
-          <ArrowDownRight size={20} weight="bold" aria-hidden="true" />
-          Short
+      <div data-rise>
+        <button type="button" onClick={() => setSheet(true)} className="press btn-secondary flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold">
+          View on Jupiter Perps
+          <ArrowSquareOut size={18} aria-hidden="true" />
         </button>
       </div>
-      <p data-rise className="-mt-1 px-1 text-center text-[12.5px] text-sub">
-        Long and Short open Jupiter Perps. Trading inside Splashz is coming soon.
-      </p>
 
       <PriceSource asOf={list.data?.asOf ?? null} stale={Boolean(list.data?.stale)} />
       <PerpsSheet open={sheet} onClose={() => setSheet(false)} />

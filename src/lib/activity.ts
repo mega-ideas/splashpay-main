@@ -38,7 +38,7 @@ export type ActivityItem =
 const WALLET_NAME: Record<LinkedWalletKind, string> = {
   phantom: "Phantom",
   metamask: "MetaMask",
-  binance_web3: "Binance Web3 Wallet",
+  binance_web3: "Linked wallet",
 };
 
 export function isLinkedWalletKind(v: unknown): v is LinkedWalletKind {

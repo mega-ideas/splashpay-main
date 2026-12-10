@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { At, Bank, CheckCircle, ShieldWarning, UserPlus, WarningCircle } from "@/components/icons";
+import { At, CheckCircle, ShieldWarning, UserPlus, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
@@ -259,7 +258,6 @@ function SplashUserForm({ address }: { address: string }) {
 export function AddRecipientScreen() {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
-  const [tab, setTab] = useState<"bank" | "user">("user");
 
   if (!wallet.configured || !address) {
     return (
@@ -278,57 +276,10 @@ export function AddRecipientScreen() {
     );
   }
 
+  // Splashz users only: bank recipients aren't offered (round 1).
   return (
-    <>
-      <div data-rise role="tablist" aria-label="Recipient type" className="grid grid-cols-2 gap-1 rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
-        {(
-          [
-            ["bank", "Malaysian bank"],
-            ["user", "Splashz user"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`rtab-${id}`}
-            aria-selected={tab === id}
-            aria-controls={`rpanel-${id}`}
-            onClick={() => setTab(id)}
-            className={cn("min-h-11 rounded-full text-[14px]", tab === id ? "bg-surface font-semibold text-ink" : "font-medium text-sub")}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "user" ? (
-        <div id="rpanel-user" role="tabpanel" aria-labelledby="rtab-user" className="flex flex-col gap-4">
-          <SplashUserForm address={address} />
-        </div>
-      ) : (
-        <div id="rpanel-bank" role="tabpanel" aria-labelledby="rtab-bank">
-          <GlassCard className="flex items-start gap-3 p-4">
-            <Orb tone="teal" size="md">
-              <Bank size={20} weight="fill" />
-            </Orb>
-            <span className="flex-1">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="text-[16px] font-semibold">Malaysian bank accounts</span>
-                <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-                  Coming soon
-                </span>
-              </span>
-              <span className="mt-1 block text-[14px] text-sub">
-                You&apos;d send stablecoins and a licensed partner pays the account in RM by DuitNow. Not available yet, so there&apos;s nothing to fill in.
-              </span>
-              <Link href="/cash-out" className="mt-2 inline-flex min-h-11 items-center text-[14px] font-semibold text-teal">
-                Cash out to my own Hata or BLOX instead
-              </Link>
-            </span>
-          </GlassCard>
-        </div>
-      )}
-    </>
+    <div className="flex flex-col gap-4">
+      <SplashUserForm address={address} />
+    </div>
   );
 }

@@ -16,7 +16,7 @@ const CURRENCY_LABEL: Record<TopUpCurrency, string> = { myr: "MYR", usd: "USD", 
  * Add money with a debit card or Apple Pay. A licensed card provider (through
  * Privy) takes the payment, checks ID itself and sends USDC to the person's
  * own wallet; the Deposits list below picks it up when it lands. Off, or on
- * devnet, it says "Coming soon" and opens nothing.
+ * devnet, the section isn't shown at all (round 1).
  */
 export function CardTopUp({ currency = "myr" }: { currency?: TopUpCurrency }) {
   const wallet = useSplashWallet();
@@ -44,6 +44,7 @@ export function CardTopUp({ currency = "myr" }: { currency?: TopUpCurrency }) {
     }
   }
 
+  if (!on) return null;
   return (
     <section data-rise aria-labelledby="card-topup-h">
       <h2 id="card-topup-h" className="mb-2 px-1 text-[13px] font-semibold text-sub">
@@ -55,20 +56,12 @@ export function CardTopUp({ currency = "myr" }: { currency?: TopUpCurrency }) {
             <CreditCard size={20} weight="fill" />
           </Orb>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-[16px] font-semibold">
-              Buy USDC with your card
-              {on ? null : (
-                <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-                  Coming soon
-                </span>
-              )}
-            </span>
+            <span className="flex items-center gap-1.5 text-[16px] font-semibold">Buy USDC with your card</span>
             <span className="mt-0.5 block text-[13px] text-sub">Straight to your own wallet. A licensed card provider runs the payment and checks your ID; Splashz never sees your card.</span>
           </span>
         </div>
 
-        {on ? (
-          <>
+        <>
             <div role="radiogroup" aria-label="Amount" className="flex gap-2">
               {TOPUP_PRESETS.map((p) => {
                 const active = amount === String(p);
@@ -110,7 +103,6 @@ export function CardTopUp({ currency = "myr" }: { currency?: TopUpCurrency }) {
               </PillButton>
             </div>
           </>
-        ) : null}
 
         {note ? (
           <p role="status" className="rounded-2xl px-3 py-2 text-[13px]" style={{ background: note.tone === "ok" ? "var(--chip-green-bg)" : "var(--chip-red-bg)", color: note.tone === "ok" ? "var(--green-text)" : "var(--red-text)" }}>

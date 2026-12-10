@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { Bell, Bank, CurrencyBtc, CurrencyDollar, Info, Scales } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { ComingSoon } from "@/components/shell/coming-soon";
@@ -5,6 +6,7 @@ import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { SoonChip } from "@/components/grow/bits";
 import { EARN_RISK } from "@/lib/yields";
+import { featureOn } from "@/server/flags";
 
 export const metadata = { title: "Shariah funds" };
 
@@ -17,6 +19,8 @@ const FUNDS: Array<{ name: string; tone: OrbTone; Icon: typeof Bank }> = [
 ];
 
 export default function Page() {
+  // Round 1: no fund is open, so the page is a 404 until FUNDS_ENABLED.
+  if (!featureOn("funds")) notFound();
   return (
     <SubPage title="Shariah funds" back="/grow">
       <div data-rise>

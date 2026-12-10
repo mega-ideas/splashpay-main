@@ -3,29 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import {
-  Bell,
-  Briefcase,
-  Camera,
-  Check,
-  ClockCounterClockwise,
-  Copy,
-  CreditCard,
-  DotsNine,
-  Gift,
-  IdentificationCard,
-  Info,
-  Key,
-  Palette,
-  PencilSimple,
-  ShareNetwork,
-  ShieldCheck,
-  SignOut,
-  Star,
-  Tag,
-  UserCircle,
-  UsersThree,
-} from "@/components/icons";
+import { Briefcase, Camera, Check, ClockCounterClockwise, Copy, CreditCard, DotsNine, Info, Key, Palette, PencilSimple, ShareNetwork, ShieldCheck, SignOut, Tag, UserCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
@@ -34,7 +12,8 @@ import { ListTitle, Row, StatusChip } from "@/components/me/me-list";
 import { AboutSheet, PaymentSheet } from "@/components/me/me-sheets";
 import { shortAddress } from "@/components/me/profile";
 import { HandleSheet, NameSheet } from "@/components/me/profile-sheets";
-import { SoonChip, TagChip } from "@/components/grow/bits";
+import { WhatsNextRow } from "@/components/me/whats-next";
+import { TagChip } from "@/components/grow/bits";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { currentPalette } from "@/lib/client/palette";
 import { useJson } from "@/lib/client/hooks";
@@ -125,7 +104,7 @@ function ShareRow() {
   );
 }
 
-/** Theme, Community, Share, More and About: shown signed in or out. */
+/** Theme, Share, What's next, More and About: shown signed in or out. */
 function AppList({ version }: { version: string }) {
   const [about, setAbout] = useState(false);
   return (
@@ -133,38 +112,12 @@ function AppList({ version }: { version: string }) {
       <ListTitle id="me-app">App</ListTitle>
       <GlassCard rise={false} className="px-4 py-1">
         <Row first href="/me/theme" tone="ink" icon={<Palette size={20} weight="fill" />} title="Theme" hint="Clean, Lime, Midnight or Coral · light or dark" value={<ThemeValue />} />
-        <Row tone="pink" icon={<UsersThree size={20} weight="fill" />} title="Community" value={<SoonChip />} />
         <ShareRow />
+        <WhatsNextRow />
         <Row href="/more" tone="teal" icon={<DotsNine size={20} weight="bold" />} title="More" hint="Every part of Splashz in one place" />
         <Row onClick={() => setAbout(true)} tone="ink" icon={<Info size={20} weight="fill" />} title="About" value={<span className="tabular">v{version}</span>} />
       </GlassCard>
       <AboutSheet open={about} onClose={() => setAbout(false)} version={version} />
-    </section>
-  );
-}
-
-/** Splashz has no referral programme: the card says so and the button is disabled. */
-function InviteCard() {
-  return (
-    <section
-      data-rise
-      aria-labelledby="me-invite"
-      className="glass relative flex items-center gap-4 overflow-hidden p-5"
-      style={{ background: "linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 78%)" }}
-    >
-      <div className="min-w-0 flex-1">
-        <SoonChip />
-        <h2 id="me-invite" className="mt-2 text-[19px] font-bold leading-tight tracking-tight">
-          Invite friends
-        </h2>
-        <p className="mt-1 text-[14px] text-sub">Invites aren&apos;t open yet, and there are no rewards. You can still share Splashz below.</p>
-        <PillButton disabled className="mt-3">
-          Invite · coming soon
-        </PillButton>
-      </div>
-      <Orb tone="accent" size="xl" className="shrink-0">
-        <Gift size={40} weight="fill" />
-      </Orb>
     </section>
   );
 }
@@ -267,19 +220,14 @@ export function MeScreen({ version }: { version: string }) {
               Backed up
             </StatusChip>
           ) : null}
-          <StatusChip href="/me/verify" tone="gold" icon={<IdentificationCard size={14} weight="fill" />}>
-            ID not verified
-          </StatusChip>
         </div>
       </section>
-
-      <InviteCard />
 
       <nav aria-labelledby="me-account" className="flex flex-col gap-2" data-rise>
         <ListTitle id="me-account">Account</ListTitle>
         <GlassCard rise={false} className="px-4 py-1">
-          <Row first tone="gold" icon={<Star size={20} weight="fill" />} title="Points" value={<SoonChip />} />
           <Row
+            first
             href="/me/security"
             tone="teal"
             icon={<ShieldCheck size={20} weight="fill" />}
@@ -301,9 +249,7 @@ export function MeScreen({ version }: { version: string }) {
           />
           <Row onClick={() => setPayments(true)} tone="blue" icon={<CreditCard size={20} weight="fill" />} title="Payment settings" hint="Daily limit, linked wallet, recipients" />
           <Row href="/assets" tone="green" icon={<ClockCounterClockwise size={20} weight="bold" />} title="Transaction history" hint="Activity for each of your assets" />
-          <Row tone="violet" icon={<Bell size={20} weight="fill" />} title="Notifications" hint="Alerts for payments in and out" value={<SoonChip />} />
           <Row href="/me/sns" tone="violet" icon={<Tag size={20} weight="fill" />} title="Get your .sns name" hint={`Friends pay ${handle ?? "yourname"}.sns instead of a 44-character address`} />
-          <Row href="/me/verify" tone="blue" icon={<IdentificationCard size={20} weight="fill" />} title="Verify once" hint="Not needed to use Splashz today" value={<SoonChip label="Soon" />} />
           <Row href="/business" tone="gold" icon={<Briefcase size={20} weight="fill" />} title="Splashz for business" hint="Take orders and payments at your shop" value={<TagChip tone="green">New</TagChip>} />
         </GlassCard>
       </nav>

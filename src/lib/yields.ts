@@ -1,8 +1,8 @@
-// Explore vaults (spec 3, 5.5): a short, fixed list of Solana stablecoin
-// vaults. Only Jupiter Lend USDC can be used in Splash today; every other row
-// is information only, with rates from DeFiLlama, and says "Coming soon" for
-// depositing. Rates are never made up: if DeFiLlama has no number, the row
-// says "unavailable".
+// Earn vaults (spec 3, 5.5). Since round 1 (11 Dec 2026) the list is only
+// what Splashz can do: Jupiter Lend USDC. Compare-only vaults from other
+// protocols were cut: Explore lists Earn on USDC and Stake SOL (JupSOL), both
+// live. Rates are never made up: if a source has no number, the screen says
+// "unavailable".
 //
 // Pure module: shared by the server (src/server/yields.ts), the screens and
 // the unit tests.
@@ -49,71 +49,6 @@ export const VAULTS: readonly VaultInfo[] = [
     withdraw: "Any time",
     pool: "d783c8df-e2ed-44b4-8317-161ccc1b5f06",
     actionable: true,
-  },
-  {
-    slug: "jupiter-lend-usdt",
-    name: "Jupiter Lend USDT",
-    protocol: "Jupiter Lend",
-    asset: "USDT",
-    risk: "lower",
-    blurb: "Lending · withdraw any time",
-    source: "People borrow USDT on Jupiter Lend and pay interest. The rate moves with demand.",
-    kind: "Lending",
-    withdraw: "Any time",
-    pool: "a2fbc7ec-22c2-43fe-aa42-49f854aa940d",
-    actionable: false,
-  },
-  {
-    slug: "kamino-steakhouse-usdc",
-    name: "Kamino Steakhouse USDC",
-    protocol: "Kamino",
-    asset: "USDC",
-    risk: "lower",
-    blurb: "Curated lending vault",
-    source: "A curator spreads USDC across Kamino lending markets. Borrowers pay the interest.",
-    kind: "Curated lending",
-    withdraw: "Usually any time",
-    pool: "058afa77-d1cc-537c-9c28-1da002b45631",
-    actionable: false,
-  },
-  {
-    slug: "ondo-usdy",
-    name: "Ondo USDY",
-    protocol: "Ondo",
-    asset: "USDY",
-    risk: "medium",
-    blurb: "US Treasury bills · non-US only",
-    source: "A token backed by short-term US Treasuries and bank deposits. Only for people outside the US.",
-    kind: "Tokenised Treasuries",
-    withdraw: "Sell or redeem",
-    pool: "00b83068-9f87-4411-b5d7-5d2ff48c40c4",
-    actionable: false,
-  },
-  {
-    slug: "kamino-maple-usdc",
-    name: "Kamino Maple Market USDC",
-    protocol: "Kamino",
-    asset: "USDC",
-    risk: "medium",
-    blurb: "Lending against Maple syrupUSDC",
-    source: "You lend USDC in a Kamino market where borrowers post Maple's syrupUSDC as collateral.",
-    kind: "Lending",
-    withdraw: "When the market has cash",
-    pool: "7e004195-6b2c-4c6e-b985-f3d64ca1469d",
-    actionable: false,
-  },
-  {
-    slug: "kamino-rwa-usdc",
-    name: "Kamino RWA USDC",
-    protocol: "Kamino",
-    asset: "USDC",
-    risk: "higher",
-    blurb: "Private credit",
-    source: "USDC is lent against real-world loans (private credit). Higher yield, harder to exit and value.",
-    kind: "Private credit",
-    withdraw: "When the market has cash",
-    pool: "8c4bbc10-5763-5d5b-8450-05ddd24b1c33",
-    actionable: false,
   },
 ];
 
@@ -292,10 +227,7 @@ export function dailyEarnSen(principalSen: bigint, rateBps: number): bigint {
 /** The quiet line under every Earn main card. */
 export const EARN_TRUST = "In your own wallet · you sign every move · withdraw any time";
 
-/** "Pay from Earn" is not built: one title and one line wherever it shows. */
-export const PAY_FROM_EARN = { title: "Pay from Earn", body: "Tops up a payment when your wallet runs short" } as const;
-
-/** Vaults you can look at but not deposit into from Splash yet. */
+/** Vaults you can look at but not deposit into from Splash. None since round 1. */
 export const COMPARE_ONLY_COUNT = VAULTS.filter((v) => !v.actionable).length;
 
 export type EarnBlock = { kind: "loading" } | { kind: "error" } | { kind: "mainnet" } | { kind: "signin" } | { kind: "no-signin" } | { kind: "no-position" } | null;

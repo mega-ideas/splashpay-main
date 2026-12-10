@@ -13,10 +13,9 @@ test("security without sign-in set up: honest states, nothing invented", async (
   await expect(page.getByText("You approve every payment")).toBeVisible();
   await expect(page.getByText(/tap Confirm payment/)).toBeVisible();
   await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(1);
-  // Verify once opens its page and says "Not yet": no made-up status.
-  const verify = page.getByRole("link", { name: /Verify once/ });
-  await expect(verify).toHaveAttribute("href", "/me/verify");
-  await expect(verify.getByText("Not yet", { exact: true })).toBeVisible();
+  // Round 1: no Verify once row (verification isn't built), so no status to make up.
+  await expect(page.getByText("Verify once")).toHaveCount(0);
+  await expect(page.getByText("Not yet", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Export private key/ })).toBeDisabled();
   await expect(page.getByText("Splashz will never ask for your private key.")).toBeVisible();
 });

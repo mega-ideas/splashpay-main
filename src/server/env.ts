@@ -21,9 +21,15 @@ const schema = z.object({
   ZEKE_ENABLED: z.string().optional(),
   VOICE_ENABLED: z.string().optional(),
   ZEKE_ALLOWANCE_ENABLED: z.string().optional(),
-  // Cash at MoneyGram on Cash out. Nothing is live yet, so the row says
-  // "Coming soon" whichever way this is set.
-  MONEYGRAM_ENABLED: z.string().optional(),
+  // Parts of the app that aren't built or aren't signed (round 1). Off by
+  // default: no tile, tab or route. "true" turns one on for server-rendered
+  // pages; the matching NEXT_PUBLIC_*_ENABLED does the same in the browser
+  // (src/lib/config.ts, src/server/flags.ts).
+  PERPS_ENABLED: z.string().optional(),
+  STOCKS_ENABLED: z.string().optional(),
+  COLLECT_ENABLED: z.string().optional(),
+  SPLIT_ENABLED: z.string().optional(),
+  FUNDS_ENABLED: z.string().optional(),
   // Market's Shariah status: the SC Shariah Advisory Council's published
   // rulings (src/lib/coin-listings.ts). On unless "false"; Splash never rates
   // coins itself. "false" is a kill switch that hides every Shariah label.

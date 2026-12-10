@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CaretDown, Plus, Snowflake, UsersThree } from "@/components/icons";
+import { CaretDown, Snowflake, UsersThree } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Switch } from "@/components/me/switch";
@@ -120,14 +120,6 @@ export function FamilyCards() {
           ))}
         </ul>
       </GlassCard>
-      <button
-        type="button"
-        disabled
-        className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-dashed border-line text-[15px] font-semibold text-sub"
-      >
-        <Plus size={18} weight="bold" aria-hidden="true" />
-        Add a family card · coming soon
-      </button>
     </section>
   );
 }

@@ -17,7 +17,7 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   await expect(page.getByText("Earn works on mainnet only", { exact: true })).toBeVisible();
   // One meaning for the rate: the 30-day average is big, today's rate small.
   await expect(amount(page, "4.47%")).toBeVisible();
-  await expect(page.getByText("a year · 30-day avg")).toBeVisible();
+  await expect(page.getByText("a year · 30-day avg", { exact: true })).toBeVisible();
   await expect(page.getByText("Today 3.25% · variable, on Jupiter Lend")).toBeVisible();
   const jl = page.getByRole("link", { name: /Jupiter Lend USDC/ });
   await expect(jl.getByText("4.47%")).toBeVisible();
@@ -31,16 +31,14 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   await expect(page.getByRole("button", { name: "Withdraw" })).toBeDisabled();
   expect(asked).toContain("owner=");
 
-  // Not-yet-real features say Coming soon; the vault row says what's true.
-  await expect(page.getByText("Pay from Earn", { exact: true })).toBeVisible();
-  await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
-  // Stake SOL is live (D50), so only Pay from Earn says Coming soon.
-  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(1);
-  // Earn on stablecoins: the real vault count; the range only from reported rates
-  // (DeFiLlama is down in the fixtures, so only Jupiter Lend USDC's 4.47%).
-  await expect(page.getByText("6 Solana vaults · 4.47% a year")).toBeVisible();
-  await expect(page.getByText("Compare vaults by risk before you put any money in. Your money stays in your wallet.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Explore vaults" })).toHaveAttribute("href", "/grow/explore");
+  // Round 1: nothing on Earn says Coming soon. Pay from Earn and Shariah funds are gone;
+  // Discover has Earn on USDC and Stake SOL (D50), both live.
+  await expect(page.getByText("Pay from Earn")).toHaveCount(0);
+  await expect(page.getByText("Shariah funds")).toHaveCount(0);
+  await expect(page.getByText("Coming soon")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Earn on USDC/ })).toContainText("4.47% a year · 30-day avg · Jupiter Lend");
+  await expect(page.getByText("Read the risks before you put any money in. Your money stays in your wallet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explore Earn" })).toHaveAttribute("href", "/grow/explore");
   await expect(page.getByText("Deposits coming soon")).toHaveCount(0);
   await expect(page.getByText("More vaults")).toHaveCount(0);
   // No position: no Earn balance, no "Your vaults", no invented history.
@@ -110,7 +108,9 @@ test("About Earn explains the risk and closes with Escape", async ({ page }) => 
   const s = sheet(page, "About Earn");
   await expect(s).toBeVisible();
   await expect(s.getByText(/Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
-  await expect(s.getByText(/licensed fund manager/)).toBeVisible();
+  // Round 1: no promise of Shariah funds; it says plainly there's no Shariah-compliant Earn option today.
+  await expect(s.getByText("Splashz offers no Shariah-compliant Earn option today.")).toBeVisible();
+  await expect(s.getByText(/coming soon/i)).toHaveCount(0);
   await expect(s.getByText(/Contracts can fail/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(s).toBeHidden();

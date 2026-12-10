@@ -42,7 +42,7 @@ import { solscanTx } from "@/lib/config";
 import { isTransferId, receiptPath } from "@/lib/transfers/receipt";
 import { greetName, initialsOf } from "@/lib/greet";
 import { shopSubtitle, type ShopsResponse } from "@/lib/shops";
-import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, P2PWidget, WIDGETS, useWidgetPrefs, type WidgetId } from "@/components/home/widgets";
+import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, WIDGETS, useWidgetPrefs, type WidgetId } from "@/components/home/widgets";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -381,8 +381,6 @@ function Widget({ id, address }: { id: WidgetId; address: string | null }) {
       return <EarnWidget />;
     case "coins":
       return <CoinsWidget />;
-    case "p2p":
-      return <P2PWidget />;
   }
 }
 

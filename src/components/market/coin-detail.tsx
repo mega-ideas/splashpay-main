@@ -14,6 +14,7 @@ import { ChartFullScreen } from "@/components/market/chart-fullscreen";
 import { CoinBadge } from "@/components/market/coin-badge";
 import { About, CoinLinks, KeyStats, ShariahCard } from "@/components/market/coin-profile";
 import { PerpsSheet } from "@/components/market/perps-sheet";
+import { publicConfig } from "@/lib/config";
 import { PriceSource } from "@/components/market/price-source";
 import { UnitToggle } from "@/components/market/unit-toggle";
 import { useJson } from "@/lib/client/hooks";
@@ -200,7 +201,8 @@ export function CoinDetailScreen({
 
           <BuyOptions symbol={d.symbol} stock={d.stock ?? isWatchOnly(d.id)} jupiterUrl={d.jupiter?.url ?? null} onRegulated={() => setSheet("buy")} />
 
-          {d.perps ? (
+          {/* Perps (PERPS_ENABLED only): one link out to Jupiter Perps behind the risk sheet. */}
+          {d.perps && publicConfig.perps ? (
             <div data-rise>
               <PillButton variant="secondary" size="lg" onClick={() => setSheet("perps")}>
                 <ChartLineUp size={20} />

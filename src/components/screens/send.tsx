@@ -4,7 +4,7 @@ import { networkFeeLabel } from "@/lib/fees";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { At, Bank, PaperPlaneTilt, ShieldWarning, UserCirclePlus, UsersThree, WarningCircle } from "@/components/icons";
+import { At, PaperPlaneTilt, ShieldWarning, UserCirclePlus, UsersThree, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -147,41 +147,18 @@ function Chip({ tone, children }: { tone: "blue" | "neutral"; children: React.Re
 }
 
 /** "Send to": Splash users now; a Malaysian bank account by DuitNow later. */
+/** What a send is: Splashz user to Splashz user, in seconds. Bank payouts aren't offered (round 1). */
 function SendToChoice() {
   return (
-    <section data-rise aria-labelledby="send-to-h" className="flex flex-col gap-2">
-      <h2 id="send-to-h" className="px-1 text-[14px] font-semibold text-sub">
-        Send to
-      </h2>
-      <GlassCard rise={false} className="px-4 py-1">
-        <ul role="radiogroup" aria-labelledby="send-to-h">
-          <li>
-            <div role="radio" aria-checked="true" tabIndex={0} className="flex min-h-16 items-center gap-3 py-2.5">
-              <Orb tone="blue" size="md">
-                <PaperPlaneTilt size={20} weight="fill" />
-              </Orb>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold">Splashz user to Splashz user</span>
-                <span className="block text-[13px] text-sub">{publicConfig.feesSponsored ? "No fees · arrives in seconds" : "No Splashz fee · arrives in seconds"}</span>
-              </span>
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: "var(--teal-text)" }} />
-            </div>
-          </li>
-          <li className="border-t border-line">
-            <div role="radio" aria-checked="false" aria-disabled="true" className="flex min-h-16 items-center gap-3 py-2.5 opacity-70">
-              <Orb tone="ink" size="md">
-                <Bank size={20} weight="fill" />
-              </Orb>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold">Malaysian bank account</span>
-                <span className="block text-[13px] text-sub">DuitNow · paid in RM by a licensed payments partner · fees shown first</span>
-              </span>
-              <Chip tone="neutral">Coming soon</Chip>
-            </div>
-          </li>
-        </ul>
-      </GlassCard>
-    </section>
+    <GlassCard data-rise className="flex min-h-16 items-center gap-3 px-4 py-2.5">
+      <Orb tone="blue" size="md">
+        <PaperPlaneTilt size={20} weight="fill" />
+      </Orb>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">Splashz user to Splashz user</span>
+        <span className="block text-[13px] text-sub">{publicConfig.feesSponsored ? "No fees · arrives in seconds" : "No Splashz fee · arrives in seconds"}</span>
+      </span>
+    </GlassCard>
   );
 }
 

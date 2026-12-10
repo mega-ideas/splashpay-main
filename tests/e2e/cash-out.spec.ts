@@ -12,7 +12,7 @@ test("devnet: the real screen, clearly switched off", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Mainnet only" })).toBeDisabled();
 });
 
-test("routes: My Hata (cheapest), My BLOX, and bank transfer marked Soon", async ({ page }) => {
+test("routes: My Hata (cheapest) and My BLOX only; no bank route and no MoneyGram (round 1)", async ({ page }) => {
   await signIn(page);
   await page.goto("/cash-out");
   const routes = page.getByRole("radiogroup", { name: "Cash out route" });
@@ -27,18 +27,16 @@ test("routes: My Hata (cheapest), My BLOX, and bank transfer marked Soon", async
   await expect(hata).toHaveAttribute("aria-checked", "false");
   await expect(page.getByText(/You send to your own BLOX account\. Then redeem MYRC for RM 1:1/)).toBeVisible();
 
-  const bank = routes.locator('[aria-disabled="true"]');
-  await expect(bank).toContainText("Straight to my bank");
-  await expect(bank).toContainText("Soon");
+  // Only routes that work are offered: no disabled bank row, nothing labelled Soon.
+  await expect(routes.getByRole("radio")).toHaveCount(2);
+  await expect(routes.locator('[aria-disabled="true"]')).toHaveCount(0);
+  for (const gone of ["Straight to my bank", "MoneyGram", "Soon", "Coming soon"]) await expect(page.getByText(gone)).toHaveCount(0);
+  await expect(page.locator("[data-moneygram-flag]")).toHaveCount(0);
 });
 
-test("Cash at MoneyGram is coming soon, and Back goes to More", async ({ page }) => {
+test("Back goes to More", async ({ page }) => {
   await signIn(page);
   await page.goto("/cash-out");
-  const mg = page.locator("[data-moneygram-flag]");
-  await expect(mg).toContainText("Cash at MoneyGram");
-  await expect(mg).toContainText("Coming soon");
-  await expect(mg).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/more");
 });
 

@@ -112,7 +112,8 @@ test.describe("reduced motion", () => {
     await page.goto("/more");
     await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
     const tiles = page.locator("[data-tile]");
-    expect(await tiles.count()).toBeGreaterThanOrEqual(20);
+    // 16 live tiles since round 1 (Add, Send, Receive, Recipients, Cash out, Assets, Scan, Shops, Zeke, Explore, Trade, Business, Me, Security, Theme, Splashz Card).
+    expect(await tiles.count()).toBe(16);
     const styles = await tiles.evaluateAll((els) => els.map((el) => ({ inline: (el as HTMLElement).style.cssText, opacity: getComputedStyle(el).opacity })));
     for (const s of styles) {
       expect(s.inline).toBe("");
@@ -130,9 +131,9 @@ test("More: tiles settle in and end at their own opacity", async ({ page }) => {
   await expect
     .poll(async () => (await tiles.evaluateAll((els) => els.every((el) => (el as HTMLElement).style.cssText === ""))), { timeout: 3000 })
     .toBe(true);
-  // "Soon" tiles keep their dimmed look.
-  const swap = page.getByRole("group", { name: "Swap, coming soon" });
-  expect(Number(await swap.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+  // Every tile is a live link at full opacity: round 1 removed the dimmed "Soon" tiles.
+  await expect(page.getByRole("group")).toHaveCount(0);
+  for (const el of await tiles.all()) expect(Number(await el.evaluate((n) => getComputedStyle(n).opacity))).toBe(1);
   await page.getByRole("link", { name: "Explore", exact: true }).click();
   await expect(page).toHaveURL(/\/grow\/explore$/);
 });

@@ -40,9 +40,19 @@ const SCREENS = [
   "/me/verify",
   "/grow/explore",
   "/grow/earn",
-  "/grow/funds",
   "/grow/jupiter-lend-usdc",
 ];
+
+// Round 1: parts that aren't built or signed are 404s until their flag is on,
+// not "Coming soon" screens.
+const GATED = ["/grow/funds", "/trade/perps", "/trade/collectibles", "/zeke/allowance"];
+
+test("gated routes are 404s while their flags are off", async ({ page }) => {
+  for (const path of GATED) {
+    const res = await page.goto(path);
+    expect(res?.status(), path).toBe(404);
+  }
+});
 
 test("home, signed out: honest copy, no fake balance", async ({ page }) => {
   await page.goto("/");
@@ -119,14 +129,14 @@ test("bottom nav moves between the Pay tabs, and Trade switches mode", async ({ 
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("Pay nav: Home, Card, Recipients, Assets, then Trade. Trade nav: Pay, then Home, Trade, Collect, Earn", async ({ page }) => {
+test("Pay nav: Home, Card, Recipients, Assets, then Trade. Trade nav: Pay, then Home, Trade, Earn (Collect waits for its flag)", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link")).toHaveText(["Home", "Card", "Recipients", "Assets", "Trade"]);
   await expect(nav.getByRole("link", { name: "Zeke" })).toHaveCount(0);
   await page.goto("/trade");
   const trade = page.getByRole("navigation", { name: "Trade" });
-  await expect(trade.getByRole("link")).toHaveText(["Pay", "Home", "Trade", "Collect", "Earn"]);
+  await expect(trade.getByRole("link")).toHaveText(["Pay", "Home", "Trade", "Earn"]);
 });
 
 test("every tab header has the Zeke button; Back returns to the tab it came from", async ({ page }) => {

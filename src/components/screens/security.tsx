@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore, useState } from "react";
-import { CaretRight, CheckCircle, DeviceMobile, Devices, IdentificationCard, Key, PaintBrush, Plus, ShieldCheck } from "@/components/icons";
+import { CaretRight, CheckCircle, DeviceMobile, Devices, Key, PaintBrush, Plus, ShieldCheck } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
@@ -212,22 +212,11 @@ export function SecurityScreen() {
       <section data-rise className="flex flex-col gap-2" aria-labelledby="sec-keys">
         <SectionTitle id="sec-keys">Verification and keys</SectionTitle>
         <GlassCard rise={false} className="px-4 py-1">
-          <Link href="/me/verify" className="press flex min-h-16 items-center gap-3 py-2">
-            <Orb tone="violet" size="md">
-              <IdentificationCard size={20} weight="fill" />
-            </Orb>
-            <span className="flex-1">
-              <span className="block text-[16px] font-semibold">Verify once</span>
-              <span className="block text-[13px] text-sub">For DuitNow shops and bank cash-out</span>
-            </span>
-            <Chip tone="neutral">Not yet</Chip>
-            <CaretRight size={16} className="text-sub" aria-hidden="true" />
-          </Link>
           <button
             type="button"
             onClick={() => setExporting(true)}
             disabled={!signedIn}
-            className="press flex min-h-16 w-full items-center gap-3 border-t border-line py-2 text-left disabled:opacity-45"
+            className="press flex min-h-16 w-full items-center gap-3 py-2 text-left disabled:opacity-45"
           >
             <Orb tone="red" size="md">
               <Key size={20} weight="fill" />

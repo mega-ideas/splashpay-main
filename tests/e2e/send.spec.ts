@@ -28,7 +28,7 @@ async function typeAmount(page: import("@playwright/test").Page, keys: string[])
 test("signed out: asks to sign in, says it isn't set up here", async ({ page }) => {
   await page.goto("/send");
   await expect(page.getByRole("heading", { name: "Sign in to send" })).toBeVisible();
-  await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
+  await expect(page.getByText("Sign-in isn't available right now. Try again in a few minutes.")).toBeVisible();
 });
 
 test("send to @handle: lookup, keypad, first-time check, and the test wallet can't sign", async ({ page }) => {
@@ -144,15 +144,13 @@ test("bad prefill values are dropped, not guessed", async ({ page }) => {
   await expect(page.getByText(/USDC available/)).toBeVisible();
 });
 
-test("send to: Splashz user now, a bank account by DuitNow is coming soon", async ({ page }) => {
+test("send to: Splashz user to Splashz user; no disabled bank option (round 1)", async ({ page }) => {
   await signIn(page);
   await page.goto("/send");
-  const choice = page.getByRole("radiogroup", { name: "Send to" });
-  await expect(choice.getByRole("radio", { name: /Splashz user to Splashz user/ })).toHaveAttribute("aria-checked", "true");
-  const bank = choice.getByRole("radio", { name: /Malaysian bank account/ });
-  await expect(bank).toHaveAttribute("aria-disabled", "true");
-  await expect(bank).toContainText("Coming soon");
-  await expect(bank).toContainText("licensed payments partner");
+  await expect(page.getByText("Splashz user to Splashz user")).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Send to" })).toHaveCount(0);
+  await expect(page.getByText("Malaysian bank account")).toHaveCount(0);
+  await expect(page.getByText("Coming soon")).toHaveCount(0);
 });
 
 test("claiming a @handle: rules shown as you type, signing needed", async ({ page }) => {

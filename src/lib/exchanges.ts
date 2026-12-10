@@ -47,7 +47,6 @@ export const REGULATED_EXCHANGES: Record<Country, RegionExchanges> = {
     checked: "8 Dec 2026",
     exchanges: [
       { name: "Bitkub", badge: "BK", note: "SEC licensed exchange", url: "https://www.bitkub.com" },
-      { name: "Binance TH", badge: "BT", note: "SEC licensed exchange", url: "https://www.binance.th/th" },
       { name: "Upbit Thailand", badge: "UP", note: "SEC licensed exchange", url: "https://th.upbit.com/" },
       { name: "Orbix Trade", badge: "OR", note: "SEC licensed exchange", url: "https://orbixtrade.com/" },
       { name: "Z.com EX", badge: "ZC", note: "SEC licensed exchange", url: "https://ex.z.com/" },

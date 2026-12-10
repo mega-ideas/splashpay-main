@@ -39,11 +39,11 @@ test("signed out: asks to sign in", async ({ page }) => {
   await expect(page.getByText("Sign in to link a wallet")).toBeVisible();
 });
 
-test("choose a wallet: Phantom now, MetaMask and Binance Web3 Wallet coming soon", async ({ page }) => {
+test("choose a wallet: Phantom only; no other wallet brands and nothing coming soon (round 1)", async ({ page }) => {
   await signIn(page);
   await page.goto("/add/link");
-  await expect(page.getByRole("button", { name: "MetaMask, coming soon" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Binance Web3 Wallet, coming soon" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /coming soon/ })).toHaveCount(0);
+  for (const gone of ["MetaMask", "Binance", "Coming soon"]) await expect(page.getByText(gone)).toHaveCount(0);
   await expect(page.getByText(/Signing a message can't move money/)).toBeVisible();
   // Asking for a code needs the Splash wallet's signature; the test wallet can't sign.
   await page.getByRole("button", { name: "Link Phantom" }).click();

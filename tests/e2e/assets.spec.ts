@@ -36,10 +36,10 @@ const unavailable = (symbol: string, peg: "USD" | "MYR") => ({
 test("signed out: asks to sign in, says it isn't set up here", async ({ page }) => {
   await page.goto("/assets");
   await expect(page.getByRole("heading", { name: "Sign in to see your assets" })).toBeVisible();
-  await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
+  await expect(page.getByText("Sign-in isn't available right now. Try again in a few minutes.")).toBeVisible();
 });
 
-test("assets: balance in RM or US$, tokens, and fiat is coming soon", async ({ page }) => {
+test("assets: balance in RM or US$, tokens; no Fiat tab (round 1)", async ({ page }) => {
   await signIn(page);
   await page.goto("/assets");
   // 25 USDC at RM 4.19 (faked CoinGecko rate).
@@ -54,24 +54,24 @@ test("assets: balance in RM or US$, tokens, and fiat is coming soon", async ({ p
   await expect(usdc).toContainText("≈ US$ 25.00");
   await expect(page.getByText(/Price data by CoinGecko/)).toBeVisible();
 
-  await page.getByRole("tab", { name: "Fiat" }).click();
-  await expect(page.getByRole("tab", { name: "Fiat" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("RM and USD accounts")).toBeVisible();
-  await expect(page.getByRole("tabpanel").getByText("Coming soon", { exact: true })).toBeVisible();
+  // Crypto only: there are no fiat accounts, so no tabs and nothing coming soon.
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  for (const gone of ["Fiat", "RM and USD accounts", "Coming soon"]) await expect(page.getByText(gone, { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "On Solana" })).toBeVisible();
 
   await expect(page.getByRole("link", { name: /Deposit/ })).toHaveAttribute("href", "/add");
   await expect(page.getByRole("link", { name: "Cash out", exact: true })).toHaveAttribute("href", "/cash-out");
 });
 
-test("assets shortcuts: Earn explores vaults, cash out to your own exchange, Shariah funds coming soon", async ({ page }) => {
+test("assets shortcuts: Earn explores Earn, cash out to your own exchange, Add; no Shariah funds (round 1)", async ({ page }) => {
   await signIn(page);
   await page.goto("/assets");
   await expect(page.getByRole("link", { name: /^Earn/ })).toHaveAttribute("href", "/grow/explore");
   const more = page.getByRole("navigation", { name: "More with your money" });
   await expect(more.getByRole("link", { name: /Cash out To your own exchange account/ })).toHaveAttribute("href", "/cash-out");
-  const funds = more.getByRole("link", { name: /Shariah funds/ });
-  await expect(funds).toHaveAttribute("href", "/grow/funds");
-  await expect(funds).toContainText("Coming soon");
+  await expect(more.getByRole("link", { name: /^Add/ })).toHaveAttribute("href", "/add");
+  await expect(more.getByRole("link", { name: /Shariah funds/ })).toHaveCount(0);
+  await expect(more.getByText("Coming soon")).toHaveCount(0);
 });
 
 test("a token row opens its detail: balance, peg check, its own activity", async ({ page }) => {

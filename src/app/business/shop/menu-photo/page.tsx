@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import { Camera, Sparkle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
-import { Orb } from "@/components/glass/orb";
-import { PillButton } from "@/components/glass/pill-button";
 import { SetupFrame } from "@/components/business/setup-frame";
 import { OwnerSession } from "@/components/business/owner-session";
 import { MenuEditor, StepNext } from "@/components/business/forms";
-import { Chip } from "@/components/shops/shop-bits";
 import { getDemoShop } from "@/server/shops-directory";
 import { formatRinggit } from "@/lib/money";
 
@@ -22,19 +18,9 @@ export default async function ShopMenuPhotoPage() {
   const demo = await getDemoShop().catch(() => null);
   return (
     <SetupFrame slug="menu-photo" nextLabel="Table QR codes" next={<StepNext step="menu" href="/business/shop/tables" label="Table QR codes" />}>
-      <GlassCard className="flex flex-col items-start gap-3 p-5">
-        <div className="flex w-full items-center gap-3">
-          <Orb tone="violet" size="lg">
-            <Sparkle size={26} weight="fill" />
-          </Orb>
-          <h2 className="min-w-0 flex-1 text-[18px] font-bold leading-tight">Snap your menu, Zeke drafts it</h2>
-          <Chip tone="gold">Coming soon</Chip>
-        </div>
-        <p className="text-[15px] text-sub">For now, type your items below. You confirm every name and price.</p>
-        <PillButton disabled variant="secondary">
-          <Camera size={18} weight="fill" />
-          Take a photo
-        </PillButton>
+      <GlassCard className="flex flex-col items-start gap-1 p-5">
+        <h2 className="text-[18px] font-bold leading-tight">Type your menu</h2>
+        <p className="text-[15px] text-sub">Names and prices in ringgit. You confirm every item before it&apos;s saved.</p>
       </GlassCard>
 
       <OwnerSession>

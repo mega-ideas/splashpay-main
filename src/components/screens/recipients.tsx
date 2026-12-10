@@ -75,14 +75,6 @@ export function useContacts(address: string | null): ContactsState {
   return { ...state, reload };
 }
 
-function Chip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-      {children}
-    </span>
-  );
-}
-
 /** Rename a saved recipient (their nickname is private to you). */
 function RenameSheet({ contact, onClose, onSaved }: { contact: ContactView | null; onClose: () => void; onSaved: () => void }) {
   const getProof = useWalletProof();
@@ -324,23 +316,6 @@ export function RecipientsScreen({ carry = {} }: { carry?: { rm?: string; token?
         </div>
       ) : null}
 
-      <section data-rise className="flex flex-col gap-2" aria-labelledby="banks">
-        <h2 id="banks" className="px-1 text-[15px] font-semibold text-sub">
-          Malaysian bank accounts · paid in RM
-        </h2>
-        <GlassCard rise={false} className="flex items-start gap-3 p-4">
-          <Orb tone="teal" size="md">
-            <Bank size={20} weight="fill" />
-          </Orb>
-          <span className="flex-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-[16px] font-semibold">Pay a bank account by DuitNow</span>
-              <Chip>Coming soon</Chip>
-            </span>
-            <span className="mt-1 block text-[14px] text-sub">You&apos;d send stablecoins and a licensed partner pays the account in RM. Not available yet.</span>
-          </span>
-        </GlassCard>
-      </section>
       {renaming ? <RenameSheet key={renaming.address} contact={renaming} onClose={() => setRenaming(null)} onSaved={contacts.reload} /> : null}
     </>
   );
