@@ -14,7 +14,6 @@ import {
   PaperPlaneTilt,
   Paperclip,
   PencilSimple,
-  Scan,
   ShieldCheck,
   Storefront,
 } from "@/components/icons";
@@ -105,7 +104,7 @@ function BalanceCard({ address }: { address: string }) {
             ))}
           </div>
         </div>
-        <div className="mt-1 min-h-[56px]">
+        <Link href="/assets" aria-label="See your assets" className="press mt-1 block min-h-[56px] rounded-2xl">
           {hidden ? (
             <p className="amount text-[52px] leading-[1.05]" aria-label="Balance hidden">
               ••••••
@@ -121,7 +120,7 @@ function BalanceCard({ address }: { address: string }) {
           ) : (
             <p className="text-[15px] text-sub">US$ view needs a CoinGecko rate.</p>
           )}
-        </div>
+        </Link>
         <p className="mt-1.5 text-[13px] text-sub">
           {hidden ? "Balance hidden · " : null}
           {!hidden && unit === "MYR" && usdCents !== null ? `≈ US$${formatUnits(usdCents, 2)} · ` : null}
@@ -415,15 +414,6 @@ export function HomeScreen() {
             </span>
           </Link>
           <NetworkChip />
-          <Link href="/scan" aria-label="Scan a QR" className="group grid h-11 w-11 shrink-0 place-items-center rounded-full">
-            <span
-              className="grid h-[42px] w-[42px] place-items-center rounded-full transition-transform duration-150 group-active:scale-90"
-              style={{ background: "var(--btn-primary)", color: "var(--btn-primary-text)", boxShadow: "var(--shadow)" }}
-              aria-hidden="true"
-            >
-              <Scan size={20} weight="bold" />
-            </span>
-          </Link>
           <ZekeButton />
         </header>
 

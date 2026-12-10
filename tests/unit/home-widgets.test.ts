@@ -35,10 +35,10 @@ describe("home widget prefs", () => {
 });
 
 describe("nav mode", () => {
-  it("Trade mode covers Trade, Spot, Perpetual, Collectibles and Earn", () => {
-    for (const p of ["/trade", "/trade/perps", "/trade/collectibles", "/market", "/market/solana", "/grow", "/grow/explore"]) expect(isTradeMode(p)).toBe(true);
+  it("Trade mode covers Trade, Spot, Perpetual, Collectibles and Markets", () => {
+    for (const p of ["/trade", "/trade/perps", "/trade/collectibles", "/market", "/market/solana"]) expect(isTradeMode(p)).toBe(true);
   });
-  it("Pay mode covers Home, Card, Recipients and Assets", () => {
-    for (const p of ["/", "/card", "/recipients", "/assets", "/send"]) expect(isTradeMode(p)).toBe(false);
+  it("Pay mode covers Home, Scan, Earn, Card and the rest (round 1: Earn is a Pay tab)", () => {
+    for (const p of ["/", "/scan", "/grow", "/grow/explore", "/card", "/recipients", "/assets", "/send"]) expect(isTradeMode(p)).toBe(false);
   });
 });

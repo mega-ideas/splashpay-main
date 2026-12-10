@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAnimate, useReducedMotion } from "motion/react";
 import { ArrowUpRight, CaretRight, Coins, Compass, Info } from "@/components/icons";
+import { Amount } from "@/components/glass/amount";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
@@ -14,14 +15,14 @@ import { TabHeader } from "@/components/shell/tab-header";
 import { CoinBadge } from "@/components/market/coin-badge";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
 import { Chip, MainnetChip, TrustLine } from "@/components/grow/bits";
-import { CountAmount, CountRate, RateUnavailable } from "@/components/grow/rate-count";
+import { RateUnavailable } from "@/components/grow/rate-count";
 import { DailyEarnings, useEarnedTodayBase } from "@/components/grow/daily-earnings";
 import { StakePositionRow, stakeRateShort, useStake } from "@/components/grow/stake-flow";
 import { formatBps } from "@/lib/earn";
 import { formatRinggit, usdBaseToSen } from "@/lib/money";
 import { publicConfig } from "@/lib/config";
 import { EASE } from "@/lib/motion";
-import { EARN_RISK, EARN_SHARIAH_LABEL, ESTIMATE_NOTE, asOfText, exampleEstimateText, rateDisplay } from "@/lib/yields";
+import { EARN_RISK, EARN_SHARIAH_LABEL, EXAMPLE_PRINCIPAL_SEN, asOfText, dailyEarnSen, rateDisplay } from "@/lib/yields";
 
 /** "8 Dec" from when the server read the rate, or null. */
 function shortDate(iso: string | undefined): string | null {
@@ -30,15 +31,16 @@ function shortDate(iso: string | undefined): string | null {
 }
 
 /**
- * The small pill under the hero total: today's estimate (ticking, at today's
- * variable rate) and what the Earn API reports as earned so far. There is no
- * daily history, so there's no "yesterday" figure.
+ * Under the hero balance: what Earn made since midnight, in ringgit (ticking,
+ * an estimate at today's variable rate), and what the Earn API reports as
+ * earned so far. There is no daily history, so there's no "yesterday" figure.
  */
-function EarnedPill({ positionBase, rateBps, earnedLine }: { positionBase: bigint; rateBps: number; earnedLine: string | null }) {
+function EarnedToday({ positionBase, rateBps, rate, earnedLine }: { positionBase: bigint; rateBps: number; rate: bigint | null; earnedLine: string | null }) {
   const today = useEarnedTodayBase(positionBase, rateBps);
+  const todayText = rate ? `+${formatRinggit(usdBaseToSen(today, rate))}` : `+${usdc(today, 4)} USDC`;
   return (
-    <p className="mt-3 inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[14px] px-3 py-1.5 text-[13px] font-semibold text-green" style={{ background: "var(--chip-green-bg)" }}>
-      <span className="tabular">Today ≈ +{usdc(today, 4)} USDC</span>
+    <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] font-semibold text-green">
+      <span className="tabular">Earned today {todayText}</span>
       {earnedLine ? (
         <>
           <span className="h-3 w-px shrink-0 opacity-40" style={{ background: "currentColor" }} aria-hidden="true" />
@@ -47,6 +49,12 @@ function EarnedPill({ positionBase, rateBps, earnedLine }: { positionBase: bigin
       ) : null}
     </p>
   );
+}
+
+/** "RM 1,000 would earn about RM 0.12 a day at today's rate": from the 30-day average when there is one, rounded down. */
+function exampleDayText(bps: number): string {
+  const whole = (EXAMPLE_PRINCIPAL_SEN / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `RM ${whole} would earn about ${formatRinggit(dailyEarnSen(EXAMPLE_PRINCIPAL_SEN, bps))} a day at today's rate`;
 }
 
 /** A soft pastel card in the Discover row. Every card opens something real (round 1). */
@@ -104,18 +112,20 @@ export function GrowScreen() {
         }
       />
 
-      {/* Hero: the total in Earn (or today's rate before a deposit), big and open on the page. */}
+      {/* Hero (round 1): your money leads. With a position: "Your Earn", the balance big,
+          what it earned today, then one small rate line. Before a deposit: a plain ask
+          with a one-day example. The percentage is never the largest text. */}
       <div data-rise>
         <div ref={cardRef} className="px-1">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[14px] font-medium text-sub">{position > 0n ? "Earn balance" : "Earn on USDC"}</p>
+            <p className={position > 0n ? "text-[14px] font-medium text-sub" : "text-[22px] font-bold tracking-tight"}>{position > 0n ? "Your Earn" : "Put your USDC to work"}</p>
             <Chip>Jupiter Lend</Chip>
           </div>
 
           {earn.loading ? (
             <div aria-hidden="true">
-              <div className="mt-2 h-[54px] w-48 animate-pulse rounded-2xl motion-reduce:animate-none" style={{ background: "var(--well-strong)" }} />
-              <div className="mt-3 h-8 w-56 animate-pulse rounded-[14px] motion-reduce:animate-none" style={{ background: "var(--well-strong)" }} />
+              <div className="mt-2 h-[52px] w-48 animate-pulse rounded-2xl motion-reduce:animate-none" style={{ background: "var(--well-strong)" }} />
+              <div className="mt-3 h-5 w-56 animate-pulse rounded-[14px] motion-reduce:animate-none" style={{ background: "var(--well-strong)" }} />
             </div>
           ) : !d ? (
             <GlassCard rise={false} className="mt-3 p-4">
@@ -125,34 +135,25 @@ export function GrowScreen() {
             <>
               {/* RM first, US dollars (USDC) small beside it. */}
               <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-                {rate ? <CountAmount sen={usdBaseToSen(position, rate)} className="text-[56px] leading-[1.02]" /> : <span className="amount text-[56px] leading-[1.02]">{usdc(position)}</span>}
+                {rate ? <Amount sen={usdBaseToSen(position, rate)} countUp className="text-[52px] leading-[1.05]" /> : <span className="amount text-[52px] leading-[1.05]">{usdc(position)}</span>}
                 <span className="text-[14px] font-semibold text-sub">{rate ? `≈ US$ ${usdc(position)}` : "USDC"}</span>
               </p>
-              <EarnedPill positionBase={position} rateBps={d.vault.rateBps} earnedLine={earnedLine} />
-              <p className="mt-3 text-[13px] text-sub">
-                <span className="font-semibold text-green">{rates.big} a year</span>
-                {rates.isAverage ? ` · 30-day avg · today ${formatBps(d.vault.rateBps)}` : ""} · variable, on Jupiter Lend{rateDay ? ` · ${rateDay}` : ""}
+              <EarnedToday positionBase={position} rateBps={d.vault.rateBps} rate={rate} earnedLine={earnedLine} />
+            </>
+          ) : (
+            <p className="mt-2 text-[15px] leading-snug">{exampleDayText(d.avg30dBps ?? d.vault.rateBps)}</p>
+          )}
+
+          {d ? (
+            <>
+              <p className="mt-2 text-[13px] text-sub">
+                {rates.big} a year · {rates.isAverage ? "30-day average" : "today's rate"} · variable · Jupiter Lend{rateDay ? ` · ${rateDay}` : ""}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 <Chip tone="warn">{EARN_SHARIAH_LABEL}</Chip>
               </div>
             </>
-          ) : (
-            <>
-              <p className="mt-1 flex items-baseline gap-2">
-                <CountRate bps={d.avg30dBps ?? d.vault.rateBps} className="text-[56px] leading-[1.02]" />
-                <span className="text-[14px] text-sub">a year{rates.isAverage ? " · 30-day avg" : " now"}</span>
-              </p>
-              <p className="mt-1 text-[13px] text-sub">
-                {rates.isAverage ? `${rates.small} · ` : ""}variable, on Jupiter Lend{rateDay ? ` · ${rateDay}` : ""}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <Chip tone="ok">{exampleEstimateText(d.vault.rateBps)}</Chip>
-                <Chip tone="warn">{EARN_SHARIAH_LABEL}</Chip>
-              </div>
-              <p className="mt-2 text-[12px] text-sub">{ESTIMATE_NOTE}</p>
-            </>
-          )}
+          ) : null}
         </div>
       </div>
 

@@ -132,6 +132,35 @@ for (const d of DEVICES) {
   });
 }
 
+test("at 320 px every nav target is at least 44×44 and Scan is labelled Scan to pay", async ({ page }, info) => {
+  test.skip(info.project.name === "dark", "layout is the same in both themes");
+  await page.setViewportSize({ width: 320, height: 693 });
+  for (const path of ["/", "/trade"]) {
+    await page.goto(path);
+    const nav = page.getByRole("navigation", { name: path === "/trade" ? "Trade" : "Main" });
+    await expect(nav).toBeVisible();
+    const links = nav.getByRole("link");
+    const n = await links.count();
+    expect(n).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < n; i++) {
+      const box = await links.nth(i).boundingBox();
+      const name = await links.nth(i).getAttribute("aria-label") ?? (await links.nth(i).innerText());
+      expect(box, `${path} ${name}`).not.toBeNull();
+      expect(box!.width, `${path} ${name} width`).toBeGreaterThanOrEqual(44);
+      expect(box!.height, `${path} ${name} height`).toBeGreaterThanOrEqual(44);
+    }
+  }
+  await page.goto("/");
+  const scan = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Scan to pay" });
+  await expect(scan).toHaveAttribute("aria-label", "Scan to pay");
+  await expect(scan).toHaveAttribute("href", "/scan");
+  // The lit circle is 36 px, white icon on the accent.
+  const circle = scan.locator("span").first();
+  const box = await circle.boundingBox();
+  expect(Math.round(box!.width)).toBe(36);
+  expect(Math.round(box!.height)).toBe(36);
+});
+
 test("landscape iPhone 15 doesn't scroll sideways", async ({ page }, info) => {
   test.skip(info.project.name === "dark", "layout is the same in both themes");
   await page.setViewportSize({ width: 852, height: 393 });

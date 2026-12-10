@@ -80,6 +80,8 @@ test("home, signed in: balance from the wallet and both units", async ({ page })
   await page.getByRole("radio", { name: "USD" }).click();
   await expect(page.getByRole("radio", { name: "USD" })).toHaveAttribute("aria-checked", "true");
   await expect(page.locator('[aria-label="US$ 25.00"]')).toBeVisible();
+  // Round 1: Assets left the nav; tapping the balance opens it.
+  await expect(page.getByRole("main").getByRole("link", { name: "See your assets" })).toHaveAttribute("href", "/assets");
   await expect(page.getByText("No payments yet. Scan a café's table QR to order.")).toBeVisible();
 });
 
@@ -99,44 +101,48 @@ test("bottom nav moves between the Pay tabs, and Trade switches mode", async ({ 
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 
+  await nav.getByRole("link", { name: "Earn" }).click();
+  await expect(page).toHaveURL(/\/grow$/);
+  await expect(page.getByRole("heading", { name: "Earn", exact: true })).toBeVisible();
+  // Earn is a Pay tab (round 1): the nav stays in Pay mode.
+  await expect(nav.getByRole("link", { name: "Earn" })).toHaveAttribute("aria-current", "page");
+
   await nav.getByRole("link", { name: "Card" }).click();
   await expect(page).toHaveURL(/\/card$/);
   await expect(page.getByRole("heading", { name: "Card", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Card" })).toHaveAttribute("aria-current", "page");
 
-  await nav.getByRole("link", { name: "Recipients" }).click();
-  await expect(page).toHaveURL(/\/recipients$/);
-  await expect(page.getByRole("heading", { name: "Recipients", exact: true })).toBeVisible();
-
-  await nav.getByRole("link", { name: "Assets" }).click();
-  await expect(page).toHaveURL(/\/assets$/);
-  await expect(page.getByRole("heading", { name: "Assets", exact: true })).toBeVisible();
+  // Scan opens the camera screen.
+  await expect(nav.getByRole("link", { name: "Scan to pay" })).toHaveAttribute("href", "/scan");
 
   await nav.getByRole("link", { name: "Switch to Trade" }).click();
   await expect(page).toHaveURL(/\/trade$/);
   const trade = page.getByRole("navigation", { name: "Trade" });
   await expect(trade.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 
-  await trade.getByRole("link", { name: "Earn" }).click();
-  await expect(page).toHaveURL(/\/grow$/);
-  await expect(page.getByRole("heading", { name: "Earn", exact: true })).toBeVisible();
-
-  await trade.getByRole("link", { name: "Trade", exact: true }).click();
+  await trade.getByRole("link", { name: "Markets" }).click();
   await expect(page).toHaveURL(/\/market$/);
   await expect(page.getByRole("heading", { name: "Trade", exact: true })).toBeVisible();
+  await expect(trade.getByRole("link", { name: "Markets" })).toHaveAttribute("aria-current", "page");
 
   await trade.getByRole("link", { name: "Switch to Pay" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("Pay nav: Home, Card, Recipients, Assets, then Trade. Trade nav: Pay, then Home, Trade, Earn (Collect waits for its flag)", async ({ page }) => {
+test("Pay nav: Home, Scan, Earn, Card, then Trade. Trade nav: Pay, then Home, Markets (Collect waits for its flag)", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link")).toHaveText(["Home", "Card", "Recipients", "Assets", "Trade"]);
-  await expect(nav.getByRole("link", { name: "Zeke" })).toHaveCount(0);
+  await expect(nav.getByRole("link")).toHaveText(["Home", "Scan", "Earn", "Card", "Trade"]);
+  for (const gone of ["Recipients", "Assets", "Zeke"]) await expect(nav.getByRole("link", { name: gone })).toHaveCount(0);
+  // The header has no Scan icon any more; the nav's Scan is the one.
+  await expect(page.getByRole("link", { name: "Scan a QR" })).toHaveCount(0);
   await page.goto("/trade");
   const trade = page.getByRole("navigation", { name: "Trade" });
-  await expect(trade.getByRole("link")).toHaveText(["Pay", "Home", "Trade", "Earn"]);
+  await expect(trade.getByRole("link")).toHaveText(["Pay", "Home", "Markets"]);
+  // Earn no longer switches the nav to Trade.
+  await page.goto("/grow");
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Trade" })).toHaveCount(0);
 });
 
 test("every tab header has the Zeke button; Back returns to the tab it came from", async ({ page }) => {

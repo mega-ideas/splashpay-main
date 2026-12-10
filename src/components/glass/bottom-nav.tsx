@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { Cards, ChartLineUp, CreditCard, CurrencyDollar, House, Plant, SquaresFour, Users, Wallet } from "@/components/icons";
+import { Cards, ChartLineUp, CreditCard, CurrencyDollar, House, Plant, QrCode, SquaresFour } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import { SHEET_SPRING } from "@/lib/motion";
 
@@ -13,28 +13,32 @@ type Mode = "pay" | "trade";
 interface Item {
   href: string;
   label: string;
+  /** Screen-reader name when the label alone is too short to say what it does. */
+  ariaLabel?: string;
   Icon: Icon;
   match: (p: string) => boolean;
+  /** Scan: a filled accent circle instead of a bare icon (round 1). */
+  hero?: boolean;
 }
 
-/** Pay mode: everyday money. Trade sits apart on the right. */
+/** Pay mode: the four things people do most, with Scan lit. Trade sits apart on the right. */
 const PAY: Item[] = [
   { href: "/", label: "Home", Icon: House, match: (p) => p === "/" },
-  { href: "/card", label: "Card", Icon: CreditCard, match: (p) => p.startsWith("/card") },
-  { href: "/recipients", label: "Recipients", Icon: Users, match: (p) => p.startsWith("/recipients") },
-  { href: "/assets", label: "Assets", Icon: Wallet, match: (p) => p.startsWith("/assets") },
-];
-
-/** Trade mode: markets, collectibles and Earn. Pay sits apart on the left. */
-const TRADE: Item[] = [
-  { href: "/trade", label: "Home", Icon: SquaresFour, match: (p) => p === "/trade" },
-  { href: "/market", label: "Trade", Icon: ChartLineUp, match: (p) => p.startsWith("/market") || p.startsWith("/trade/perps") },
-  { href: "/trade/collectibles", label: "Collect", Icon: Cards, match: (p) => p.startsWith("/trade/collectibles") },
+  { href: "/scan", label: "Scan", ariaLabel: "Scan to pay", Icon: QrCode, match: (p) => p.startsWith("/scan"), hero: true },
   { href: "/grow", label: "Earn", Icon: Plant, match: (p) => p.startsWith("/grow") },
+  { href: "/card", label: "Card", Icon: CreditCard, match: (p) => p.startsWith("/card") },
 ];
 
+/** Trade mode: Trade Home and Markets; Collect only with its flag. Pay sits apart on the left. */
+const TRADE: Item[] = [
+  { href: "/trade", label: "Home", Icon: SquaresFour, match: (p) => p === "/trade" || p.startsWith("/trade/perps") },
+  { href: "/market", label: "Markets", Icon: ChartLineUp, match: (p) => p.startsWith("/market") },
+  { href: "/trade/collectibles", label: "Collect", Icon: Cards, match: (p) => p.startsWith("/trade/collectibles") },
+];
+
+/** Earn is a Pay tab (round 1); only Trade and Markets switch the nav to Trade. */
 export function isTradeMode(pathname: string) {
-  return pathname.startsWith("/trade") || pathname.startsWith("/market") || pathname.startsWith("/grow");
+  return pathname.startsWith("/trade") || pathname.startsWith("/market");
 }
 
 const PILL_STYLE: React.CSSProperties = {
@@ -62,7 +66,7 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
       exit={reduce ? undefined : { opacity: 0, scale: 0.86, filter: "blur(6px)", transition: { duration: 0.12, ease: EASE } }}
       transition={{ duration: 0.28, ease: EASE, delay: reduce ? 0 : 0.1 }}
     >
-      {items.map(({ href, label, Icon, match }, k) => {
+      {items.map(({ href, label, ariaLabel, Icon, match, hero }, k) => {
         const active = match(pathname);
         return (
           <motion.li
@@ -74,13 +78,14 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
           >
             <Link
               href={href}
+              aria-label={ariaLabel}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "press nav-tab relative flex h-[58px] flex-col items-center justify-center gap-[3px] text-[10.5px] font-semibold",
                 active ? "text-accent" : "text-sub",
               )}
             >
-              {active ? (
+              {active && !hero ? (
                 <motion.span
                   layoutId={`nav-active-${mode}`}
                   className="absolute inset-0 rounded-[29px]"
@@ -89,7 +94,18 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
                   aria-hidden="true"
                 />
               ) : null}
-              <Icon size={24} weight={active ? "fill" : "regular"} className="nav-icon relative" aria-hidden="true" />
+              {hero ? (
+                // Scan: a 36 px accent circle with a white filled icon; on /scan a 3 px soft ring marks it active.
+                <span
+                  className="nav-icon relative grid h-9 w-9 place-items-center rounded-full"
+                  style={{ background: "var(--accent)", color: "var(--btn-primary-text)", boxShadow: active ? "0 0 0 3px var(--accent-soft)" : undefined }}
+                  aria-hidden="true"
+                >
+                  <Icon size={20} weight="fill" />
+                </span>
+              ) : (
+                <Icon size={24} weight={active ? "fill" : "regular"} className="nav-icon relative" aria-hidden="true" />
+              )}
               <span className="relative max-w-full truncate px-0.5">{label}</span>
             </Link>
           </motion.li>
@@ -128,9 +144,11 @@ function ModeButton({ to, onGo, reduce }: { to: Mode; onGo: () => void; reduce: 
 }
 
 /**
- * Floating nav in two modes, like two accounts in one app. Pay: Home, Card,
- * Recipients, Assets, with a round Trade button on the right. Trade: a round
- * Pay button on the left, then Home, Trade, Collect, Earn.
+ * Floating nav in two modes, like two accounts in one app. Pay: Home, Scan,
+ * Earn, Card, with a round Trade button on the right. Trade: a round Pay
+ * button on the left, then Home and Markets (Collect only with its flag).
+ * Recipients and Assets left the nav in round 1: Recipients sits at the top
+ * of Send and in More; the Home balance opens Assets.
  *
  * Both modes are always on screen as two shapes. Switching morphs them: the
  * wide pill shrinks into the round button on its side while the round button
