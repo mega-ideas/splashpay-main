@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { GraduationCap, Lightning } from "@phosphor-icons/react";
+import { GraduationCap, Lightning } from "@/components/icons";
 import { Sheet } from "@/components/glass/sheet";
 import { Orb } from "@/components/glass/orb";
 import { setTradeLevel, useTradeLevel, type TradeLevel } from "@/lib/client/trade-level";

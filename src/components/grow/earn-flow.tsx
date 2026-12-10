@@ -3,7 +3,7 @@
 import { networkFeeLabel } from "@/lib/fees";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDown, ArrowUp, Plant, Sparkle } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, Plant, Sparkle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";

@@ -1,4 +1,4 @@
-import { CalendarBlank, Prohibit, ShieldCheck, Sparkle, UsersThree } from "@phosphor-icons/react/dist/ssr";
+import { CalendarBlank, Prohibit, ShieldCheck, Sparkle, UsersThree } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { SubPage } from "@/components/shell/sub-page";

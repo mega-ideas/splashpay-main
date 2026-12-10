@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CaretRight, Storefront } from "@phosphor-icons/react";
+import { CaretRight, Storefront } from "@/components/icons";
 import { Orb } from "@/components/glass/orb";
 import { useJson } from "@/lib/client/hooks";
 import type { ShopsResponse } from "@/lib/shops";

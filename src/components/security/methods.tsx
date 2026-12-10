@@ -1,4 +1,4 @@
-import { EnvelopeSimple, Fingerprint, UserCircle } from "@phosphor-icons/react";
+import { EnvelopeSimple, Fingerprint, UserCircle } from "@/components/icons";
 import { publicConfig } from "@/lib/config";
 
 // Sign-in methods Splash offers (Privy: Google, email, passkey, and Apple once

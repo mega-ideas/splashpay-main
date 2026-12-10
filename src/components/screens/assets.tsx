@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowDown, Bank, Buildings, CaretRight, Coins, Plant, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowDown, Bank, Buildings, CaretRight, Coins, Plant, ShieldCheck } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";

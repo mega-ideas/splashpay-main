@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Snowflake } from "@phosphor-icons/react";
+import { Snowflake } from "@/components/icons";
 import { CardDesigner } from "@/components/card/card-designer";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";

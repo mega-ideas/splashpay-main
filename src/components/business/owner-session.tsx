@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
-import { Signature, WarningCircle } from "@phosphor-icons/react";
+import { Signature, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { PillButton } from "@/components/glass/pill-button";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";

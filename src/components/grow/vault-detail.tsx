@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Plant } from "@phosphor-icons/react";
+import { Plant } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowSquareOut, CheckCircle, Pause, Prohibit, Rocket, Signature, Trash, WarningCircle } from "@phosphor-icons/react";
+import { ArrowSquareOut, CheckCircle, Pause, Prohibit, Rocket, Signature, Trash, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Chip } from "@/components/shops/shop-bits";

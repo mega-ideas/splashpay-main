@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CaretDown, CheckCircle, ShieldCheck, WarningCircle, SealCheck } from "@phosphor-icons/react";
+import { CaretDown, CheckCircle, ShieldCheck, WarningCircle, SealCheck } from "@/components/icons";
 import { Sheet } from "@/components/glass/sheet";
 import { Amount } from "@/components/glass/amount";
 import { PillButton } from "@/components/glass/pill-button";

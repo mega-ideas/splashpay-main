@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Cards, ChartLineUp, CaretRight, Lightning, Plant, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowRight, Cards, ChartLineUp, CaretRight, Lightning, Plant, ShieldCheck } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";

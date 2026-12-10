@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
-import { ArrowClockwise } from "@phosphor-icons/react";
+import { ArrowClockwise } from "@/components/icons";
 import { Amount } from "@/components/glass/amount";
 import { GSAP_EASE } from "@/lib/motion";
 import { cn } from "@/lib/cn";

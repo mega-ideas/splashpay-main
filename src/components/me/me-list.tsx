@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CaretRight } from "@phosphor-icons/react";
+import { CaretRight } from "@/components/icons";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { cn } from "@/lib/cn";
 

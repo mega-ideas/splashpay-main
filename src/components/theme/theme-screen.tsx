@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTheme } from "next-themes";
 import { motion } from "motion/react";
-import { Check, Desktop, Moon, Sun } from "@phosphor-icons/react";
+import { Check, Desktop, Moon, Sun } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";

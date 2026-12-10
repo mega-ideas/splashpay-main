@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Check } from "@phosphor-icons/react";
+import { Check } from "@/components/icons";
 import { POP_SPRING } from "@/lib/motion";
 
 /** The paid tick: a flat tinted circle that springs in, then the check pops. */

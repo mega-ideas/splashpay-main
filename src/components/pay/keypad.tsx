@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Backspace } from "@phosphor-icons/react";
+import { Backspace } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { applyKey } from "@/lib/amount-entry";
 

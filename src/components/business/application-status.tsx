@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle, FileText, Hourglass, IdentificationCard, SealCheck, Storefront, WarningCircle } from "@phosphor-icons/react";
+import { CheckCircle, FileText, Hourglass, IdentificationCard, SealCheck, Storefront, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillLink } from "@/components/glass/pill-button";

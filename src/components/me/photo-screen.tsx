@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, CheckCircle, ImageSquare, LockSimple, Sparkle, Trash } from "@phosphor-icons/react";
+import { Camera, CheckCircle, ImageSquare, LockSimple, Sparkle, Trash } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillLink } from "@/components/glass/pill-button";

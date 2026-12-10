@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowSquareOut, Bank, Eye } from "@phosphor-icons/react";
+import { ArrowSquareOut, Bank, Eye } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { PillButton } from "@/components/glass/pill-button";
 import { JUPITER_SWAP_URL } from "@/lib/market";

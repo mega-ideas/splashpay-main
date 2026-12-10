@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { ArrowDown, CaretRight, Check, Copy, Export } from "@phosphor-icons/react";
+import { ArrowDown, CaretRight, Check, Copy, Export } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";

@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, LinkSimple, PencilSimple, Plus, Trash, WarningCircle, Wallet, X } from "@phosphor-icons/react";
+import { Check, LinkSimple, PencilSimple, Plus, Trash, WarningCircle, Wallet, X } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";

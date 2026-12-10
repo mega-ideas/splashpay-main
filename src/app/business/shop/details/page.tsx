@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bank } from "@phosphor-icons/react/dist/ssr";
+import { Bank } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { SetupFrame } from "@/components/business/setup-frame";

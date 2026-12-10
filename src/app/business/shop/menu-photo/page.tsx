@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Camera, Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { Camera, Sparkle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";

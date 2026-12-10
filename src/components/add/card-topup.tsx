@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AppleLogo, CreditCard, ShieldCheck } from "@phosphor-icons/react";
+import { AppleLogo, CreditCard, ShieldCheck } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";

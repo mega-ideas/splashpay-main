@@ -3,7 +3,7 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { ArrowsInLineHorizontal, ChartLine, LineSegment, Minus, PencilSimpleLine, Trash, X } from "@phosphor-icons/react";
+import { ArrowsInLineHorizontal, ChartLine, LineSegment, Minus, PencilSimpleLine, Trash, X } from "@/components/icons";
 import type { IChartApi, IPriceLine, ISeriesApi, MouseEventParams, SeriesType, Time, UTCTimestamp, WhitespaceData, LineData } from "lightweight-charts";
 import { Sheet } from "@/components/glass/sheet";
 import { CandleReadout, ChartAttribution, ModeSwitch, readPalette, type ChartMode } from "@/components/market/candle-chart";

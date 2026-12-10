@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowClockwise, Check, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, Check, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";

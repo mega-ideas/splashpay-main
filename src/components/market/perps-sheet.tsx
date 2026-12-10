@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowSquareOut, Warning } from "@phosphor-icons/react";
+import { ArrowSquareOut, Warning } from "@/components/icons";
 import { Sheet } from "@/components/glass/sheet";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";

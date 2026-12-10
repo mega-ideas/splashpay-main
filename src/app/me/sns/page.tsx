@@ -1,4 +1,4 @@
-import { ArrowSquareOut, Info, SignOut, Storefront, Tag, Wallet } from "@phosphor-icons/react/dist/ssr";
+import { ArrowSquareOut, Info, SignOut, Storefront, Tag, Wallet } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";

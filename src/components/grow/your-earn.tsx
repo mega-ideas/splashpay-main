@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CaretRight, CheckCircle, Compass, Plant } from "@phosphor-icons/react";
+import { CaretRight, CheckCircle, Compass, Plant } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";

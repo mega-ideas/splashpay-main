@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowSquareOut } from "@phosphor-icons/react";
+import { ArrowSquareOut } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { DAY_MS, formatCandleTime } from "@/lib/candles";
 import { SC_DIGITAL_ASSETS_URL, rulingText } from "@/lib/coin-listings";

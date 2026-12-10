@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowsClockwise, ClipboardText, Coins, Lightning, Plant } from "@phosphor-icons/react/dist/ssr";
+import { ArrowsClockwise, ClipboardText, Coins, Lightning, Plant } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { SetupFrame } from "@/components/business/setup-frame";

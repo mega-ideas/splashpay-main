@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore, useState } from "react";
-import { CaretRight, CheckCircle, DeviceMobile, Devices, IdentificationCard, Key, PaintBrush, Plus, ShieldCheck } from "@phosphor-icons/react";
+import { CaretRight, CheckCircle, DeviceMobile, Devices, IdentificationCard, Key, PaintBrush, Plus, ShieldCheck } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";

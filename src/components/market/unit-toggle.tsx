@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { CaretDown, Check } from "@phosphor-icons/react";
+import { CaretDown, Check } from "@/components/icons";
 import { VS, VS_LABEL, VS_NAME, type Vs } from "@/lib/market";
 import { cn } from "@/lib/cn";
 

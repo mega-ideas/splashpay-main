@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Key } from "@phosphor-icons/react";
+import { Key } from "@/components/icons";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";

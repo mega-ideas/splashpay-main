@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { At } from "@phosphor-icons/react";
+import { At } from "@/components/icons";
 import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { proofJson, useWalletProof } from "@/lib/client/wallet-proof";

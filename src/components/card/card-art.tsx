@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { useReducedMotion } from "motion/react";
-import { ContactlessPayment, Snowflake } from "@phosphor-icons/react";
+import { ContactlessPayment, Snowflake } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import type { CardColor } from "@/lib/prefs";
 

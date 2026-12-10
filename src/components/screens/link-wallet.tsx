@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowSquareOut, Bank, CaretRight, CheckCircle, LinkSimple, ShieldCheck, Signature, Wallet, WarningCircle } from "@phosphor-icons/react";
+import { ArrowSquareOut, Bank, CaretRight, CheckCircle, LinkSimple, ShieldCheck, Signature, Wallet, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";

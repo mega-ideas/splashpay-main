@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowSquareOut, Check } from "@phosphor-icons/react";
+import { ArrowSquareOut, Check } from "@/components/icons";
 import { Sheet } from "@/components/glass/sheet";
 import { PillButton } from "@/components/glass/pill-button";
 import { listedOn } from "@/lib/coin-listings";

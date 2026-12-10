@@ -22,7 +22,7 @@ import {
   UsersThree,
   Wallet,
   ArrowCircleUp,
-} from "@phosphor-icons/react/dist/ssr";
+} from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { StaggerTiles } from "@/components/motion/stagger-tiles";
 import { Orb, type OrbTone } from "@/components/glass/orb";

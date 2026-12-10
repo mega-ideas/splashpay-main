@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowSquareOut, Copy, Check, X } from "@phosphor-icons/react";
+import { ArrowSquareOut, Copy, Check, X } from "@/components/icons";
 import { androidBrowserIntent, detectInAppBrowser, type InAppBrowser } from "@/lib/in-app-browser";
 
 const DISMISS_KEY = "splashz-inapp-dismissed";

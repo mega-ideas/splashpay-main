@@ -1,4 +1,4 @@
-import { Info } from "@phosphor-icons/react/dist/ssr";
+import { Info } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { PillLink } from "@/components/glass/pill-button";
 import { SETUP_STEP_COUNT, setupNav, type SetupSlug } from "@/lib/shops";

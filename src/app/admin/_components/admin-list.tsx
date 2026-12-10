@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowsClockwise, CaretRight } from "@phosphor-icons/react";
+import { ArrowsClockwise, CaretRight } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { PillButton } from "@/components/glass/pill-button";
 import { Chip } from "@/components/shops/shop-bits";

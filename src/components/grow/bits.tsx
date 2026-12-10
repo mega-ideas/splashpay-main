@@ -1,4 +1,4 @@
-import { Lightning, ShieldCheck, Warning } from "@phosphor-icons/react/dist/ssr";
+import { Lightning, ShieldCheck, Warning } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { EARN_RISK_POINTS, EARN_TRUST, PAY_FROM_EARN } from "@/lib/yields";

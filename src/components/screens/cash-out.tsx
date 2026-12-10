@@ -3,7 +3,7 @@
 import { networkFeeLabel } from "@/lib/fees";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bank, CaretRight, ClipboardText, Coins, Money, Plus, ShieldCheck, ShieldWarning, WarningCircle } from "@phosphor-icons/react";
+import { Bank, CaretRight, ClipboardText, Coins, Money, Plus, ShieldCheck, ShieldWarning, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";

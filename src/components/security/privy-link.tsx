@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { usePrivy, useLinkAccount } from "@privy-io/react-auth";
-import { CaretRight } from "@phosphor-icons/react";
+import { CaretRight } from "@/components/icons";
 import { Orb } from "@/components/glass/orb";
 import { METHOD, backupOptionsFor, isMethod, type BackupMethod, type MethodType } from "@/components/security/methods";
 import { cn } from "@/lib/cn";

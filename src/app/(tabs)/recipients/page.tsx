@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft } from "@/components/icons";
 import { RiseIn } from "@/components/glass/rise";
 import { TabHeader } from "@/components/shell/tab-header";
 import { RecipientsScreen } from "@/components/screens/recipients";

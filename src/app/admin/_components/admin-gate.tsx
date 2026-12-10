@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import Link from "next/link";
-import { ArrowLeft, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowLeft, ShieldCheck } from "@/components/icons";
 import { RiseIn } from "@/components/glass/rise";
 import { ConfirmWalletCard, SignInCard, useProofState } from "@/components/business/owner-session";
 

@@ -1,4 +1,4 @@
-import { Bell, Bank, CurrencyBtc, CurrencyDollar, Info, Scales } from "@phosphor-icons/react/dist/ssr";
+import { Bell, Bank, CurrencyBtc, CurrencyDollar, Info, Scales } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { ComingSoon } from "@/components/shell/coming-soon";
 import { GlassCard } from "@/components/glass/glass-card";

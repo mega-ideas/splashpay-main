@@ -25,7 +25,7 @@ import {
   Tag,
   UserCircle,
   UsersThree,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";

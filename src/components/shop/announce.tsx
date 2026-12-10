@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { CheckCircle, SpeakerHigh } from "@phosphor-icons/react";
+import { CheckCircle, SpeakerHigh } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Switch } from "@/components/me/switch";

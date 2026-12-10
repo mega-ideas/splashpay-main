@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, CheckCircle, CurrencyCircleDollar, Plus, WarningCircle } from "@phosphor-icons/react";
+import { ArrowLeft, CheckCircle, CurrencyCircleDollar, Plus, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";

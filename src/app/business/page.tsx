@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowSquareOut, Bank, Envelope, Globe, Storefront } from "@phosphor-icons/react/dist/ssr";
+import { ArrowSquareOut, Bank, Envelope, Globe, Storefront } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CaretRight, ClipboardText, ImageSquare, QrCode, Storefront } from "@phosphor-icons/react";
+import { ArrowLeft, CaretRight, ClipboardText, ImageSquare, QrCode, Storefront } from "@/components/icons";
 import { QrSvg } from "@/components/pay/qr-svg";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useJson } from "@/lib/client/hooks";

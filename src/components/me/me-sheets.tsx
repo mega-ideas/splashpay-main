@@ -16,7 +16,7 @@ import {
   Question,
   ShieldCheck,
   Sparkle,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { Sheet } from "@/components/glass/sheet";
 import { PillButton } from "@/components/glass/pill-button";
 import { SoonChip } from "@/components/grow/bits";
@@ -108,6 +108,7 @@ export function AboutSheet({ open, onClose, version }: { open: boolean; onClose:
           ["Version", version],
           ["Network", network],
           ["Prices", "Price data by CoinGecko"],
+          ["Icons", "Solar by 480 Design, CC BY 4.0"],
         ].map(([k, v], i) => (
           <div key={k} className={i > 0 ? "flex min-h-12 items-center justify-between gap-3 border-t border-line" : "flex min-h-12 items-center justify-between gap-3"}>
             <dt className="text-[15px] text-sub">{k}</dt>

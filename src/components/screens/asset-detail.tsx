@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, Bank, Coffee, PaperPlaneTilt, Plant, QrCode, Scan, ShieldCheck, Warning, WarningCircle } from "@phosphor-icons/react";
+import { ArrowDown, Bank, Coffee, PaperPlaneTilt, Plant, QrCode, Scan, ShieldCheck, Warning, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";

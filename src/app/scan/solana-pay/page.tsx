@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CaretRight, QrCode, Storefront } from "@phosphor-icons/react/dist/ssr";
+import { CaretRight, QrCode, Storefront } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { ComingSoon } from "@/components/shell/coming-soon";
 import { GlassCard } from "@/components/glass/glass-card";

@@ -4,7 +4,7 @@ import { networkFeeLabel } from "@/lib/fees";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { At, Bank, PaperPlaneTilt, ShieldWarning, UserCirclePlus, UsersThree, WarningCircle } from "@phosphor-icons/react";
+import { At, Bank, PaperPlaneTilt, ShieldWarning, UserCirclePlus, UsersThree, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";

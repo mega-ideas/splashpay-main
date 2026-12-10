@@ -1,4 +1,4 @@
-import { Bread, BowlFood, Cake, Coffee, ForkKnife } from "@phosphor-icons/react";
+import { Bread, BowlFood, Cake, Coffee, ForkKnife } from "@/components/icons";
 
 const MAP = { coffee: Coffee, bread: Bread, cake: Cake, bowl: BowlFood } as const;
 

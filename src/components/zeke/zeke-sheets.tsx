@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { Camera, ChatCircleDots, FilePdf, Images, Info, Microphone, Paperclip, QrCode, ShieldCheck, Stop, Translate, Trash, Wallet, X } from "@phosphor-icons/react";
+import { Camera, ChatCircleDots, FilePdf, Images, Info, Microphone, Paperclip, QrCode, ShieldCheck, Stop, Translate, Trash, Wallet, X } from "@/components/icons";
 import { Sheet } from "@/components/glass/sheet";
 import { Orb } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";

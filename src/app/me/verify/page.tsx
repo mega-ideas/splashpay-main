@@ -1,4 +1,4 @@
-import { Camera, Check, Clock, IdentificationCard, LockSimple, SealCheck, UserCircle } from "@phosphor-icons/react/dist/ssr";
+import { Camera, Check, Clock, IdentificationCard, LockSimple, SealCheck, UserCircle } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";

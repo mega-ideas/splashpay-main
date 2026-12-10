@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, GraduationCap, Warning } from "@phosphor-icons/react";
+import { ArrowDownRight, ArrowUpRight, GraduationCap, Warning } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { RiseIn } from "@/components/glass/rise";
 import { CoinBadge } from "@/components/market/coin-badge";

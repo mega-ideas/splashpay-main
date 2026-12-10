@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Bank, CaretRight, Lock, PencilSimple, UserPlus, UsersThree } from "@phosphor-icons/react";
+import { Bank, CaretRight, Lock, PencilSimple, UserPlus, UsersThree } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, PaintBrush, SealCheck } from "@phosphor-icons/react";
+import { Check, PaintBrush, SealCheck } from "@/components/icons";
 import { CardArt } from "@/components/card/card-art";
 import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";

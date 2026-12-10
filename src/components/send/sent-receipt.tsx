@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Export, HourglassMedium, LockSimple } from "@phosphor-icons/react";
+import { Check, Export, HourglassMedium, LockSimple } from "@/components/icons";
 import { SuccessTick } from "@/components/pay/success-tick";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Amount } from "@/components/glass/amount";

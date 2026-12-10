@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ForkKnife, Scan } from "@phosphor-icons/react/dist/ssr";
+import { ForkKnife, Scan } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { GlassCard } from "@/components/glass/glass-card";

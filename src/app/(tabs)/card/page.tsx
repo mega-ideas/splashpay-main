@@ -1,4 +1,4 @@
-import { Clock, Info } from "@phosphor-icons/react/dist/ssr";
+import { Clock, Info } from "@/components/icons";
 import { Amount } from "@/components/glass/amount";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";

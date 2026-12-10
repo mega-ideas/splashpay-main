@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CaretDown, Plus, Snowflake, UsersThree } from "@phosphor-icons/react";
+import { CaretDown, Plus, Snowflake, UsersThree } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Switch } from "@/components/me/switch";

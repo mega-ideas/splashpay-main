@@ -1,4 +1,4 @@
-import { Cards } from "@phosphor-icons/react/dist/ssr";
+import { Cards } from "@/components/icons";
 import { RiseIn } from "@/components/glass/rise";
 import { ComingSoon } from "@/components/shell/coming-soon";
 import { TabHeader } from "@/components/shell/tab-header";

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Sparkle } from "@phosphor-icons/react";
+import { Sparkle } from "@/components/icons";
 import { zekeHref } from "@/lib/zeke/context";
 import { cn } from "@/lib/cn";
 

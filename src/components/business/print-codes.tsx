@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Printer } from "@phosphor-icons/react";
+import { Printer } from "@/components/icons";
 import { SubPage } from "@/components/shell/sub-page";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Skeleton, useMyShop } from "@/components/business/owner-session";

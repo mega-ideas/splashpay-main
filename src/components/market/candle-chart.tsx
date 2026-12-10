@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowsInLineHorizontal, ArrowsOut } from "@phosphor-icons/react";
+import { ArrowsInLineHorizontal, ArrowsOut } from "@/components/icons";
 import type { IChartApi, ISeriesApi, MouseEventParams, Time, UTCTimestamp } from "lightweight-charts";
 import { DAY_MS, candleChange, formatCandleTime, formatTick, toChartTime, volumeDivisor } from "@/lib/candles";
 import { formatChartNumber, formatCompact, formatPct, trendOf, zoneFor, type Candle, type Vs } from "@/lib/market";

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Minus, Plus, Printer } from "@phosphor-icons/react";
+import { Minus, Plus, Printer } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { PillLink } from "@/components/glass/pill-button";
 import { MAX_TABLES as MAX, MIN_TABLES as MIN, TAKEAWAY_TABLE, tableLink } from "@/lib/shops";

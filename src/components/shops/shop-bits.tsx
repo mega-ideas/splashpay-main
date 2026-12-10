@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bread, BowlFood, CaretRight, Coffee, Cake, CookingPot, ForkKnife, Storefront } from "@phosphor-icons/react/dist/ssr";
+import { Bread, BowlFood, CaretRight, Coffee, Cake, CookingPot, ForkKnife, Storefront } from "@/components/icons";
 import { Orb } from "@/components/glass/orb";
 import { shopSubtitle, type ShopListItem } from "@/lib/shops";
 import { publicConfig } from "@/lib/config";

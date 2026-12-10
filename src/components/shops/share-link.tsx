@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ShareNetwork } from "@phosphor-icons/react";
+import { Check, ShareNetwork } from "@/components/icons";
 import { PillButton } from "@/components/glass/pill-button";
 
 type Variant = "primary" | "secondary";

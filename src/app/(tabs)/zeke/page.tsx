@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Sparkle } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, Sparkle } from "@/components/icons";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
 import { ComingSoon } from "@/components/shell/coming-soon";
