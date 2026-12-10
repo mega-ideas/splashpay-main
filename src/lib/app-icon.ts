@@ -1,19 +1,21 @@
-// The Splashz app icon: a white drop on the Clean accent. Used for the
-// home-screen icon (iOS "Add to Home Screen"), the web manifest and the
-// favicon. Image files can't read CSS variables, so the Clean theme's accent
-// is written out here (spec 7a: --accent #2463EB, dark --accent #4C8DFF).
+// The Splashz app icon: the teal swirl mark (public/brand) on a white
+// tile. Used for the home-screen icon (iOS "Add to Home Screen"), the web
+// manifest and the favicon. Image files can't read CSS variables, so the
+// tile colours are written out here.
 
 export const ICON_COLORS = {
-  from: "#4c8dff",
-  to: "#2463eb",
-  drop: "#ffffff",
+  from: "#ffffff",
+  to: "#eaf3f4",
 } as const;
+
+/** The mark the icons draw, read at build time. */
+export const ICON_MARK_PATH = "public/brand/splashz-mark-512.png";
 
 export type AppIconSpec = {
   /** Square edge in pixels. */
   size: number;
   /**
-   * Maskable icons are cropped to a circle by Android launchers, so the drop
+   * Maskable icons are cropped to a circle by Android launchers, so the mark
    * sits inside the central 80% safe zone. iOS crops its own rounded square,
    * so its icon is full bleed with no transparency.
    */
@@ -33,7 +35,7 @@ export function appIconSpec(name: string): AppIconSpec | null {
   return Object.prototype.hasOwnProperty.call(APP_ICONS, name) ? (APP_ICONS[name] ?? null) : null;
 }
 
-/** Height of the drop as a share of the icon's edge. */
+/** Height of the mark as a share of the icon's edge. */
 export function dropScale(spec: AppIconSpec): number {
   return spec.maskable ? 0.46 : 0.58;
 }

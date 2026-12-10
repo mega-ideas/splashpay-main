@@ -1,23 +1,44 @@
-/** The Splashz drop, drawn in the theme's accent. Decorative. */
-export function SplashzMark({ size = 64, className }: { size?: number; className?: string }) {
+import Image from "next/image";
+
+/**
+ * The Splashz mark: the teal swirl "S". Decorative (the name always sits
+ * next to it as text). `tile` puts it on a white rounded tile, for places
+ * where it needs to read as an app icon.
+ */
+export function SplashzMark({ size = 64, className, tile = false }: { size?: number; className?: string; tile?: boolean }) {
+  const img = (
+    <Image
+      src={size > 96 ? "/brand/splashz-mark-512.png" : "/brand/splashz-mark-256.png"}
+      alt=""
+      width={tile ? Math.round(size * 0.68) : size}
+      height={tile ? Math.round(size * 0.68) : size}
+      priority
+      draggable={false}
+      className="select-none"
+    />
+  );
+  if (!tile) {
+    return (
+      <span className={className} style={{ display: "inline-grid", placeItems: "center", width: size, height: size }} aria-hidden="true">
+        {img}
+      </span>
+    );
+  }
   return (
     <span
       className={className}
       style={{
-        display: "grid",
+        display: "inline-grid",
         placeItems: "center",
         width: size,
         height: size,
-        borderRadius: size * 0.28,
-        background: "var(--accent)",
+        borderRadius: size * 0.3,
+        background: "var(--surface)",
         boxShadow: "var(--shadow)",
       }}
       aria-hidden="true"
     >
-      <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 100 100">
-        <path d="M50 8 C50 8 19 45 19 64 C19 81.1 32.9 95 50 95 C67.1 95 81 81.1 81 64 C81 45 50 8 50 8 Z" fill="var(--accent-text)" />
-        <path d="M35 66 C35 75 41.5 81.5 50 82" fill="none" stroke="var(--accent)" strokeOpacity={0.35} strokeWidth={6} strokeLinecap="round" />
-      </svg>
+      {img}
     </span>
   );
 }

@@ -98,6 +98,19 @@
   --ease-signature: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  /* Release after a press: settles with a slight overshoot. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Brand stage (Welcome, loading): the night teal of the Splashz mark. */
+  --stage-top: #0b3442;
+  --stage-bottom: #03141c;
+  --stage-ink: #eaf6f6;
+  --stage-sub: rgba(214, 238, 238, 0.66);
+  --stage-line: rgba(159, 207, 199, 0.16);
+  --stage-glow: rgba(95, 163, 177, 0.5);
+  --stage-card: rgba(255, 255, 255, 0.07);
+  --stage-card-line: rgba(255, 255, 255, 0.1);
+  --stage-mint: #9fcfc7;
+  --stage-gold: #efc46f;
   --dur-quick: 160ms;
   --dur-standard: 280ms;
   --dur-slow: 480ms;
@@ -387,23 +400,74 @@ body {
 
 /* ---------------------------------------------------------------- buttons */
 
+/* Buttons feel physical: a lit top edge and a shadow in the button's own
+   colour; hover lifts 1px and the glow grows; press squeezes fast (90ms) and
+   release settles with a small spring. A sheen crosses the primary button on
+   hover. Hover effects only on devices that hover; reduced motion stops the
+   movement (rule below) but keeps the colours. */
 .btn-primary {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   background: var(--btn-primary);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 55%);
   color: var(--btn-primary-text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(16, 24, 40, 0.12),
+    0 8px 20px -10px color-mix(in srgb, var(--btn-primary) 70%, transparent);
+}
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
 }
 
 .btn-secondary {
   background: var(--btn-secondary);
   color: var(--text);
   border: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 4%, transparent);
 }
 
 .press {
-  transition: transform var(--dur-quick) var(--ease-signature), opacity var(--dur-quick) var(--ease-signature),
-    background-color var(--dur-quick) var(--ease-signature);
+  transition: transform 320ms var(--ease-spring), opacity var(--dur-quick) var(--ease-signature),
+    background-color var(--dur-quick) var(--ease-signature), box-shadow var(--dur-standard) var(--ease-signature),
+    filter var(--dur-quick) var(--ease-signature);
 }
 .press:active {
-  transform: scale(0.98);
+  transform: scale(0.965);
+  transition-duration: 90ms, var(--dur-quick), var(--dur-quick), 90ms, var(--dur-quick);
+  transition-timing-function: var(--ease-signature);
+}
+.press:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.04) saturate(1.05);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 2px 4px rgba(16, 24, 40, 0.1),
+      0 14px 28px -12px color-mix(in srgb, var(--btn-primary) 80%, transparent);
+  }
+  .btn-primary:hover::after {
+    transform: translateX(120%);
+    transition: transform 720ms var(--ease-signature);
+  }
+  .btn-primary:active {
+    transform: translateY(0) scale(0.965);
+  }
+  .btn-secondary:hover {
+    background-color: color-mix(in srgb, var(--btn-secondary) 88%, var(--text));
+    transform: translateY(-1px);
+  }
+  .btn-secondary:active {
+    transform: translateY(0) scale(0.965);
+  }
 }
 
 /* ---------------------------------------------------------------- amounts */
@@ -541,13 +605,121 @@ select:focus-visible {
 .splash-sweep {
   animation: splash-sweep 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
-@keyframes float-a {
-  0%, 100% { transform: translateY(0) rotate(-6deg); }
-  50% { transform: translateY(-8px) rotate(-5deg); }
+/* ------------------------------------------------------------ brand stage */
+/* Welcome and loading: the mark lit on night teal, slow orbits, a glass
+   feed card. Reduced motion stops the orbits and the float (rule above). */
+.stage {
+  background:
+    radial-gradient(120% 70% at 50% 38%, color-mix(in srgb, var(--stage-glow) 55%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--stage-top), var(--stage-bottom));
+  color: var(--stage-ink);
 }
-@keyframes float-b {
-  0%, 100% { transform: translateY(0) rotate(4deg); }
-  50% { transform: translateY(7px) rotate(5deg); }
+.stage-grid {
+  background-image: linear-gradient(var(--stage-line) 1px, transparent 1px), linear-gradient(90deg, var(--stage-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: center 172px;
+  mask-image: radial-gradient(70% 60% at 50% 44%, #000 10%, transparent 75%);
+  opacity: 0.55;
 }
-.float-a { animation: float-a 5s ease-in-out infinite; }
-.float-b { animation: float-b 6s ease-in-out infinite; }
+.stage-orbits {
+  mask-image: linear-gradient(180deg, #000 58%, transparent 74%);
+  -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 74%);
+}
+.stage-bloom {
+  background: radial-gradient(closest-side, var(--stage-glow), transparent);
+  filter: blur(6px);
+}
+.stage-pill {
+  background: var(--stage-card);
+  color: var(--stage-sub);
+  box-shadow: inset 0 0 0 1px var(--stage-card-line);
+}
+.stage-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--stage-card-line), 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+}
+.stage-icon {
+  background: color-mix(in srgb, var(--stage-mint) 18%, transparent);
+  color: var(--stage-mint);
+}
+.stage-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--stage-ink);
+  background: rgba(3, 20, 28, 0.72);
+  box-shadow: inset 0 0 0 1px var(--stage-card-line), 0 6px 18px -6px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.stage-coin-dot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: linear-gradient(135deg, var(--stage-mint), color-mix(in srgb, var(--stage-mint) 40%, var(--stage-top)));
+  color: var(--stage-bottom);
+}
+.stage-dot {
+  width: 6px;
+  background: var(--stage-line);
+  transition: width var(--dur-standard) var(--ease-signature), background-color var(--dur-standard) var(--ease-signature);
+}
+.stage-dot[data-on] {
+  width: 18px;
+  background: var(--stage-mint);
+}
+@keyframes orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes orbit-counter {
+  to { transform: rotate(-360deg); }
+}
+.orbit { animation: orbit 40s linear infinite; }
+.orbit-counter { animation: orbit-counter 40s linear infinite; }
+@keyframes stage-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.stage-mark-float {
+  animation: stage-float 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.45));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary::after { display: none; }
+  .btn-primary:hover,
+  .btn-secondary:hover { transform: none; }
+}
+
+/* ---------------------------------------------------------------- discover */
+/* Each Discover card's art: two tilted tiles in the card's tone (--tone),
+   the front one lit with the icon cut out of it. Lifts on hover, tucks in
+   on press. */
+.disc-art-back {
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  transform: rotate(12deg) translate(5px, -7px);
+  transition: transform 420ms var(--ease-spring);
+}
+.disc-art-front {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--tone) 78%, var(--surface)), var(--tone));
+  color: var(--surface);
+  transform: rotate(-8deg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 16px 30px -14px color-mix(in srgb, var(--tone) 85%, transparent);
+  transition: transform 420ms var(--ease-spring);
+}
+.disc-card:active .disc-art-front { transform: rotate(-4deg) scale(0.94); transition-duration: 120ms; }
+@media (hover: hover) and (pointer: fine) {
+  .disc-card:hover .disc-art-front { transform: rotate(-2deg) translateY(-4px); }
+  .disc-card:hover .disc-art-back { transform: rotate(18deg) translate(8px, -10px); }
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChartLineUp, CreditCard, Handshake, Plant, Storefront } from "@phosphor-icons/react";
+import { ArrowDown, ArrowRight, ArrowUp, ChartLineUp, CreditCard, Handshake, Plant, Storefront } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
@@ -258,22 +258,18 @@ export function DiscoverWidget() {
           <Link
             key={href}
             href={href}
-            className="press relative flex min-h-[168px] w-[86%] shrink-0 snap-center flex-col rounded-[26px] p-5"
-            style={{ background: bg }}
+            className="press disc-card relative flex min-h-[168px] w-[86%] shrink-0 snap-center flex-col rounded-[26px] p-5"
+            style={{ background: bg, ["--tone" as string]: `var(--${tone}-text)` }}
           >
             <span className="text-[13px] font-semibold text-sub">{kicker}</span>
             <span className="mt-1 max-w-[70%] text-[22px] font-bold leading-[1.15] tracking-tight">{title}</span>
             <span className="mt-auto max-w-[72%] pt-3 text-[13px] text-sub">{body}</span>
-            {/* Decorative: the section's icon on two soft rings. */}
-            <span
-              className="pointer-events-none absolute bottom-2 right-2 grid h-[100px] w-[100px] place-items-center rounded-full"
-              style={{ background: "var(--surface)", opacity: 0.55 }}
-              aria-hidden="true"
-            />
-            <span className="pointer-events-none absolute bottom-5 right-5" aria-hidden="true">
-              <Orb tone={tone} size="lg">
-                <Icon size={28} weight="fill" />
-              </Orb>
+            {/* Decorative: the section's icon on two tilted tiles in its colour. */}
+            <span className="disc-art pointer-events-none absolute bottom-5 right-5 h-[88px] w-[88px]" aria-hidden="true">
+              <span className="disc-art-back absolute inset-0 rounded-[26px]" />
+              <span className="disc-art-front absolute inset-0 grid place-items-center rounded-[26px]">
+                <Icon size={44} weight="fill" />
+              </span>
             </span>
           </Link>
         ))}

@@ -18,7 +18,7 @@ import {
   ShieldCheck,
   Sparkle,
   Storefront,
-} from "@phosphor-icons/react";
+} from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -28,6 +28,7 @@ import { MoneyActionLink } from "@/components/motion/action-icons";
 import type { ActionKind } from "@/components/motion/action-motion";
 import { NetworkChip } from "@/components/shell/judge-chip";
 import { ZekeButton } from "@/components/shell/zeke-button";
+import { SplashzMark } from "@/components/onboarding/splashz-mark";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { BackupPromptSheet } from "@/components/security/backup-prompt";
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
@@ -145,20 +146,34 @@ function BalanceCard({ address }: { address: string }) {
 
 function SignedOutCard({ configured, onLogin }: { configured: boolean; onLogin: () => void }) {
   return (
-    <GlassCard strong className="p-5">
-      <p className="text-[15px] text-sub">Wallet balance</p>
-      <p className="mt-3 text-[26px] font-semibold leading-tight tracking-tight">Pay cafés in stablecoins.</p>
-      <p className="mt-1.5 text-[14px] text-sub">Splashz never holds your money. It stays in your own wallet.</p>
+    <section className="stage relative overflow-hidden rounded-[28px] p-5" style={{ boxShadow: "var(--shadow)" }}>
+      <div className="stage-grid absolute inset-0" aria-hidden="true" />
+      {/* The mark, lit, top right */}
+      <div className="pointer-events-none absolute -right-6 -top-6 h-40 w-40" aria-hidden="true">
+        <div className="stage-bloom absolute inset-0 rounded-full" />
+        <div className="stage-mark-float absolute inset-0 grid place-items-center">
+          <SplashzMark size={76} />
+        </div>
+      </div>
+      <p className="relative text-[15px]" style={{ color: "var(--stage-sub)" }}>
+        Wallet balance
+      </p>
+      <p className="relative mt-3 max-w-[78%] text-[26px] font-semibold leading-tight tracking-tight" style={{ color: "var(--stage-ink)" }}>
+        Pay cafés in stablecoins.
+      </p>
+      <p className="relative mt-1.5 text-[14px]" style={{ color: "var(--stage-sub)" }}>
+        Splashz never holds your money. It stays in your own wallet.
+      </p>
       {configured ? (
-        <PillButton className="mt-4" onClick={onLogin}>
+        <PillButton className="relative mt-4" onClick={onLogin}>
           Sign in
         </PillButton>
       ) : (
-        <p className="mt-4 rounded-2xl px-3 py-2 text-[13px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
+        <p className="relative mt-4 rounded-2xl px-3 py-2 text-[13px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
           Sign-in is unavailable right now.
         </p>
       )}
-    </GlassCard>
+    </section>
   );
 }
 

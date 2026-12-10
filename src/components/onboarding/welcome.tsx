@@ -1,6 +1,8 @@
 "use client";
 
-import { CheckCircle, Coffee, EnvelopeSimple, Fingerprint, PiggyBank, Plant, ShieldCheck, UserCircle, Wallet } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { Coffee, EnvelopeSimple, Fingerprint, PaperPlaneTilt, PiggyBank, Plant, ShieldCheck, UserCircle, Wallet } from "@/components/icons";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { publicConfig } from "@/lib/config";
@@ -32,196 +34,257 @@ const POINTS: Array<{
   },
 ];
 
+/** Example activity the stage cycles through: pay, send, earn. */
+const FEED = [
+  { Icon: Coffee, title: "Kopi Corner", sub: "Paid in USDC", amount: "−RM 12.80", up: false },
+  { Icon: PaperPlaneTilt, title: "To @aisyah", sub: "Splashz to Splashz · no fee", amount: "−RM 25.00", up: false },
+  { Icon: Plant, title: "Earn", sub: "Variable rate · today", amount: "+RM 0.04", up: true },
+] as const;
+
+/** Tokens on the orbits: letters, not logos. */
+const ORBITS = [
+  { d: 196, dur: 38, label: "USDC", start: 20 },
+  { d: 268, dur: 52, label: "MYRC", start: 200 },
+  { d: 330, dur: 70, label: "SOL", start: 115 },
+];
+
+const EASE = [0.2, 0, 0, 1] as const;
+
 /**
- * The picture at the top of Welcome: what the app looks like in use, drawn
- * as three floating cards. Example figures, labelled as such; decorative.
+ * The brand stage at the top of Welcome: the Splashz mark lit on night teal,
+ * three slow orbits carrying the coins you hold, and an Example feed that
+ * shows what the app does (pay, send, earn). The mark follows the pointer a
+ * few pixels. Reduced motion: everything holds still on the first item.
  */
-function Hero() {
+function Stage() {
+  const reduce = useReducedMotion();
+  const [i, setI] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Pointer parallax, springy and tiny.
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const sx = useSpring(px, { stiffness: 120, damping: 18, mass: 0.6 });
+  const sy = useSpring(py, { stiffness: 120, damping: 18, mass: 0.6 });
+  const markX = useTransform(sx, (v) => v * 10);
+  const markY = useTransform(sy, (v) => v * 10);
+  const ringX = useTransform(sx, (v) => v * -5);
+  const ringY = useTransform(sy, (v) => v * -5);
+
+  useEffect(() => {
+    if (reduce) return;
+    const t = setInterval(() => setI((n) => (n + 1) % FEED.length), 2800);
+    return () => clearInterval(t);
+  }, [reduce]);
+
+  function onMove(e: React.PointerEvent) {
+    if (reduce || e.pointerType !== "mouse" || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    px.set((e.clientX - r.left) / r.width - 0.5);
+    py.set((e.clientY - r.top) / r.height - 0.5);
+  }
+  function onLeave() {
+    px.set(0);
+    py.set(0);
+  }
+
+  const item = FEED[i] ?? FEED[0];
+
   return (
-    <div className="relative mx-auto mt-6 h-[268px] w-full max-w-[360px]" aria-hidden="true">
-      {/* Glow behind the cards */}
-      <div className="absolute inset-x-6 top-8 h-52 rounded-full blur-3xl" style={{ background: "var(--accent-soft)" }} />
+    <div
+      ref={ref}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+      className="stage relative h-[392px] overflow-hidden rounded-b-[36px]"
+      aria-hidden="true"
+    >
+      {/* Fine grid that fades out from the centre */}
+      <div className="stage-grid absolute inset-0" />
 
-      {/* Balance card */}
-      <div
-        className="float-a absolute left-2 top-3 w-[78%] rounded-[26px] p-5"
-        style={{
-          background: "var(--surface)",
-          boxShadow: "var(--shadow)",
-          border: "1px solid var(--line)",
-        }}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-[12px] font-semibold text-sub">Total balance</span>
-          <span
-            className="rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+      {/* Brand row */}
+      <div className="absolute inset-x-0 top-0 flex items-center gap-2 px-5 pt-[calc(18px+env(safe-area-inset-top))]">
+        <SplashzMark size={28} />
+        <span className="text-[17px] font-bold tracking-[-0.02em]" style={{ color: "var(--stage-ink)" }}>
+          Splashz
+        </span>
+        <span className="stage-pill ml-auto rounded-full px-2.5 py-1 text-[11px] font-semibold">On Solana</span>
+      </div>
+
+      {/* Orbits, fading out toward the feed like a horizon */}
+      <div className="stage-orbits absolute inset-0">
+      <motion.div className="absolute left-1/2 top-[172px]" style={{ x: ringX, y: ringY }}>
+        {ORBITS.map((o, k) => (
+          <motion.div
+            key={o.label}
+            className="absolute rounded-full"
             style={{
-              background: "var(--chip-neutral-bg)",
-              color: "var(--text-sub)",
+              width: o.d,
+              height: o.d,
+              left: -o.d / 2,
+              top: -o.d / 2,
+              border: `1px ${k === 1 ? "dashed" : "solid"} var(--stage-line)`,
             }}
+            initial={reduce ? false : { opacity: 0, scale: 0.7 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.9, ease: EASE, delay: 0.15 + k * 0.09 }}
           >
-            Example
+            <div className="orbit absolute inset-0" style={{ animationDuration: `${o.dur}s`, rotate: `${o.start}deg` }}>
+              <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
+                <div className="orbit-counter" style={{ animationDuration: `${o.dur}s`, rotate: `${-o.start}deg` }}>
+                  <span className="stage-coin">
+                    <span className="stage-coin-dot">{o.label[0]}</span>
+                    {o.label}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </motion.div>
+      </div>
+
+      {/* The mark, lit */}
+      <motion.div className="absolute left-1/2 top-[172px]" style={{ x: markX, y: markY }}>
+        <div className="stage-bloom absolute -left-[110px] -top-[110px] h-[220px] w-[220px] rounded-full" />
+        <motion.div
+          className="absolute -left-[52px] -top-[52px]"
+          initial={reduce ? false : { opacity: 0, scale: 0.6, filter: "blur(12px)" }}
+          animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+          transition={{ duration: 1, ease: EASE }}
+        >
+          <div className="stage-mark-float">
+            <SplashzMark size={104} />
+          </div>
+        </motion.div>
+      </motion.div>
+
+      {/* Example feed */}
+      <div className="absolute inset-x-5 bottom-5 z-10">
+        <p className="mb-2 flex items-center justify-between px-1 text-[10.5px] font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--stage-sub)" }}>
+          <span>Example activity</span>
+          <span className="flex gap-1.5">
+            {FEED.map((_, k) => (
+              <span key={k} className="stage-dot h-1 rounded-full" data-on={k === i ? "" : undefined} />
+            ))}
           </span>
-        </div>
-        <p className="amount mt-1.5 text-[34px] leading-none">
-          RM 1,280<span className="text-[20px] text-sub">.50</span>
         </p>
-        <div className="mt-3 flex gap-1.5">
-          <span
-            className="rounded-full px-2.5 py-1 text-[11.5px] font-bold"
-            style={{
-              background: "var(--chip-blue-bg)",
-              color: "var(--blue-text)",
-            }}
-          >
-            USDC
-          </span>
-          <span
-            className="rounded-full px-2.5 py-1 text-[11.5px] font-bold"
-            style={{
-              background: "var(--chip-gold-bg)",
-              color: "var(--gold-text)",
-            }}
-          >
-            MYRC
-          </span>
+        <div className="stage-card flex h-[64px] items-center gap-3 rounded-[20px] px-3">
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.div
+              key={i}
+              className="flex min-w-0 flex-1 items-center gap-3"
+              initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: -14, filter: "blur(4px)" }}
+              transition={{ duration: 0.45, ease: EASE }}
+            >
+              <span className="stage-icon grid h-10 w-10 shrink-0 place-items-center rounded-[13px]">
+                <item.Icon size={20} weight="fill" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-semibold" style={{ color: "var(--stage-ink)" }}>
+                  {item.title}
+                </span>
+                <span className="block truncate text-[12px]" style={{ color: "var(--stage-sub)" }}>
+                  {item.sub}
+                </span>
+              </span>
+              <span className="tabular text-[14px] font-bold" style={{ color: item.up ? "var(--stage-mint)" : "var(--stage-ink)" }}>
+                {item.amount}
+              </span>
+            </motion.div>
+          </AnimatePresence>
         </div>
-      </div>
-
-      {/* Paid at a café */}
-      <div
-        className="float-b absolute bottom-[54px] right-0 flex w-[76%] items-center gap-2.5 rounded-[20px] p-3"
-        style={{
-          background: "var(--surface)",
-          boxShadow: "var(--shadow)",
-          border: "1px solid var(--line)",
-        }}
-      >
-        <Orb tone="gold" size="sm">
-          <Coffee size={18} weight="fill" />
-        </Orb>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13.5px] font-semibold">Kopi Corner</span>
-          <span className="block text-[12px] text-sub">Paid in USDC</span>
-        </span>
-        <span className="flex items-center gap-1 text-[13px] font-bold text-green">
-          <CheckCircle size={16} weight="fill" />
-          RM 12.80
-        </span>
-      </div>
-
-      {/* Earn */}
-      <div
-        className="float-a absolute bottom-0 left-4 flex items-center gap-2 rounded-full py-2 pl-2 pr-3.5"
-        style={{
-          background: "var(--surface)",
-          boxShadow: "var(--shadow)",
-          border: "1px solid var(--line)",
-          animationDelay: "-2s",
-        }}
-      >
-        <Orb tone="teal" size="sm">
-          <Plant size={16} weight="fill" />
-        </Orb>
-        <span className="text-[12.5px] font-semibold">Earn · variable rate</span>
       </div>
     </div>
   );
 }
 
 /**
- * The first screen for someone who isn't signed in: a picture of the app,
- * what Splashz is, then sign in with Google, email or a passkey (new and
+ * The first screen for someone who isn't signed in: the brand stage, what
+ * Splashz is, then sign in with Google, email or a passkey (new and
  * returning people alike), or "Look around first". Sending stablecoins never
  * needs an ID check; bank QRs, the card and bank cash-out will.
  */
 export function Welcome({ configured, onStart, onBrowse }: { configured: boolean; onStart: (method?: unknown) => void; onBrowse: () => void }) {
+  const reduce = useReducedMotion();
+  const rise = (k: number) =>
+    reduce ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, ease: EASE, delay: 0.25 + k * 0.06 } };
+
   return (
     <div
       className="fixed inset-0 z-50 overflow-y-auto"
-      style={{
-        background: "var(--page-glow) no-repeat top / 100% 520px, var(--bg-base)",
-      }}
+      style={{ background: "var(--bg-base)" }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-title"
     >
-      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-[calc(24px+env(safe-area-inset-top))]">
-        <div className="flex items-center gap-2.5">
-          <SplashzMark size={36} />
-          <span className="text-[19px] font-bold tracking-tight">Splashz</span>
-        </div>
+      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col pb-[calc(20px+env(safe-area-inset-bottom))]">
+        <Stage />
 
-        <Hero />
+        <div className="flex flex-1 flex-col px-5">
+          <motion.h1 {...rise(0)} id="welcome-title" className="mt-6 text-[32px] font-bold leading-[1.05] tracking-[-0.035em]">
+            Your money, in your own wallet.
+          </motion.h1>
+          <motion.p {...rise(1)} className="mt-2 text-[15.5px] text-sub">
+            Pay, send and grow with stablecoins on Solana. Splashz never holds your money.
+          </motion.p>
 
-        <h1 id="welcome-title" className="mt-7 text-[34px] font-bold leading-[1.05] tracking-[-0.03em]">
-          Your money, in your own wallet.
-        </h1>
-        <p className="mt-2.5 text-[16px] text-sub">Pay, send and grow with stablecoins on Solana. Splashz never holds your money.</p>
+          <motion.ul {...rise(2)} className="no-scrollbar -mx-5 mt-4 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
+            {POINTS.map((p) => (
+              <li
+                key={p.title}
+                className="flex w-[78%] shrink-0 snap-start items-start gap-2.5 rounded-[20px] p-3.5"
+                style={{ background: "var(--surface)", boxShadow: "var(--shadow)", border: "1px solid var(--line)" }}
+              >
+                <Orb tone={p.tone} size="sm">
+                  {p.icon}
+                </Orb>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-semibold leading-tight">{p.title}</span>
+                  <span className="mt-0.5 block text-[13px] text-sub">{p.body}</span>
+                </span>
+              </li>
+            ))}
+          </motion.ul>
 
-        <ul className="no-scrollbar -mx-5 mt-5 flex snap-x gap-2.5 overflow-x-auto px-5">
-          {POINTS.map((p) => (
-            <li
-              key={p.title}
-              className="flex w-[78%] shrink-0 snap-start items-start gap-2.5 rounded-[20px] p-3.5"
-              style={{
-                background: "var(--surface)",
-                boxShadow: "var(--shadow)",
-              }}
-            >
-              <Orb tone={p.tone} size="sm">
-                {p.icon}
-              </Orb>
-              <span className="min-w-0">
-                <span className="block text-[15px] font-semibold leading-tight">{p.title}</span>
-                <span className="mt-0.5 block text-[13px] text-sub">{p.body}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-auto flex flex-col gap-2.5 pt-7">
-          {configured ? (
-            <>
-              <PillButton size="lg" onClick={() => onStart("google")}>
-                <UserCircle size={20} weight="bold" aria-hidden="true" />
-                Continue with Google
-              </PillButton>
-              {publicConfig.privyApple ? (
-                <PillButton variant="secondary" size="lg" onClick={() => onStart("apple")}>
-                  <UserCircle size={20} weight="bold" aria-hidden="true" />
-                  Continue with Apple
+          <motion.div {...rise(3)} className="mt-auto flex flex-col gap-2.5 pt-6">
+            {configured ? (
+              <>
+                <PillButton size="lg" onClick={() => onStart("google")}>
+                  <UserCircle size={20} weight="fill" aria-hidden="true" />
+                  Continue with Google
                 </PillButton>
-              ) : null}
-              <div className="grid grid-cols-2 gap-2.5">
-                <PillButton variant="secondary" size="lg" onClick={() => onStart("email")}>
-                  <EnvelopeSimple size={20} weight="bold" aria-hidden="true" />
-                  Email
-                </PillButton>
-                <PillButton variant="secondary" size="lg" onClick={() => onStart("passkey")}>
-                  <Fingerprint size={20} weight="bold" aria-hidden="true" />
-                  Passkey
-                </PillButton>
-              </div>
-            </>
-          ) : (
-            <p
-              className="rounded-2xl px-3 py-2 text-center text-[13px]"
-              style={{
-                background: "var(--chip-gold-bg)",
-                color: "var(--gold-text)",
-              }}
-            >
-              Sign-in is unavailable right now.
+                {publicConfig.privyApple ? (
+                  <PillButton variant="secondary" size="lg" onClick={() => onStart("apple")}>
+                    <UserCircle size={20} aria-hidden="true" />
+                    Continue with Apple
+                  </PillButton>
+                ) : null}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <PillButton variant="secondary" size="lg" onClick={() => onStart("email")}>
+                    <EnvelopeSimple size={20} aria-hidden="true" />
+                    Email
+                  </PillButton>
+                  <PillButton variant="secondary" size="lg" onClick={() => onStart("passkey")}>
+                    <Fingerprint size={20} aria-hidden="true" />
+                    Passkey
+                  </PillButton>
+                </div>
+              </>
+            ) : (
+              <p className="rounded-2xl px-3 py-2 text-center text-[13px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
+                Sign-in is unavailable right now.
+              </p>
+            )}
+            <button type="button" onClick={onBrowse} className="press min-h-12 rounded-full text-[16px] font-semibold text-ink">
+              Look around first
+            </button>
+            <p className="flex items-start justify-center gap-1.5 text-center text-[12.5px] text-sub">
+              <ShieldCheck size={16} className="mt-px shrink-0" aria-hidden="true" />
+              New or returning, it&apos;s the same sign-in. No ID needed to start.
             </p>
-          )}
-          <button type="button" onClick={onBrowse} className="press min-h-12 rounded-full text-[16px] font-semibold text-ink">
-            Look around first
-          </button>
-          <p className="flex items-start justify-center gap-1.5 text-center text-[12.5px] text-sub">
-            <ShieldCheck size={16} className="mt-px shrink-0" aria-hidden="true" />
-            New or returning, it&apos;s the same sign-in. No ID needed to start.
-          </p>
+          </motion.div>
         </div>
       </div>
     </div>
