@@ -119,7 +119,6 @@ function walletLabel(o: SettlementOption): string {
   if (o.kind === "splash") return "Your Splashz wallet";
   if (o.kind === "phantom") return "Phantom (linked)";
   if (o.kind === "metamask") return "MetaMask (linked)";
-  if (o.kind === "binance_web3") return "Binance Web3 Wallet (linked)";
   return "Linked wallet";
 }
 

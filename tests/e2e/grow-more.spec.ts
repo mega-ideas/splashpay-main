@@ -2,9 +2,10 @@ import { test, expect, signIn, signInWithCachedProof, fakeApi, json, defaults, N
 import { E2E_WALLET } from "./fixtures/addresses";
 import { amount, sheet } from "./fixtures/ui";
 
-// Grow sub-pages (Explore vaults, vault detail, Your Earn, Shariah funds) and
-// the More menu. DeFiLlama is faked through /api/yields; Jupiter Lend through
-// /api/earn (fixtures default: devnet, deposits off).
+// Grow sub-pages (Explore Earn, vault detail, Your Earn) and the More menu.
+// Since round 1 (11 Dec 2026) Explore has two live rows and no compare-only
+// vaults, so /api/yields (DeFiLlama) is faked but nothing on screen reads it.
+// Jupiter Lend comes through /api/earn (fixtures default: devnet, deposits off).
 
 type Risk = "lower" | "medium" | "higher";
 const row = (slug: string, name: string, asset: string, risk: Risk, apyBps: number | null, apy30dBps: number | null, tvlUsd: number | null, actionable = false) => ({
@@ -48,46 +49,38 @@ test.beforeEach(async ({ page }) => {
 
 test("the Grow tab links to its sub-pages", async ({ page }) => {
   await page.goto("/grow");
-  await expect(page.getByRole("link", { name: /Shariah funds/ })).toHaveAttribute("href", "/grow/funds");
+  // Round 1: no Shariah funds card and no Pay from Earn card; every Discover card opens something real.
+  await expect(page.getByRole("link", { name: /Shariah funds/ })).toHaveCount(0);
+  await expect(page.getByText("Coming soon")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Jupiter Lend USDC/ })).toHaveAttribute("href", "/grow/jupiter-lend-usdc");
-  // The count is the real list (6, the same as Your Earn and Explore); the
-  // range spans the reported 30-day averages, Jupiter Lend USDC's from /api/earn.
-  await expect(page.getByText("6 Solana vaults · 3.46% to 6.60% a year")).toBeVisible();
-  await page.getByRole("link", { name: "Explore vaults" }).click();
+  await expect(page.getByRole("link", { name: /^Earn on USDC/ })).toHaveAttribute("href", "/grow/explore");
+  await page.getByRole("link", { name: "Explore Earn" }).click();
   await expect(page).toHaveURL(/\/grow\/explore$/);
-  await expect(page.getByRole("heading", { name: "Explore vaults" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Explore Earn" })).toBeVisible();
 });
 
-test("explore: vaults by risk, real rates only, higher risk hidden until asked", async ({ page }) => {
+test("explore: only Earn on USDC and Stake SOL, both live, no other protocols and nothing coming soon", async ({ page }) => {
   await page.goto("/grow/explore");
-  const recommended = page.getByRole("region", { name: "Available in Splashz now" });
-  // Jupiter Lend USDC uses the same 30-day average as the Grow tab (/api/earn),
-  // with today's rate small under it.
-  await expect(recommended.getByText("4.47%")).toBeVisible();
-  await expect(recommended.getByText("Today 3.25%")).toBeVisible();
-  await expect(page.getByText("Recommended to start")).toHaveCount(0);
-  // How old DeFiLlama's numbers are, from the asOf the API returns.
-  await expect(page.getByText(/DeFiLlama, updated (just now|\d+ min ago)/)).toBeVisible();
+  const now = page.getByRole("region", { name: "Available in Splashz now" });
+  // Jupiter Lend USDC uses the same 30-day average as the Grow tab (/api/earn), today's rate small under it.
+  const usdc = now.getByRole("link", { name: /Earn on USDC/ });
+  await expect(usdc).toHaveAttribute("href", "/grow/jupiter-lend-usdc");
+  await expect(usdc.getByText("4.47%")).toBeVisible();
+  await expect(usdc.getByText("Today 3.25%")).toBeVisible();
+  await expect(usdc.getByText("Lower risk")).toBeVisible();
+  // Stake SOL (D50) with the JupSOL pool's 30-day average from /api/stake.
+  const sol = now.getByRole("link", { name: /Stake SOL/ });
+  await expect(sol).toHaveAttribute("href", "/grow/stake");
+  await expect(sol.getByText("5.14%")).toBeVisible();
+  await expect(now.getByRole("link")).toHaveCount(2);
 
-  const lower = page.getByRole("region", { name: "Lower risk" });
-  await expect(lower.getByText("Jupiter Lend USDT")).toBeVisible();
-  await expect(lower.getByText("4.30%")).toBeVisible();
-  await expect(lower.getByText("Today 4.25%")).toBeVisible();
-  await expect(lower.getByText("Deposits coming soon")).toHaveCount(2);
-  await expect(page.getByRole("region", { name: "Medium risk" }).getByText("Ondo USDY")).toBeVisible();
-
-  await expect(page.getByText("Kamino RWA USDC")).toHaveCount(0);
-  await page.getByRole("switch", { name: "Show higher-risk vaults" }).click();
-  await expect(page.getByRole("switch", { name: "Show higher-risk vaults" })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("region", { name: "Higher risk" }).getByText("Kamino RWA USDC")).toBeVisible();
-
-  await page.getByRole("radio", { name: "USDT" }).click();
-  await expect(page.getByText("Jupiter Lend USDT")).toBeVisible();
-  await expect(page.getByText("Ondo USDY")).toHaveCount(0);
-  await expect(recommended).toHaveCount(0);
-
+  // Cut in round 1: compare-only vaults, their filters and the DeFiLlama list.
+  for (const gone of ["Kamino", "Ondo", "Jupiter Lend USDT", "Deposits coming soon", "Coming soon", "Show higher-risk vaults", "DeFiLlama"]) {
+    await expect(page.getByText(gone)).toHaveCount(0);
+  }
+  await expect(page.getByRole("radiogroup", { name: "Filter vaults" })).toHaveCount(0);
   await expect(page.getByText(/Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
-  await expect(page.getByText(/Yields from DeFiLlama/)).toBeVisible();
+  await expect(page.getByText(/variable/).first()).toBeVisible();
 });
 
 test("explore: How we rate risk explains each tier and what it's based on", async ({ page }) => {
@@ -104,20 +97,18 @@ test("explore: How we rate risk explains each tier and what it's based on", asyn
   await expect(page.getByRole("button", { name: "How we rate risk" })).toBeFocused();
 });
 
-test("explore: when DeFiLlama is down, other rates say unavailable instead of a number", async ({ page }) => {
+test("explore: when DeFiLlama is down nothing changes, because no row depends on it", async ({ page }) => {
   await fakeApi(page, { "/api/yields": YIELDS_DOWN });
   await page.goto("/grow/explore");
-  await expect(page.getByRole("main").getByRole("status")).toContainText("DeFiLlama isn't answering");
-  await expect(page.getByRole("region", { name: "Lower risk" }).getByText("unavailable")).toHaveCount(2);
-  // The Jupiter Lend row still has its own source.
+  await expect(page.getByRole("main").getByRole("status")).toHaveCount(0);
+  await expect(page.getByText("unavailable")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Available in Splashz now" }).getByText("4.47%")).toBeVisible();
-  await expect(page.getByText(/DeFiLlama, updated/)).toHaveCount(0);
 });
 
 test("vault detail: Jupiter Lend USDC rate, average, risks; deposits off on devnet", async ({ page }) => {
   await signIn(page);
   await page.goto("/grow/explore");
-  await page.getByRole("region", { name: "Available in Splashz now" }).getByRole("link").click();
+  await page.getByRole("region", { name: "Available in Splashz now" }).getByRole("link", { name: /Earn on USDC/ }).click();
   await expect(page).toHaveURL(/\/grow\/jupiter-lend-usdc$/);
   await expect(page.getByRole("heading", { name: "Jupiter Lend USDC" })).toBeVisible();
   await expect(amount(page, "4.47%")).toBeVisible();
@@ -132,15 +123,11 @@ test("vault detail: Jupiter Lend USDC rate, average, risks; deposits off on devn
   await expect(page.getByText(/^Interest-based, not Shariah-compliant in our assessment\..*Splashz never holds your money\./)).toBeVisible();
 });
 
-test("vault detail: other vaults are information only, deposits coming soon", async ({ page }) => {
-  await page.goto("/grow/kamino-rwa-usdc");
-  await expect(page.getByRole("heading", { name: "Kamino RWA USDC" })).toBeVisible();
-  await expect(page.getByText("Higher risk")).toBeVisible();
-  await expect(page.getByText("6.60%")).toBeVisible();
-  await expect(page.getByText("Today 6.12% · variable")).toBeVisible();
-  await expect(page.getByText("US$ 30.7M")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add funds · coming soon" })).toBeDisabled();
-  await expect(page.getByText(/Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
+test("vault detail: the compare-only vaults cut in round 1 are 404s, not Coming soon pages", async ({ page }) => {
+  for (const slug of ["kamino-rwa-usdc", "kamino-steakhouse-usdc", "kamino-maple-usdc", "ondo-usdy", "jupiter-lend-usdt"]) {
+    const res = await page.goto(`/grow/${slug}`);
+    expect(res?.status(), slug).toBe(404);
+  }
 });
 
 test("an unknown vault is a 404", async ({ page }) => {
@@ -157,11 +144,11 @@ test("your Earn: honest empty state when there's no position", async ({ page }) 
   await expect(page.getByText("Mainnet only · live rates")).toBeVisible();
   await expect(page.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
   await expect(page.getByText("Earn works on mainnet only", { exact: true })).toBeVisible();
-  await expect(page.getByText("Pay from Earn", { exact: true })).toBeVisible();
-  // Same "Pay from Earn" line as the Grow tab.
-  await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
+  // Round 1: no Pay from Earn card (it isn't built; Me → What's next lists it).
+  await expect(page.getByText("Pay from Earn")).toHaveCount(0);
+  await expect(page.getByText("Coming soon")).toHaveCount(0);
   await expect(page.getByText(/NEXT_PUBLIC_PRIVY_APP_ID/)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Explore more vaults/ })).toHaveAttribute("href", "/grow/explore");
+  await expect(page.getByRole("link", { name: /Explore Earn/ })).toHaveAttribute("href", "/grow/explore");
   await expect(page.getByText(/^Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
 });
 
@@ -201,43 +188,48 @@ test("your Earn: the real position, and withdraw goes to the approve sheet; the 
   await expect(approve.getByRole("alert")).toContainText("watch-only test wallet");
 });
 
-test("Shariah funds: coming soon, licensed fund manager, nothing to buy", async ({ page }) => {
-  await page.goto("/grow/funds");
-  await expect(page.getByRole("heading", { name: "Shariah funds" }).first()).toBeVisible();
-  await expect(page.getByText("Licensed fund manager", { exact: true })).toHaveCount(3);
-  await expect(page.getByText("Coming soon").first()).toBeVisible();
-  await expect(page.getByText(/Earn on Jupiter Lend is not one of these funds\. Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
-  await expect(page.getByText(/MYRC/)).toHaveCount(0);
-  await expect(page.getByRole("button")).toHaveCount(0);
-  await expect(page.getByRole("textbox")).toHaveCount(0);
+test("Shariah funds: no fund is open, so the page is a 404 until FUNDS_ENABLED (round 1)", async ({ page }) => {
+  const res = await page.goto("/grow/funds");
+  expect(res?.status()).toBe(404);
+  // And nothing in Earn links to it.
+  await page.goto("/grow");
+  await expect(page.getByRole("link", { name: /Shariah funds/ })).toHaveCount(0);
+  await page.goto("/more");
+  await expect(page.getByRole("link", { name: /Funds/ })).toHaveCount(0);
 });
 
-test("More: every section, live links only, stubs labelled", async ({ page }) => {
+test("More: every section, live links only, nothing labelled Soon", async ({ page }) => {
   await page.goto("/more");
   await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
   for (const [name, href] of [
-    ["Deposit", "/add"],
+    ["Add", "/add"],
+    ["Send", "/send"],
+    ["Receive", "/receive"],
     ["Recipients", "/recipients"],
     ["Assets", "/assets"],
     ["Cash out", "/cash-out"],
+    ["Scan", "/scan"],
     ["Shops", "/shops"],
+    ["Zeke", "/zeke"],
+    ["Explore", "/grow/explore"],
+    ["Trade", "/trade"],
     ["Business", "/business"],
     ["Me", "/me"],
     ["Security", "/me/security"],
     ["Theme", "/me/theme"],
-    ["Verify once, coming soon", "/me/verify"],
-    ["Splashz Card, coming soon", "/card"],
-    ["Zeke's allowance, coming soon", "/zeke/allowance"],
-    ["Funds, coming soon", "/grow/funds"],
-    ["Explore", "/grow/explore"],
+    ["Splashz Card", "/card"],
   ] as const) {
     await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
   }
-  // Not built at all: labelled, and not links.
-  for (const name of ["Swap", "Bills", "Split bill"]) {
-    await expect(page.getByRole("group", { name: `${name}, coming soon` })).toBeVisible();
+  // Round 1: no "Soon" tiles at all. Swap, Bills, Verify once, Zeke's allowance and
+  // Funds are gone; Split bill waits for SPLIT_ENABLED; the Card tile has no badge.
+  await expect(page.getByText("Soon")).toHaveCount(0);
+  await expect(page.getByText("Coming soon")).toHaveCount(0);
+  await expect(page.getByRole("group")).toHaveCount(0);
+  for (const name of ["Deposit", "Swap", "Bills", "Split bill", "Funds", "Verify once", "Zeke's allowance"]) {
     await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
   }
+  await expect(page.locator("[data-tile]")).toHaveCount(16);
   await page.getByRole("link", { name: "Explore", exact: true }).click();
   await expect(page).toHaveURL(/\/grow\/explore$/);
 });

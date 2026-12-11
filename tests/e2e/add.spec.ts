@@ -33,7 +33,7 @@ test("signed out: asks to sign in and says Splashz never holds your money", asyn
   await page.goto("/add");
   await expect(page.getByText("Sign in to add money")).toBeVisible();
   await expect(page.getByText("Splashz never holds your money.")).toBeVisible();
-  await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
+  await expect(page.getByText("Sign-in isn't available right now. Try again in a few minutes.")).toBeVisible();
 });
 
 test("your address, an empty deposits list, and the honest check copy", async ({ page }) => {
@@ -51,10 +51,9 @@ test("your address, an empty deposits list, and the honest check copy", async ({
   await expect(page.getByRole("link", { name: "Show my Solana address" })).toHaveAttribute("href", "/receive");
   // Devnet: no Jupiter, so no convert section at all.
   await expect(page.getByRole("heading", { name: "Convert to USDC?" })).toHaveCount(0);
-  // Card and Apple Pay top-up is mainnet only and flagged off: Coming soon, no buttons.
-  const card = page.getByRole("region", { name: "With a debit card or Apple Pay" });
-  await expect(card.getByText("Coming soon")).toBeVisible();
-  await expect(card.getByRole("button")).toHaveCount(0);
+  // Card and Apple Pay top-up is mainnet only and flagged off: the section isn't shown at all (round 1).
+  await expect(page.getByRole("region", { name: "With a debit card or Apple Pay" })).toHaveCount(0);
+  await expect(page.getByText("Buy USDC with your card")).toHaveCount(0);
 });
 
 test("deposits: checking, ready and not accepted; an unknown source asks where it came from", async ({ page }) => {
@@ -147,15 +146,15 @@ test("convert to USDC: only liquid tokens, approve sheet, and the test wallet ca
   await expect(s.getByRole("alert")).toContainText("watch-only test wallet");
 });
 
-test("ways to add: Hata and BLOX guides, a friend, card coming soon", async ({ page }) => {
+test("ways to add: Hata and BLOX guides, a friend; no card row while top-up is off", async ({ page }) => {
   await signIn(page);
   await page.goto("/add");
   const ways = page.getByRole("region", { name: "Ways to add" });
   await expect(ways.getByRole("link", { name: /From my own wallet/ })).toHaveAttribute("href", "/add/link");
   await expect(ways.getByRole("link", { name: /From a friend.*@sky/ })).toHaveAttribute("href", "/receive");
-  const card = ways.locator('[aria-disabled="true"]');
-  await expect(card).toContainText("Card or Apple Pay");
-  await expect(card).toContainText("Coming soon");
+  await expect(ways.locator('[aria-disabled="true"]')).toHaveCount(0);
+  await expect(ways.getByText("Card or Apple Pay")).toHaveCount(0);
+  await expect(ways.getByText("Coming soon")).toHaveCount(0);
 
   // Hata comes first and is marked the easiest way in.
   const hataRow = ways.getByRole("button", { name: /From Hata/ });

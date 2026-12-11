@@ -87,9 +87,15 @@ describe("filters, grouping and display", () => {
   });
 
   it("groups lower, medium, higher in that order and drops empty groups", () => {
-    const groups = groupByRisk(VAULTS);
-    expect(groups.map((g) => g.risk)).toEqual(["lower", "medium", "higher"]);
-    expect(groupByRisk(filterVaults(VAULTS, "lower", true)).map((g) => g.risk)).toEqual(["lower"]);
+    // The real list is Jupiter Lend USDC alone (round 1), so only "lower" is left.
+    expect(groupByRisk(VAULTS).map((g) => g.risk)).toEqual(["lower"]);
+    const mixed = [
+      { ...VAULTS[0]!, slug: "a", risk: "higher" as const },
+      { ...VAULTS[0]!, slug: "b", risk: "lower" as const },
+      { ...VAULTS[0]!, slug: "c", risk: "medium" as const },
+    ];
+    expect(groupByRisk(mixed).map((g) => g.risk)).toEqual(["lower", "medium", "higher"]);
+    expect(groupByRisk(filterVaults(mixed, "lower", true)).map((g) => g.risk)).toEqual(["lower"]);
   });
 
   it("formats rates, or says unavailable", () => {

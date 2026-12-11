@@ -93,6 +93,26 @@ test("an unknown saved theme falls back to Clean", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-palette", "clean");
 });
 
+test("Home hydrates cleanly, so the theme set before paint survives React taking over", async ({ page }) => {
+  // Home is prerendered at build time. A hydration mismatch (the greeting
+  // once baked in the build machine's hour) makes React throw the server HTML
+  // away and re-render, which strips what the boot script put on <html>.
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => localStorage.setItem("splashz-theme", "midnight"));
+  await page.goto("/");
+  // The greeting is client-only: it shows once React has hydrated.
+  await expect(page.getByText(/^Good (morning|afternoon|evening)$/)).toBeVisible();
+  await expect(page.getByText("Hello", { exact: true })).toHaveCount(0);
+  expect(errors.filter((e) => /hydrat|react error #4(18|23|25)/i.test(e))).toEqual([]);
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "midnight");
+  expect(await page.locator("html").evaluate((el) => el.classList.contains("js"))).toBe(true);
+  expect(await page.locator(".hero").evaluate((el) => getComputedStyle(el).backgroundImage)).toMatch(/gradient/);
+});
+
 test("/me/appearance redirects to /me/theme", async ({ page }) => {
   await page.goto("/me/appearance");
   await expect(page).toHaveURL(/\/me\/theme$/);

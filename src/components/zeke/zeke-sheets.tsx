@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
-import { Camera, ChatCircleDots, FilePdf, Images, Info, Microphone, Paperclip, QrCode, ShieldCheck, Stop, Translate, Trash, Wallet, X } from "@/components/icons";
+import { Camera, ChatCircleDots, FilePdf, Images, Info, Microphone, Paperclip, ShieldCheck, Stop, Translate, Trash, Wallet, X } from "@/components/icons";
 import { Sheet } from "@/components/glass/sheet";
 import { Orb } from "@/components/glass/orb";
-import { PillButton, PillLink } from "@/components/glass/pill-button";
+import { PillButton } from "@/components/glass/pill-button";
 import { CLEAR_CHAT_EVENT, pickRecorderType, type ClientCaps } from "@/components/zeke/zeke-client";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { zekeText, type Lang } from "@/lib/zeke/copy";
@@ -358,20 +358,6 @@ export function UploadSheet({
             </button>
           </li>
         ))}
-        <li>
-          <div aria-disabled="true" className="glass flex min-h-16 w-full items-center gap-3 p-3 text-left opacity-60">
-            <Orb tone="violet" size="md">
-              <QrCode size={22} weight="fill" />
-            </Orb>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-semibold">A friend&apos;s Splashz QR</span>
-              <span className="block text-[13px] text-sub">Zeke sets up the transfer</span>
-            </span>
-            <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-              Coming soon
-            </span>
-          </div>
-        </li>
       </ul>
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} tabIndex={-1} aria-hidden="true" />
       <input ref={photos} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={pick} tabIndex={-1} aria-hidden="true" />
@@ -437,9 +423,6 @@ export function HowZekeWorks({ chat = true }: { chat?: boolean }) {
             </li>
           ))}
         </ul>
-        <PillLink href="/zeke/allowance" variant="secondary" className="mt-2 w-full">
-          Preview Zeke&apos;s allowance (design only)
-        </PillLink>
         {signedIn ? (
           <div className="mt-3 border-t border-line pt-3">
             <p className="flex items-start gap-3 text-[13px] text-sub">

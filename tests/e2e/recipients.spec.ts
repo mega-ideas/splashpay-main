@@ -28,10 +28,10 @@ const assessment = (over: Record<string, unknown> = {}) => ({
 test("signed out: asks to sign in, says it isn't set up here", async ({ page }) => {
   await page.goto("/recipients");
   await expect(page.getByRole("heading", { name: "Sign in to see your recipients" })).toBeVisible();
-  await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
+  await expect(page.getByText("Sign-in isn't available right now. Try again in a few minutes.")).toBeVisible();
 });
 
-test("recipients: contacts open Send prefilled; exchanges need a signature; banks are coming soon", async ({ page }) => {
+test("recipients: contacts open Send prefilled; exchanges need a signature; no bank promise", async ({ page }) => {
   await signIn(page);
   await page.goto("/recipients");
   const contacts = page.getByRole("list", { name: "Splashz contacts" });
@@ -40,8 +40,10 @@ test("recipients: contacts open Send prefilled; exchanges need a signature; bank
   await expect(contacts).toContainText(`Sent before · Splashz user · ··${AISYAH_WALLET.slice(-4)}`);
 
   await expect(page.getByRole("link", { name: /Add recipient/ })).toHaveAttribute("href", "/recipients/new");
-  await expect(page.getByText("Pay a bank account by DuitNow")).toBeVisible();
-  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+  // Round 1: bank payouts aren't offered, so nothing says DuitNow or Coming soon.
+  await expect(page.getByText("Pay a bank account by DuitNow")).toHaveCount(0);
+  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Malaysian bank accounts/)).toHaveCount(0);
 
   // The watch-only test wallet can't sign the "it's me" message.
   await page.getByRole("button", { name: "Confirm it's you to see saved recipients" }).click();
@@ -130,7 +132,6 @@ test("add recipient: lookup, first-time warning, tick, and the test wallet can't
     },
   });
   await page.goto("/recipients/new");
-  await expect(page.getByRole("tab", { name: "Splashz user" })).toHaveAttribute("aria-selected", "true");
 
   const input = page.getByRole("textbox", { name: "Splashz @handle" });
   await input.fill("nobody");
@@ -306,11 +307,11 @@ test("server: save a recipient, then list it only with the proof", async ({ requ
   expect(await anon.json()).toEqual({ items: [], includesSaved: false });
 });
 
-test("add recipient: bank accounts are coming soon, with nothing to fill in", async ({ page }) => {
+test("add recipient: Splashz users only, no bank tab (round 1)", async ({ page }) => {
   await signIn(page);
   await page.goto("/recipients/new");
-  await page.getByRole("tab", { name: "Malaysian bank" }).click();
-  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Cash out to my own Hata or BLOX instead" })).toHaveAttribute("href", "/cash-out");
+  await expect(page.getByRole("tablist", { name: "Recipient type" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Malaysian bank" })).toHaveCount(0);
+  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: /handle/i })).toBeVisible();
 });

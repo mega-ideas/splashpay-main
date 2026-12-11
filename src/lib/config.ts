@@ -45,7 +45,22 @@ export const publicConfig = {
    * Staking itself still only works on mainnet (Jupiter has no devnet).
    */
   stakeSol: process.env.NEXT_PUBLIC_STAKE_SOL_ENABLED !== "false",
+  /**
+   * Parts of the app that aren't built or aren't signed (round 1, 11 Dec
+   * 2026). Each is off unless its NEXT_PUBLIC_*_ENABLED is "true"; off means
+   * no tile, tab or route, not a "Coming soon" screen. The server-side names
+   * (PERPS_ENABLED, ...) in src/server/env.ts switch the same things on for
+   * server-rendered pages; see src/server/flags.ts.
+   */
+  perps: process.env.NEXT_PUBLIC_PERPS_ENABLED === "true",
+  stocks: process.env.NEXT_PUBLIC_STOCKS_ENABLED === "true",
+  collect: process.env.NEXT_PUBLIC_COLLECT_ENABLED === "true",
+  split: process.env.NEXT_PUBLIC_SPLIT_ENABLED === "true",
+  funds: process.env.NEXT_PUBLIC_FUNDS_ENABLED === "true",
 } as const;
+
+/** The flags above that gate a whole part of the app. */
+export type FeatureFlag = "perps" | "stocks" | "collect" | "split" | "funds";
 
 /** Privy's chain id for the configured cluster. */
 export const privyChain = publicConfig.cluster === "mainnet-beta" ? "solana:mainnet" : "solana:devnet";

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { motion } from "motion/react";
 import {
   ArrowDown,
@@ -14,7 +14,6 @@ import {
   PaperPlaneTilt,
   Paperclip,
   PencilSimple,
-  Scan,
   ShieldCheck,
   Storefront,
 } from "@/components/icons";
@@ -42,11 +41,21 @@ import { solscanTx } from "@/lib/config";
 import { isTransferId, receiptPath } from "@/lib/transfers/receipt";
 import { greetName, initialsOf } from "@/lib/greet";
 import { shopSubtitle, type ShopsResponse } from "@/lib/shops";
-import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, P2PWidget, WIDGETS, useWidgetPrefs, type WidgetId } from "@/components/home/widgets";
+import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, WIDGETS, useWidgetPrefs, type WidgetId } from "@/components/home/widgets";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+// Home is prerendered at build time, so the hour can't come from the server:
+// it would bake in the build machine's clock (UTC on CI and Vercel) and then
+// disagree with the phone, and React would throw the server HTML away on that
+// hydration error, taking the theme set before paint with it. The server
+// snapshot is a neutral "Hello"; the phone's own hour takes over on hydration.
+const noSubscribe = () => () => {};
+function useGreeting() {
+  return useSyncExternalStore(noSubscribe, () => greeting(), () => "Hello");
 }
 
 // Each icon has its own small motion (components/motion/action-icons).
@@ -105,7 +114,7 @@ function BalanceCard({ address }: { address: string }) {
             ))}
           </div>
         </div>
-        <div className="mt-1 min-h-[56px]">
+        <Link href="/assets" aria-label="See your assets" className="press mt-1 block min-h-[56px] rounded-2xl">
           {hidden ? (
             <p className="amount text-[52px] leading-[1.05]" aria-label="Balance hidden">
               ••••••
@@ -121,7 +130,7 @@ function BalanceCard({ address }: { address: string }) {
           ) : (
             <p className="text-[15px] text-sub">US$ view needs a CoinGecko rate.</p>
           )}
-        </div>
+        </Link>
         <p className="mt-1.5 text-[13px] text-sub">
           {hidden ? "Balance hidden · " : null}
           {!hidden && unit === "MYR" && usdCents !== null ? `≈ US$${formatUnits(usdCents, 2)} · ` : null}
@@ -381,12 +390,11 @@ function Widget({ id, address }: { id: WidgetId; address: string | null }) {
       return <EarnWidget />;
     case "coins":
       return <CoinsWidget />;
-    case "p2p":
-      return <P2PWidget />;
   }
 }
 
 export function HomeScreen() {
+  const greet = useGreeting();
   const wallet = useSplashWallet();
   const signedIn = wallet.authenticated && wallet.address;
   // displayName comes from /api/me once the Me screen adds it; read it defensively.
@@ -412,20 +420,11 @@ export function HomeScreen() {
               {initials}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[12.5px] text-sub">{greeting()}</span>
+              <span className="block truncate text-[12.5px] text-sub">{greet}</span>
               <span className="block truncate text-[16px] font-semibold tracking-tight">{name}</span>
             </span>
           </Link>
           <NetworkChip />
-          <Link href="/scan" aria-label="Scan a QR" className="group grid h-11 w-11 shrink-0 place-items-center rounded-full">
-            <span
-              className="grid h-[42px] w-[42px] place-items-center rounded-full transition-transform duration-150 group-active:scale-90"
-              style={{ background: "var(--btn-primary)", color: "var(--btn-primary-text)", boxShadow: "var(--shadow)" }}
-              aria-hidden="true"
-            >
-              <Scan size={20} weight="bold" />
-            </span>
-          </Link>
           <ZekeButton />
         </header>
 

@@ -1,4 +1,4 @@
-// The Splashz app icon: the teal swirl mark (public/brand) on a white
+// The Splashz app icon: the Z mark with blue droplets (public/brand) on a white
 // tile. Used for the home-screen icon (iOS "Add to Home Screen"), the web
 // manifest and the favicon. Image files can't read CSS variables, so the
 // tile colours are written out here.

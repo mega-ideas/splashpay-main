@@ -1,7 +1,7 @@
 import { test, expect, signIn } from "./fixtures/api";
 
 // Copy rules from CLAUDE.md, checked on what users actually see.
-const PAGES = ["/", "/grow", "/market", "/zeke", "/send", "/receive", "/cash-out", "/add", "/card", "/me/security", "/me/theme", "/m/kopi-corner/t/7", "/shop/kopi-corner", "/scan", "/scan/duitnow", "/assets", "/assets/USDC", "/recipients", "/recipients/new", "/shops", "/business", "/more", "/me", "/grow/explore", "/grow/funds"];
+const PAGES = ["/", "/grow", "/market", "/zeke", "/send", "/receive", "/cash-out", "/add", "/card", "/me/security", "/me/theme", "/m/kopi-corner/t/7", "/shop/kopi-corner", "/scan", "/scan/duitnow", "/assets", "/assets/USDC", "/recipients", "/recipients/new", "/shops", "/business", "/more", "/me", "/grow/explore"];
 
 test.beforeEach(({}, info) => test.skip(info.project.name !== "light", "copy is the same in both themes"));
 
@@ -16,6 +16,8 @@ for (const path of PAGES) {
     expect(text).not.toMatch(/shariah[- ]compliant[^.]*MYRC/i);
     if (/card/i.test(text)) expect(text).not.toMatch(/card[^.]*non-custodial/i);
     expect(text).not.toMatch(/\bwe hold your|holds? your funds\b/i);
+    // Developer setting names never reach the screen (round 1, A3).
+    expect(text).not.toMatch(/NEXT_PUBLIC_|process\.env/);
   });
 }
 

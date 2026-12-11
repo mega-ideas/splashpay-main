@@ -95,7 +95,8 @@ test("How Zeke works: drafts only, photos can't give orders, Splashz never holds
   await expect(how.getByText("Photos can't give Zeke orders")).toBeVisible();
   await expect(how.getByText(/never pays an address read from one/)).toBeVisible();
   await expect(how.getByText("Splashz never holds your money")).toBeVisible();
-  await expect(how.getByRole("link", { name: /Preview Zeke's allowance/ })).toHaveAttribute("href", "/zeke/allowance");
+  // Round 1: no link to the allowance design; that route is a 404 until ZEKE_ALLOWANCE_ENABLED.
+  await expect(how.getByRole("link", { name: /allowance/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(how).toHaveCount(0);
 });
@@ -130,7 +131,8 @@ test("“Pay Aisyah RM50” → draft → approve sheet; the test wallet can't s
   await ask.fill("Pay Aisyah RM50");
   await page.getByRole("button", { name: "Send to Zeke" }).click();
 
-  expect(draftBody).toEqual({ source: "typed", text: "Pay Aisyah RM50" });
+  // The route handler runs asynchronously after the click: wait for it.
+  await expect.poll(() => draftBody).toEqual({ source: "typed", text: "Pay Aisyah RM50" });
   expect(draftProof).toBeTruthy();
   const card = page.getByLabel("Draft: RM 50.00 to @aisyah");
   await expect(card.getByText("Ready for you to approve")).toBeVisible();
@@ -390,11 +392,10 @@ test("without provider keys, the mic and paperclip look off and say so instead o
   await expect(sheet(page, "Upload to Zeke")).toHaveCount(0);
 });
 
-test("Zeke's allowance is design only", async ({ page }) => {
-  await page.goto("/zeke/allowance");
-  await expect(page.getByText("Zeke's allowance is coming soon")).toBeVisible();
-  await expect(page.getByText(/enforced by your wallet, not by the chat/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /Turn on allowance/ })).toBeDisabled();
+test("Zeke's allowance is a 404 until ZEKE_ALLOWANCE_ENABLED (round 1)", async ({ page }) => {
+  const res = await page.goto("/zeke/allowance");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("button", { name: /Turn on allowance/ })).toHaveCount(0);
 });
 
 // The real server, no browser fakes: a throwaway key signs the wallet proof.

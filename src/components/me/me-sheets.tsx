@@ -2,29 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  AddressBook,
-  CurrencyCircleDollar,
-  Eye,
-  Gauge,
-  GearSix,
-  HandCoins,
-  Headset,
-  Key,
-  Lightning,
-  LinkSimple,
-  Question,
-  ShieldCheck,
-  Sparkle,
-} from "@/components/icons";
+import { AddressBook, CurrencyCircleDollar, Gauge, GearSix, Key, LinkSimple, Question, ShieldCheck, Sparkle } from "@/components/icons";
 import { Sheet } from "@/components/glass/sheet";
 import { PillButton } from "@/components/glass/pill-button";
-import { SoonChip } from "@/components/grow/bits";
 import { Row } from "@/components/me/me-list";
 import { ringgitShort } from "@/components/me/profile";
 import { dailyCapSen } from "@/lib/limits";
 import { publicConfig } from "@/lib/config";
-import { PAY_FROM_EARN } from "@/lib/yields";
 import { zekeHref } from "@/lib/zeke/context";
 
 const ROUND = "glass press grid h-11 w-11 shrink-0 place-items-center rounded-full";
@@ -61,7 +45,6 @@ function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       <div>
         <Row first href={zekeHref("/me")} tone="accent" icon={<Sparkle size={20} weight="fill" />} title="Ask Zeke" hint="Answers in plain words" />
         <Row href="/me/security" tone="teal" icon={<Key size={20} weight="fill" />} title="Your keys and recovery" hint="Sign-in methods, backup, export key" />
-        <Row tone="ink" icon={<Headset size={20} weight="fill" />} title="Contact support" hint="Chat with a person" value={<SoonChip />} />
       </div>
       <p className="mt-2 px-1 text-[13px] text-sub">Splashz will never ask for your private key.</p>
       <PillButton variant="ghost" className="mt-2 w-full" onClick={onClose}>
@@ -71,24 +54,17 @@ function HelpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/**
- * Payment settings: the ones that exist today (daily limit, linked wallet,
- * saved recipients, display currency) and the ones still to come, labelled.
- */
+/** Payment settings: only the ones that exist today (daily limit, linked wallet, saved recipients, display currency). */
 export function PaymentSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const cap = ringgitShort(dailyCapSen(publicConfig.cluster));
   return (
     <Sheet open={open} onClose={onClose} title="Payment settings">
       <SheetHeading title="Payment settings" body="You approve every payment. Nothing leaves your wallet until you confirm." />
       <div>
-        <Row first href="/me/verify" tone="blue" icon={<Gauge size={20} weight="fill" />} title="Daily limit" hint="Verify once to raise it (coming soon)" value={`${cap} a day`} />
+        <Row first tone="blue" icon={<Gauge size={20} weight="fill" />} title="Daily limit" hint="The most you can send in a day" value={`${cap} a day`} />
         <Row href="/add/link" tone="violet" icon={<LinkSimple size={20} weight="bold" />} title="Link your wallet" hint="Phantom or another wallet you own" />
         <Row href="/recipients" tone="green" icon={<AddressBook size={20} weight="fill" />} title="Recipients" hint="People and wallets you've saved" />
         <Row tone="ink" icon={<CurrencyCircleDollar size={20} weight="fill" />} title="Display currency" hint="Prices by CoinGecko" value={<span className="font-semibold text-ink">MYR</span>} />
-        <Row tone="gold" icon={<Lightning size={20} weight="fill" />} title={PAY_FROM_EARN.title} hint={PAY_FROM_EARN.body} value={<SoonChip label="Soon" />} />
-        {/* Nothing reads this view yet, so it isn't a working switch: Soon. */}
-        <Row tone="teal" icon={<Eye size={20} weight="fill" />} title="Crypto details" hint="Show tokens, networks and addresses" value={<SoonChip label="Soon" />} />
-        <Row href="/zeke/allowance" tone="violet" icon={<HandCoins size={20} weight="fill" />} title="Zeke's allowance" hint="Zeke drafts; you approve" value={<SoonChip label="Soon" />} />
       </div>
       <PillButton variant="ghost" className="mt-2 w-full" onClick={onClose}>
         Close

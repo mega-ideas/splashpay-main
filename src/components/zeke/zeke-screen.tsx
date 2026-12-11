@@ -768,11 +768,9 @@ function ZekeChat({ caps, address, suggestion, mode }: { caps: ClientCaps; addre
         <div ref={end} className="h-56" aria-hidden="true" />
       </div>
 
-      {/* Solid band from the composer down behind the nav, so the thread never shows through. */}
-      <div
-        className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[440px] px-4 pt-2 pb-[calc(92px+env(safe-area-inset-bottom))]"
-        style={{ background: "var(--bg-base)" }}
-      >
+      {/* The composer sits 12px above the nav pill; a solid band runs from it down behind the nav, so the thread never shows through. */}
+      <div className="fixed inset-x-0 bottom-[calc(22px+72px+12px+env(safe-area-inset-bottom))] z-30 mx-auto w-full max-w-[440px] px-4 pt-2" style={{ background: "var(--bg-base)" }}>
+        <div aria-hidden="true" className="absolute inset-x-0 top-full -z-10" style={{ height: "calc(22px + 72px + 12px + env(safe-area-inset-bottom))", background: "var(--bg-base)" }} />
         {note ? (
           <p role="status" className="mb-2 rounded-2xl px-3 py-2 text-[13px] font-semibold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
             {note}

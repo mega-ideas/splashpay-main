@@ -48,6 +48,33 @@ test.describe("design screenshots", { tag: "@screens" }, () => {
     });
   }
 
+  // Round 1: Me with the "What's next" sheet open, and the Pay and Trade navs at
+  // 320 px (iPhone 15 with Display Zoom), the narrowest width we support.
+  test("me: What's next sheet", async ({ page }, info) => {
+    await signIn(page);
+    await page.goto("/me");
+    await settle(page);
+    await page.getByRole("button", { name: "What's next" }).click();
+    await expect(page.getByRole("dialog", { name: "What's next" })).toBeVisible();
+    await page.waitForTimeout(400);
+    const dir = OUT(info.project.name);
+    mkdirSync(dir, { recursive: true });
+    await page.screenshot({ path: path.join(dir, "me-whats-next.png") });
+  });
+
+  test("nav at 320 px: Pay and Trade", async ({ page }, info) => {
+    await page.setViewportSize({ width: 320, height: 693 });
+    await signIn(page);
+    const dir = OUT(info.project.name);
+    mkdirSync(dir, { recursive: true });
+    await page.goto("/");
+    await settle(page);
+    await page.screenshot({ path: path.join(dir, "nav-320-pay.png") });
+    await page.goto("/trade");
+    await settle(page);
+    await page.screenshot({ path: path.join(dir, "nav-320-trade.png") });
+  });
+
   // Each theme (D56) in this project's light or dark: Home, the approve sheet
   // and Card. Saved as theme-<palette>-<screen>.png.
   for (const palette of ["clean", "lime", "midnight", "coral"]) {

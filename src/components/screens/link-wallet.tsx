@@ -219,11 +219,8 @@ function SafetyNote() {
   );
 }
 
-const WALLETS: Array<{ id: "phantom" | "metamask" | "binance_web3"; name: string; tone: OrbTone; ready: boolean }> = [
-  { id: "phantom", name: "Phantom", tone: "violet", ready: true },
-  { id: "metamask", name: "MetaMask", tone: "gold", ready: false },
-  { id: "binance_web3", name: "Binance Web3 Wallet", tone: "ink", ready: false },
-];
+/** Wallets you can link today. Others aren't listed until they work (round 1). */
+const WALLETS: Array<{ id: "phantom" | "metamask" | "binance_web3"; name: string; tone: OrbTone; ready: boolean }> = [{ id: "phantom", name: "Phantom", tone: "violet", ready: true }];
 
 /** In Splash: pick a wallet, get a one-time code, open it in the wallet. */
 function StartLink() {
@@ -283,7 +280,7 @@ function StartLink() {
           </PillButton>
         ) : (
           <p className="mt-3 rounded-2xl px-3 py-2 text-[13px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-            Sign-in isn&apos;t set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID).
+            Sign-in isn&apos;t available right now. Try again in a few minutes.
           </p>
         )}
       </GlassCard>

@@ -1,5 +1,11 @@
+import type { Locator } from "@playwright/test";
 import { test, expect, signIn, fakeApi, defaults } from "./fixtures/api";
 import { amount, sheet } from "./fixtures/ui";
+
+const EARN_SHARIAH = "Interest-based, not Shariah-compliant in our assessment";
+
+/** The rendered font size of an element, in CSS px. */
+const fontPx = (l: Locator) => l.evaluate((el) => Number(getComputedStyle(el).fontSize.replace("px", "")));
 
 test("live rate and 30-day average, risk copy, deposits off on devnet", async ({ page }) => {
   await signIn(page);
@@ -15,50 +21,61 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   // Mainnet only is a small chip; the reason sits under the buttons.
   await expect(page.getByText("Mainnet only · live rates")).toBeVisible();
   await expect(page.getByText("Earn works on mainnet only", { exact: true })).toBeVisible();
-  // One meaning for the rate: the 30-day average is big, today's rate small.
-  await expect(amount(page, "4.47%")).toBeVisible();
-  await expect(page.getByText("a year · 30-day avg")).toBeVisible();
-  await expect(page.getByText("Today 3.25% · variable, on Jupiter Lend")).toBeVisible();
+  // Round 1: before a deposit the hero is a plain ask with a one-day example (RM 1,000 at the
+  // 30-day average of 4.47%: 100000 × 447 / 3,650,000 sen = 12.24, rounded down to RM 0.12).
+  const title = page.getByText("Put your USDC to work", { exact: true });
+  await expect(title).toBeVisible();
+  await expect(page.getByText("RM 1,000 would earn about RM 0.12 a day at today's rate")).toBeVisible();
+  // One small rate line, and the percentage is never the largest text on the hero.
+  const rateLine = page.getByText(/^4\.47% a year · 30-day average · variable · Jupiter Lend/);
+  await expect(rateLine).toBeVisible();
+  expect(await fontPx(rateLine)).toBeLessThan(await fontPx(title));
+  await expect(page.locator('[aria-label="4.47%"]')).toHaveCount(0);
   const jl = page.getByRole("link", { name: /Jupiter Lend USDC/ });
   await expect(jl.getByText("4.47%")).toBeVisible();
   await expect(jl.getByText("Today 3.25%")).toBeVisible();
-  // Before a deposit: an integer estimate in RM, labelled as one.
-  await expect(page.getByText("About RM 32.50 a year on RM 1,000 at today's rate")).toBeVisible();
-  await expect(page.getByText("Estimate. Rates change; not guaranteed.")).toBeVisible();
+  await expect(page.getByText(/About RM .* a year on RM 1,000/)).toHaveCount(0);
   await expect(page.getByText("In your own wallet · you sign every move · withdraw any time")).toBeVisible();
   await expect(page.getByText(/^Interest-based, not Shariah-compliant in our assessment\..*Splashz never holds your money\..*DeFiLlama\.$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add USDC" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Withdraw" })).toBeDisabled();
   expect(asked).toContain("owner=");
 
-  // Not-yet-real features say Coming soon; the vault row says what's true.
-  await expect(page.getByText("Pay from Earn", { exact: true })).toBeVisible();
-  await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
-  // Stake SOL is live (D50), so only Pay from Earn says Coming soon.
-  await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(1);
-  // Earn on stablecoins: the real vault count; the range only from reported rates
-  // (DeFiLlama is down in the fixtures, so only Jupiter Lend USDC's 4.47%).
-  await expect(page.getByText("6 Solana vaults · 4.47% a year")).toBeVisible();
-  await expect(page.getByText("Compare vaults by risk before you put any money in. Your money stays in your wallet.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Explore vaults" })).toHaveAttribute("href", "/grow/explore");
+  // Round 1: nothing on Earn says Coming soon. Pay from Earn and Shariah funds are gone;
+  // Discover has Earn on USDC and Stake SOL (D50), both live.
+  await expect(page.getByText("Pay from Earn")).toHaveCount(0);
+  await expect(page.getByText("Shariah funds")).toHaveCount(0);
+  await expect(page.getByText("Coming soon")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Earn on USDC/ })).toContainText("4.47% a year · 30-day avg · Jupiter Lend");
+  await expect(page.getByText("Read the risks before you put any money in. Your money stays in your wallet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Explore Earn" })).toHaveAttribute("href", "/grow/explore");
   await expect(page.getByText("Deposits coming soon")).toHaveCount(0);
   await expect(page.getByText("More vaults")).toHaveCount(0);
-  // No position: no Earn balance, no "Your vaults", no invented history.
+  // No position: no "Your Earn" balance, no "Your vaults", no invented history.
+  await expect(page.getByText("Your Earn", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Earn balance")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Your vaults" })).toHaveCount(0);
   await expect(page.getByText(/yesterday/)).toHaveCount(0);
 });
 
-test("with money in Earn: Earn balance in RM and US$, earned so far, and Your vaults", async ({ page }) => {
+test("with money in Earn: Your Earn leads with the balance in RM and US$, earned today, and Your vaults", async ({ page }) => {
   await signIn(page);
   await fakeApi(page, {
     "/api/earn": { ...defaults["/api/earn"], available: true, reason: null, position: { sharesBase: "195000000", underlyingBase: "200000000" }, earnedBase: "2500000" },
   });
   await page.goto("/grow");
-  await expect(page.getByText("Earn balance")).toBeVisible();
-  await expect(amount(page, "RM 838.00")).toBeVisible();
+  await expect(page.getByText("Your Earn", { exact: true })).toBeVisible();
+  const balance = amount(page, "RM 838.00");
+  await expect(balance).toBeVisible();
   await expect(page.getByText("≈ US$ 200.00")).toBeVisible();
+  // Under the balance: earned today in ringgit (an estimate at today's rate), then what the API reports.
+  await expect(page.getByText(/^Earned today \+RM \d+\.\d{2}$/)).toBeVisible();
   await expect(page.getByText(/^\+RM [\d.]+ earned so far$/)).toBeVisible();
+  const rateLine = page.getByText(/^4\.47% a year · 30-day average · variable · Jupiter Lend/);
+  await expect(rateLine).toBeVisible();
+  expect(await fontPx(balance)).toBe(52);
+  expect(await fontPx(rateLine)).toBeLessThan(52);
+  await expect(page.getByText(EARN_SHARIAH, { exact: true })).toBeVisible();
   await expect(page.getByText(/yesterday/)).toHaveCount(0);
   const yours = page.getByRole("region", { name: "Your vaults" });
   const row = yours.getByRole("link", { name: /Jupiter Lend USDC/ });
@@ -110,7 +127,9 @@ test("About Earn explains the risk and closes with Escape", async ({ page }) => 
   const s = sheet(page, "About Earn");
   await expect(s).toBeVisible();
   await expect(s.getByText(/Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
-  await expect(s.getByText(/licensed fund manager/)).toBeVisible();
+  // Round 1: no promise of Shariah funds; it says plainly there's no Shariah-compliant Earn option today.
+  await expect(s.getByText("Splashz offers no Shariah-compliant Earn option today.")).toBeVisible();
+  await expect(s.getByText(/coming soon/i)).toHaveCount(0);
   await expect(s.getByText(/Contracts can fail/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(s).toBeHidden();
@@ -129,6 +148,6 @@ test("when the rate source is down, it says so instead of showing a number", asy
   // Retry asks again; once Jupiter answers, the rate shows.
   await fakeApi(page, { "/api/earn": defaults["/api/earn"] });
   await page.getByRole("button", { name: "Retry" }).click();
-  await expect(amount(page, "4.47%")).toBeVisible();
+  await expect(page.getByText(/^4\.47% a year · 30-day average · variable · Jupiter Lend/)).toBeVisible();
   await expect(page.getByText("Rate unavailable")).toHaveCount(0);
 });

@@ -39,6 +39,13 @@ export interface SplashWallet {
   addFundsWithCard: (opts: { method: CardMethod; currency: TopUpCurrency; amount: number }) => Promise<"submitted" | "confirmed">;
 }
 
+/** What a user sees when sign-in isn't configured; the setting's name goes to the console in development only. */
+export const SIGN_IN_UNAVAILABLE = "Sign-in isn't available right now. Try again in a few minutes.";
+function signInUnavailable(): Error {
+  if (process.env.NODE_ENV !== "production") console.error("Sign-in isn't set up here: NEXT_PUBLIC_PRIVY_APP_ID is empty.");
+  return new Error(SIGN_IN_UNAVAILABLE);
+}
+
 const notConfigured: SplashWallet = {
   configured: false,
   ready: true,
@@ -49,14 +56,14 @@ const notConfigured: SplashWallet = {
   login: () => {},
   logout: async () => {},
   signAndSend: async () => {
-    throw new Error("Sign-in isn't set up here: NEXT_PUBLIC_PRIVY_APP_ID is empty.");
+    throw signInUnavailable();
   },
   signMessage: async () => {
-    throw new Error("Sign-in isn't set up here: NEXT_PUBLIC_PRIVY_APP_ID is empty.");
+    throw signInUnavailable();
   },
   exportKey: async () => {},
   addFundsWithCard: async () => {
-    throw new Error("Sign-in isn't set up here: NEXT_PUBLIC_PRIVY_APP_ID is empty.");
+    throw signInUnavailable();
   },
 };
 

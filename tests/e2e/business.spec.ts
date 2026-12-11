@@ -20,7 +20,7 @@ const WALK = [
   { path: "/business/shop/ready", title: "Your shop", next: "Done", step: null },
 ] as const;
 
-test("Splashz for business: set up a shop, B2B link-out, Treasury coming soon", async ({ page }) => {
+test("Splashz for business: set up a shop, B2B link-out; no Treasury card (round 1)", async ({ page }) => {
   await page.goto("/business");
   await expect(page.getByRole("heading", { name: "Splashz for business", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Get paid as a shop" })).toBeVisible();
@@ -33,8 +33,9 @@ test("Splashz for business: set up a shop, B2B link-out, Treasury coming soon", 
   await expect(open).toHaveAttribute("target", "_blank");
   await expect(page.getByRole("link", { name: "Email link" })).toHaveAttribute("href", /^mailto:\?subject=Splashz%20B2B/);
 
-  await expect(page.getByRole("heading", { name: "Splashz Treasury by Move Labs" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Verify business" })).toBeDisabled();
+  await expect(page.getByText(/Treasury/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Verify business" })).toHaveCount(0);
+  await expect(page.getByText("Coming soon")).toHaveCount(0);
 
   await expect(page.getByRole("link", { name: "Check my application" })).toHaveAttribute("href", "/business/shop/ready");
   await page.getByRole("link", { name: "Set up your shop" }).click();
@@ -85,9 +86,12 @@ test("verify: no documents or personal ID are taken; only the Splashz review is 
   await expect(checks.getByRole("listitem").filter({ hasText: "Owner identity" })).toContainText("Coming soon");
 });
 
-test("menu from a photo: the camera is off; the example is the labelled demo menu", async ({ page }) => {
+test("menu: typed in, no camera promise; the example is the labelled demo menu", async ({ page }) => {
   await page.goto("/business/shop/menu-photo");
-  await expect(page.getByRole("button", { name: "Take a photo" })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Type your menu" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take a photo" })).toHaveCount(0);
+  await expect(page.getByText("Snap your menu, Zeke drafts it")).toHaveCount(0);
+  await expect(page.getByText("Coming soon")).toHaveCount(0);
   await expect(page.getByText("Example: the menu of Demo shop by Move Labs")).toBeVisible();
   const example = page.getByRole("list", { name: "Example menu" });
   await expect(example.getByRole("listitem")).toHaveCount(5);

@@ -30,13 +30,24 @@ const SCREENS = [
   "/zeke",
 ] as const;
 
-type Fit = { overflowX: number; clipped: string[]; offscreen: string[]; underNav: string | null };
+type Fit = { overflowX: number; clipped: string[]; offscreen: string[]; underNav: string | null; focusUnderNav: string | null; textInNav: string[] };
 
 /** What doesn't fit: sideways scroll, cut-off single-line text that isn't meant
  * to truncate, controls outside the screen, and content stuck under the nav. */
 async function measure(page: import("@playwright/test").Page): Promise<Fit> {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.waitForTimeout(150);
+  // Widgets fill in after load (prices, activity, rates), so sit at the bottom
+  // and wait until the page stops growing: measuring a page that then grows
+  // under the nav would blame the layout for a slow fetch.
+  let last = -1;
+  for (let i = 0; i < 20; i++) {
+    const h = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      return document.documentElement.scrollHeight;
+    });
+    if (h === last) break;
+    last = h;
+    await page.waitForTimeout(250);
+  }
   return page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
@@ -69,16 +80,41 @@ async function measure(page: import("@playwright/test").Page): Promise<Fit> {
 
     // Scrolled to the bottom, the last thing on the page clears the floating nav.
     let underNav: string | null = null;
-    const nav = document.querySelector<HTMLElement>("nav[aria-label='Main']");
+    let focusUnderNav: string | null = null;
+    const textInNav: string[] = [];
+    const nav = document.querySelector<HTMLElement>("nav[aria-label='Main'], nav[aria-label='Trade']");
     const main = document.querySelector<HTMLElement>("main");
     if (nav && main && visible(nav)) {
-      const navTop = nav.getBoundingClientRect().top;
+      const navBox = nav.getBoundingClientRect();
+      const navTop = navBox.top;
       const items = Array.from(main.querySelectorAll<HTMLElement>("p, a, button, h2, h3, li")).filter(visible);
-      const last = items.reduce<HTMLElement | null>((a, b) => (!a || b.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? b : a), null);
+      const lowest = (els: HTMLElement[]) => els.reduce<HTMLElement | null>((a, b) => (!a || b.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? b : a), null);
+      const last = lowest(items);
       if (last && last.getBoundingClientRect().bottom > navTop + 1 && last.getBoundingClientRect().top < vh) underNav = label(last);
+
+      // The last focusable thing (a bottom bar's button, say) sits above the nav's top edge.
+      const focusables = Array.from(main.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])")).filter(visible);
+      const lastFocusable = lowest(focusables);
+      if (lastFocusable && lastFocusable.getBoundingClientRect().bottom > navTop + 1) focusUnderNav = label(lastFocusable);
+
+      // No text sits inside the nav's box: nothing shows between the round button and the pill.
+      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = (node.textContent ?? "").trim();
+        const parent = node.parentElement;
+        if (!text || !parent || !visible(parent) || nav.contains(node)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const r of Array.from(range.getClientRects())) {
+          if (r.width > 0 && r.height > 0 && r.bottom > navBox.top && r.top < navBox.bottom && r.right > navBox.left && r.left < navBox.right) {
+            textInNav.push(text.slice(0, 40));
+            break;
+          }
+        }
+      }
     }
 
-    return { overflowX: document.documentElement.scrollWidth - vw, clipped, offscreen, underNav };
+    return { overflowX: document.documentElement.scrollWidth - vw, clipped, offscreen, underNav, focusUnderNav, textInNav };
   });
 }
 
@@ -99,11 +135,42 @@ for (const d of DEVICES) {
         for (const c of fit.offscreen) problems.push(`${path}: off screen: ${c}`);
         for (const c of fit.clipped) problems.push(`${path}: text cut off: ${c}`);
         if (fit.underNav) problems.push(`${path}: under the nav: ${fit.underNav}`);
+        if (fit.focusUnderNav) problems.push(`${path}: focusable under the nav: ${fit.focusUnderNav}`);
+        for (const t of fit.textInNav) problems.push(`${path}: text inside the nav's box: ${t}`);
       }
       expect(problems).toEqual([]);
     });
   });
 }
+
+test("at 320 px every nav target is at least 44×44 and Scan is labelled Scan to pay", async ({ page }, info) => {
+  test.skip(info.project.name === "dark", "layout is the same in both themes");
+  await page.setViewportSize({ width: 320, height: 693 });
+  for (const path of ["/", "/trade"]) {
+    await page.goto(path);
+    const nav = page.getByRole("navigation", { name: path === "/trade" ? "Trade" : "Main" });
+    await expect(nav).toBeVisible();
+    const links = nav.getByRole("link");
+    const n = await links.count();
+    expect(n).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < n; i++) {
+      const box = await links.nth(i).boundingBox();
+      const name = await links.nth(i).getAttribute("aria-label") ?? (await links.nth(i).innerText());
+      expect(box, `${path} ${name}`).not.toBeNull();
+      expect(box!.width, `${path} ${name} width`).toBeGreaterThanOrEqual(44);
+      expect(box!.height, `${path} ${name} height`).toBeGreaterThanOrEqual(44);
+    }
+  }
+  await page.goto("/");
+  const scan = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Scan to pay" });
+  await expect(scan).toHaveAttribute("aria-label", "Scan to pay");
+  await expect(scan).toHaveAttribute("href", "/scan");
+  // The lit circle is 36 px, white icon on the accent.
+  const circle = scan.locator("span").first();
+  const box = await circle.boundingBox();
+  expect(Math.round(box!.width)).toBe(36);
+  expect(Math.round(box!.height)).toBe(36);
+});
 
 test("landscape iPhone 15 doesn't scroll sideways", async ({ page }, info) => {
   test.skip(info.project.name === "dark", "layout is the same in both themes");

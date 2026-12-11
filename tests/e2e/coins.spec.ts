@@ -132,13 +132,17 @@ test("All: every coin, chips only on ruled ones, choice kept in the address", as
   await expect(page.getByRole("link", { name: /Dogecoin/ })).toHaveCount(0);
 });
 
-test("old ?segment=top links still open Coins; other tabs have no Shariah filter", async ({ page }) => {
+test("old ?segment=top and ?segment=stocks links open Coins; Stablecoins has no Shariah filter", async ({ page }) => {
   await fakeCoins(page);
   await page.goto("/market?segment=top");
   await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("link", { name: /Solana/ })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Solana" })).toHaveCount(0);
-  await page.getByRole("tab", { name: "Stocks" }).click();
+  // Stocks waits for STOCKS_ENABLED (round 1): no tab, and an old link lands on Coins.
+  await expect(page.getByRole("tab", { name: "Stocks" })).toHaveCount(0);
+  await page.goto("/market?segment=stocks");
+  await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Stablecoins" }).click();
   await expect(page.getByRole("radiogroup", { name: "Which coins" })).toHaveCount(0);
   await expect(page.getByText(/^Shariah status:/)).toHaveCount(0);
 });

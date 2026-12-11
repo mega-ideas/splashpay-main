@@ -3,7 +3,7 @@
 import { networkFeeLabel } from "@/lib/fees";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bank, CaretRight, ClipboardText, Coins, Money, Plus, ShieldCheck, ShieldWarning, WarningCircle } from "@/components/icons";
+import { Bank, CaretRight, ClipboardText, Coins, Plus, ShieldCheck, ShieldWarning, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -194,28 +194,7 @@ function AddressSheet({
   );
 }
 
-/**
- * Cash at MoneyGram (v7 CashOut). Not built: there is no MoneyGram flow in
- * Splash, so this is "Coming soon" whether or not MONEYGRAM_ENABLED is set.
- */
-function MoneyGramRow({ flagOn }: { flagOn: boolean }) {
-  return (
-    <GlassCard data-rise className="flex min-h-[72px] items-center gap-3 p-3 opacity-80" aria-disabled="true" data-moneygram-flag={flagOn ? "on" : "off"}>
-      <Orb tone="ink" size="lg">
-        <Money size={24} weight="fill" />
-      </Orb>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[17px] font-bold">Cash at MoneyGram</span>
-        <span className="block text-[13px] text-sub">Pick up cash with your ID</span>
-      </span>
-      <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-neutral-bg)" }}>
-        Coming soon
-      </span>
-    </GlassCard>
-  );
-}
-
-export function CashOutScreen({ moneygramFlag = false, initialRoute = "hata" }: { moneygramFlag?: boolean; initialRoute?: ExchangeId }) {
+export function CashOutScreen({ initialRoute = "hata" }: { initialRoute?: ExchangeId }) {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
   const balances = useBalances(address);
@@ -372,8 +351,6 @@ export function CashOutScreen({ moneygramFlag = false, initialRoute = "hata" }: 
         </GlassCard>
       ) : null}
 
-      <MoneyGramRow flagOn={moneygramFlag} />
-
       <GlassCard data-rise strong className="flex flex-col items-center px-4 py-5 text-center">
         <label htmlFor="cashout-amount" className="text-[14px] text-sub">
           Amount
@@ -459,20 +436,6 @@ export function CashOutScreen({ moneygramFlag = false, initialRoute = "hata" }: 
               </li>
             );
           })}
-          <li>
-            <div className="flex min-h-[72px] items-center gap-3 py-3 opacity-70" aria-disabled="true">
-              <Orb tone="ink" size="lg">
-                <Bank size={24} weight="fill" />
-              </Orb>
-              <span className="flex-1">
-                <span className="block text-[17px] font-bold">Straight to my bank</span>
-                <span className="block text-[13px] text-sub">BLOX cash-out · 1.1% fee</span>
-              </span>
-              <span className="rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-neutral-bg)" }}>
-                Soon
-              </span>
-            </div>
-          </li>
         </ul>
       </GlassCard>
 

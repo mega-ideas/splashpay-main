@@ -5,11 +5,11 @@ import { CaretRight, CheckCircle, Compass, Plant } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
-import { MainnetChip, PayFromEarnCard, TagChip, TrustLine } from "@/components/grow/bits";
+import { MainnetChip, TagChip, TrustLine } from "@/components/grow/bits";
 import { CountAmount, RateUnavailable } from "@/components/grow/rate-count";
 import { formatBps } from "@/lib/earn";
 import { formatRinggit, usdBaseToSen } from "@/lib/money";
-import { EARN_BLOCK_TEXT, EARN_RISK, EARN_RISK_POINTS, EARN_SHARIAH_LABEL, VAULTS, asOfText, dailyEarnSen, rateDisplay } from "@/lib/yields";
+import { EARN_BLOCK_TEXT, EARN_RISK, EARN_RISK_POINTS, EARN_SHARIAH_LABEL, asOfText, dailyEarnSen, rateDisplay } from "@/lib/yields";
 
 export function YourEarnScreen() {
   const state = useEarn();
@@ -80,8 +80,6 @@ export function YourEarnScreen() {
 
       <EarnActions state={state} addLabel="Add" />
 
-      <PayFromEarnCard />
-
       <GlassCard className="p-4">
         <h2 className="text-[16px] font-bold">Good to know</h2>
         <ul className="mt-2 flex flex-col gap-2">
@@ -100,8 +98,8 @@ export function YourEarnScreen() {
             <Compass size={20} weight="fill" />
           </Orb>
           <span className="flex-1">
-            <span className="block text-[16px] font-bold">Explore more vaults</span>
-            <span className="block text-[13px] text-sub">{VAULTS.length} vaults sorted by risk</span>
+            <span className="block text-[16px] font-bold">Explore Earn</span>
+            <span className="block text-[13px] text-sub">Earn on USDC and Stake SOL</span>
           </span>
           <CaretRight size={16} className="text-sub" aria-hidden="true" />
         </Link>

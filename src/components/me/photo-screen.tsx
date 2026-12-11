@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, CheckCircle, ImageSquare, LockSimple, Sparkle, Trash } from "@/components/icons";
+import { Camera, CheckCircle, ImageSquare, LockSimple, Trash } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillLink } from "@/components/glass/pill-button";
 import { ProfileAvatar } from "@/components/me/avatar";
 import { useAvatar, writeDevice } from "@/components/me/device-store";
 import { AVATAR_KEY, AVATAR_SIZE, MAX_AVATAR_CHARS, coverCrop, photoProblem } from "@/components/me/profile";
-import { SoonChip } from "@/components/grow/bits";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useJson } from "@/lib/client/hooks";
 import { cn } from "@/lib/cn";
@@ -121,13 +120,6 @@ export function PhotoScreen() {
           <span className="flex-1 text-[16px] font-semibold">Choose from library</span>
           <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={busy} />
         </label>
-        <div className={cn(optionCls, "border-t border-line")} aria-disabled="true">
-          <Orb tone="violet" size="md">
-            <Sparkle size={20} weight="fill" />
-          </Orb>
-          <span className="flex-1 text-[16px] font-semibold text-sub">Use an NFT from my wallet</span>
-          <SoonChip label="Soon" />
-        </div>
         {photo ? (
           <button type="button" onClick={remove} className={cn(optionCls, "border-t border-line")}>
             <Orb tone="red" size="md">

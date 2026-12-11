@@ -17,11 +17,12 @@ import { coinHref, formatPct, formatPrice, trendOf, type MarketListResponse } fr
 import { cn } from "@/lib/cn";
 
 /**
- * Trade's Home: the Spot / Perpetual choice (Shariah screening on the left,
- * not Shariah-compliant on the right), the person's level, today's coins,
- * and doors to Collectibles and Earn.
+ * Trade's Home: Spot (Shariah screening per coin), today's coins and a door to
+ * Earn. With PERPS_ENABLED, Perpetual sits beside Spot (not Shariah-compliant)
+ * and the one-time experience question runs; with COLLECT_ENABLED there's a
+ * door to Collectibles. Both are off by default (round 1).
  */
-export function TradeHome() {
+export function TradeHome({ perps = false, collect = false }: { perps?: boolean; collect?: boolean }) {
   const level = useTradeLevel();
   const [change, setChange] = useState(false);
   const list = useJson<MarketListResponse>("/api/market?segment=top&vs=myr", {
@@ -31,11 +32,11 @@ export function TradeHome() {
 
   return (
     <RiseIn className="flex flex-col gap-4">
-      <LevelGate />
+      {perps ? <LevelGate /> : null}
       <TabHeader title="Trade" />
 
-      <div data-rise className="grid grid-cols-2 gap-2.5">
-        <Link href="/market" className="press flex min-h-[196px] flex-col rounded-[24px] p-4" style={{ background: "var(--chip-green-bg)" }}>
+      <div data-rise className={cn("grid gap-2.5", perps ? "grid-cols-2" : "grid-cols-1")}>
+        <Link href="/market" className={cn("press flex flex-col rounded-[24px] p-4", perps ? "min-h-[196px]" : "min-h-[140px]")} style={{ background: "var(--chip-green-bg)" }}>
           <Orb tone="green" size="md">
             <ShieldCheck size={22} weight="fill" />
           </Orb>
@@ -45,19 +46,21 @@ export function TradeHome() {
             Shariah screening
           </span>
         </Link>
-        <Link href="/trade/perps" className="press flex min-h-[196px] flex-col rounded-[24px] p-4" style={{ background: "var(--chip-red-bg)" }}>
-          <Orb tone="red" size="md">
-            <Lightning size={22} weight="fill" />
-          </Orb>
-          <span className="mt-auto text-[20px] font-bold tracking-tight">Perpetual</span>
-          <span className="mt-0.5 text-[13px] text-sub">Long or short with leverage on Jupiter Perps.</span>
-          <span className="mt-2 w-fit whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "var(--surface)", color: "var(--red-text)" }}>
-            Not Shariah-compliant
-          </span>
-        </Link>
+        {perps ? (
+          <Link href="/trade/perps" className="press flex min-h-[196px] flex-col rounded-[24px] p-4" style={{ background: "var(--chip-red-bg)" }}>
+            <Orb tone="red" size="md">
+              <Lightning size={22} weight="fill" />
+            </Orb>
+            <span className="mt-auto text-[20px] font-bold tracking-tight">Perpetual</span>
+            <span className="mt-0.5 text-[13px] text-sub">Market data for Jupiter Perps. Splashz places no trades.</span>
+            <span className="mt-2 w-fit whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "var(--surface)", color: "var(--red-text)" }}>
+              Not Shariah-compliant
+            </span>
+          </Link>
+        ) : null}
       </div>
 
-      {level ? (
+      {perps && level ? (
         <GlassCard className="flex items-center gap-3 px-4 py-2">
           <span className="min-w-0 flex-1 text-[14px]">
             <span className="text-sub">Your level · </span>
@@ -122,14 +125,16 @@ export function TradeHome() {
         </GlassCard>
       </section>
 
-      <div data-rise className="grid grid-cols-2 gap-2.5">
-        <Link href="/trade/collectibles" className="glass press flex flex-col gap-2 p-4">
-          <Orb tone="pink" size="md">
-            <Cards size={22} weight="fill" />
-          </Orb>
-          <span className="text-[16px] font-semibold">Collectibles</span>
-          <span className="text-[12.5px] text-sub">Trading cards · coming soon</span>
-        </Link>
+      <div data-rise className={cn("grid gap-2.5", collect ? "grid-cols-2" : "grid-cols-1")}>
+        {collect ? (
+          <Link href="/trade/collectibles" className="glass press flex flex-col gap-2 p-4">
+            <Orb tone="pink" size="md">
+              <Cards size={22} weight="fill" />
+            </Orb>
+            <span className="text-[16px] font-semibold">Collectibles</span>
+            <span className="text-[12.5px] text-sub">Graded trading cards as tokens</span>
+          </Link>
+        ) : null}
         <Link href="/grow" className="glass press flex flex-col gap-2 p-4">
           <Orb tone="teal" size="md">
             <Plant size={22} weight="fill" />
@@ -146,7 +151,7 @@ export function TradeHome() {
         Splashz never holds your money. Trades happen on the exchange you choose.
       </p>
       <PriceSource asOf={list.data?.asOf ?? null} stale={Boolean(list.data?.stale)} />
-      <LevelSheet open={change} onClose={() => setChange(false)} />
+      {perps ? <LevelSheet open={change} onClose={() => setChange(false)} /> : null}
     </RiseIn>
   );
 }

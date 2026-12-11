@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChartLineUp, CreditCard, Handshake, Plant, Storefront } from "@/components/icons";
+import { ArrowDown, ArrowRight, ArrowUp, ChartLineUp, CreditCard, Plant, Storefront } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
@@ -13,13 +13,14 @@ import { useJson } from "@/lib/client/hooks";
 import { formatBps } from "@/lib/earn";
 import { coinHref, formatPct, formatPrice, trendOf, type MarketListResponse } from "@/lib/market";
 import { JUPITER_LEND_USDC, asOfText, type YieldsResponse } from "@/lib/yields";
+import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
 
 /* ------------------------------------------------------------------ */
 /* Which widgets Home shows, and in what order (saved on this device). */
 /* ------------------------------------------------------------------ */
 
-export type WidgetId = "zeke" | "discover" | "activity" | "shops" | "earn" | "coins" | "p2p";
+export type WidgetId = "zeke" | "discover" | "activity" | "shops" | "earn" | "coins";
 
 export const WIDGETS: Record<WidgetId, { title: string; note: string; on: boolean; signedInOnly?: boolean }> = {
   zeke: { title: "Ask Zeke", note: "Type, speak or upload", on: true },
@@ -37,7 +38,6 @@ export const WIDGETS: Record<WidgetId, { title: string; note: string; on: boolea
   shops: { title: "Shops on Splashz", note: "Order at the table", on: true },
   earn: { title: "Earn rate", note: "Today's variable USDC rate", on: true },
   coins: { title: "Coins today", note: "Prices by CoinGecko", on: true },
-  p2p: { title: "P2P market", note: "Coming soon", on: false },
 };
 const ORDER = Object.keys(WIDGETS) as WidgetId[];
 
@@ -216,8 +216,8 @@ export function DiscoverWidget() {
     {
       href: "/trade",
       kicker: "Trade",
-      title: "Spot or perpetual",
-      body: "Shariah-screened spot coins, or perpetuals for experienced traders",
+      title: publicConfig.perps ? "Spot or perpetual" : "Spot coins",
+      body: publicConfig.perps ? "Shariah-screened spot coins, or perpetuals for experienced traders" : "Shariah-screened coins, live prices by CoinGecko, buy on a regulated exchange",
       bg: "var(--chip-violet-bg)",
       tone: "violet",
       Icon: ChartLineUp,
@@ -354,19 +354,3 @@ export function CoinsWidget() {
   );
 }
 
-export function P2PWidget() {
-  return (
-    <GlassCard className="flex items-center gap-3 p-4">
-      <Orb tone="blue" size="md">
-        <Handshake size={22} weight="fill" />
-      </Orb>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[16px] font-semibold">P2P market</span>
-        <span className="block text-[13px] text-sub">Buy and sell stablecoins with people near you.</span>
-      </span>
-      <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-        Coming soon
-      </span>
-    </GlassCard>
-  );
-}

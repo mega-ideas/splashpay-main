@@ -1,8 +1,9 @@
 import { test, expect, signIn, fakeApi } from "./fixtures/api";
 import { sheet } from "./fixtures/ui";
 
-// Me, Change photo, .sns link-out and Verify once. /api/me is faked by the
-// fixtures ({ handle: "sky" }); the watch-only wallet stands in for sign-in.
+// Me, Change photo, .sns link-out, What's next and the Verify once page.
+// /api/me is faked by the fixtures ({ handle: "sky" }); the watch-only wallet
+// stands in for sign-in. Round 1 cut every "Soon" row from Me.
 
 /** A 1×1 PNG, made in the test: nothing leaves the browser. */
 const PNG_1X1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
@@ -10,11 +11,11 @@ const PNG_1X1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUl
 test("signed out: asks to sign in, says it isn't set up here", async ({ page }) => {
   await page.goto("/me");
   await expect(page.getByRole("heading", { name: "Sign in to see your profile" })).toBeVisible();
-  await expect(page.getByText(/Sign-in isn't set up on this deployment/)).toBeVisible();
+  await expect(page.getByText("Sign-in isn't available right now. Try again in a few minutes.")).toBeVisible();
   await expect(page.getByText(/Splashz never holds your money/)).toBeVisible();
 });
 
-test("signed in: handle, wallet, links to security, appearance and verify", async ({ page }) => {
+test("signed in: handle, wallet, links to security and appearance; no Soon rows", async ({ page }) => {
   await signIn(page);
   let asked = "";
   await fakeApi(page, {
@@ -29,12 +30,14 @@ test("signed in: handle, wallet, links to security, appearance and verify", asyn
   await expect(page.getByRole("button", { name: "Add your name" })).toBeVisible();
   await expect(page.getByText("CJgN…CX7T")).toBeVisible();
   expect(asked).toContain("wallet=CJgNr76mw4yX4ED6LabDQjKdn64x7d4ySzVDLUgdCX7T");
-  await expect(page.getByRole("link", { name: /ID not verified/ })).toHaveAttribute("href", "/me/verify");
+  // Round 1: no "ID not verified" chip and no Verify once row (verification isn't built).
+  await expect(page.getByText("ID not verified")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Your keys/ })).toHaveAttribute("href", "/me/security");
   const account = page.getByRole("navigation", { name: "Account" });
   await expect(account.getByRole("link", { name: /Security/ })).toHaveAttribute("href", "/me/security");
   await expect(page.getByRole("region", { name: "App" }).getByRole("link", { name: /Theme/ })).toHaveAttribute("href", "/me/theme");
-  await expect(account.getByRole("link", { name: /Verify once/ })).toHaveAttribute("href", "/me/verify");
+  await expect(account.getByText("Verify once")).toHaveCount(0);
+  for (const gone of ["Points", "Notifications", "Community", "Invite friends", "Soon", "Coming soon"]) await expect(page.getByText(gone, { exact: true })).toHaveCount(0);
   await expect(account.getByRole("link", { name: /Splashz for business/ })).toHaveAttribute("href", "/business");
   await expect(account.getByRole("link", { name: /Splashz for business/ }).getByText("New", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Change profile photo" })).toHaveAttribute("href", "/me/photo");
@@ -42,7 +45,12 @@ test("signed in: handle, wallet, links to security, appearance and verify", asyn
   await expect(page.getByText("Get your .sns name")).toBeVisible();
   await expect(page.getByText("Friends pay sky.sns instead of a 44-character address")).toBeVisible();
   await page.getByRole("button", { name: /Payment settings/ }).click();
-  await expect(page.getByText("Tops up a payment when your wallet runs short")).toBeVisible();
+  const pay = sheet(page, "Payment settings");
+  await expect(pay.getByText("Daily limit")).toBeVisible();
+  await expect(pay.getByText("Display currency")).toBeVisible();
+  // Round 1: no Pay from Earn, Crypto details or Zeke's allowance rows, and the limit row doesn't point at verification.
+  for (const gone of ["Pay from Earn", "Crypto details", "Zeke's allowance", "Soon"]) await expect(pay.getByText(gone, { exact: true })).toHaveCount(0);
+  await expect(pay.getByRole("link", { name: /Daily limit/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("link", { name: /^More/ })).toHaveAttribute("href", "/more");
   await expect(page.getByText("Splashz never holds your money. Your wallet and keys are yours.")).toBeVisible();
@@ -88,13 +96,18 @@ test("no @handle yet: claim one right here", async ({ page }) => {
   await expect(page.getByText("Friends pay yourname.sns instead of a 44-character address")).toBeVisible();
 });
 
-test("crypto details: shown as Soon, not a switch that does nothing", async ({ page }) => {
-  await signIn(page);
+test("What's next: a plain list of what's planned, no buttons, no dates", async ({ page }) => {
   await page.goto("/me");
-  await page.getByRole("button", { name: /Payment settings/ }).click();
-  await expect(page.getByText("Crypto details")).toBeVisible();
-  await expect(page.getByText("Show tokens, networks and addresses")).toBeVisible();
-  await expect(page.getByRole("switch", { name: "Crypto details" })).toHaveCount(0);
+  await page.getByRole("button", { name: /What's next/ }).click();
+  const s = sheet(page, "What's next");
+  const planned = s.getByRole("list", { name: "Planned" });
+  await expect(planned.getByRole("listitem")).toHaveText(["Split the table", "Pay from Earn", "Verify once", "Zeke's allowance", "Splashz Card", "Swap"]);
+  await expect(s.getByText("Dates aren't set. We'll tell you in the app when each one is ready.")).toBeVisible();
+  await expect(planned.getByRole("link")).toHaveCount(0);
+  await expect(planned.getByRole("button")).toHaveCount(0);
+  await expect(s.getByText("Coming soon")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(s).toBeHidden();
 });
 
 test("change photo: downscaled and kept on the device, never uploaded", async ({ page }) => {
@@ -127,7 +140,9 @@ test("change photo: downscaled and kept on the device, never uploaded", async ({
   await page.getByRole("button", { name: "Remove photo" }).click();
   await expect(page.getByText("Photo removed")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("splash-avatar"))).toBeNull();
-  await expect(page.getByText("Use an NFT from my wallet")).toBeVisible();
+  // Round 1: no "Use an NFT from my wallet" promise on this screen.
+  await expect(page.getByText("Use an NFT from my wallet")).toHaveCount(0);
+  await expect(page.getByText("Soon", { exact: true })).toHaveCount(0);
 });
 
 test(".sns: a link out to sns.id in a new tab; Splashz sells no names", async ({ page }) => {

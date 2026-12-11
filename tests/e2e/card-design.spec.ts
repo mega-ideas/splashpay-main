@@ -196,5 +196,7 @@ test("freeze and family cards: sample only, nothing saved", async ({ page }) => 
   await expect(family.getByText("Concept", { exact: true })).toBeVisible();
   await family.getByRole("button", { name: /Sample child A/ }).click();
   await expect(family.getByRole("list", { name: "Sample child A: sample spending" }).getByText("Bookshop")).toBeVisible();
-  await expect(family.getByRole("button", { name: /Add a family card/ })).toBeDisabled();
+  // Round 1: no disabled "Add a family card · coming soon" button; the sample list is all there is.
+  await expect(family.getByRole("button", { name: /Add a family card/ })).toHaveCount(0);
+  await expect(family.getByText(/coming soon/i)).toHaveCount(0);
 });

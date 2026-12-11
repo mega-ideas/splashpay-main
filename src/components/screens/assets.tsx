@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowDown, Bank, Buildings, CaretRight, Coins, Plant, ShieldCheck } from "@/components/icons";
+import { ArrowDown, Bank, CaretRight, Coins, Plant } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -143,7 +143,6 @@ export function AssetsScreen() {
   const balances = useBalances(address);
   const prices = usePrices();
   const [unit, setUnit] = useState<Unit>("MYR");
-  const [tab, setTab] = useState<"crypto" | "fiat">("crypto");
 
   if (!wallet.configured || !address) {
     return (
@@ -156,7 +155,7 @@ export function AssetsScreen() {
         {wallet.configured ? (
           <PillButton onClick={wallet.login}>Sign in</PillButton>
         ) : (
-          <p className="text-[13px] text-sub">Sign-in isn&apos;t set up on this deployment (NEXT_PUBLIC_PRIVY_APP_ID).</p>
+          <p className="text-[13px] text-sub">Sign-in isn&apos;t available right now. Try again in a few minutes.</p>
         )}
       </GlassCard>
     );
@@ -189,75 +188,30 @@ export function AssetsScreen() {
             <span className="block text-[13px] text-sub">To your own exchange account</span>
           </span>
         </Link>
-        <Link href="/grow/funds" className="glass press flex min-h-[112px] flex-col items-start gap-2 p-3.5">
-          <Orb tone="teal" size="md">
-            <ShieldCheck size={20} weight="fill" />
+        <Link href="/add" className="glass press flex min-h-[112px] flex-col items-start gap-2 p-3.5">
+          <Orb tone="gold" size="md">
+            <ArrowDown size={20} weight="bold" />
           </Orb>
           <span>
-            <span className="block text-[15px] font-semibold">Shariah funds</span>
-            <span className="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-              Coming soon
-            </span>
+            <span className="block text-[15px] font-semibold">Add</span>
+            <span className="block text-[13px] text-sub">From your wallet or exchange</span>
           </span>
         </Link>
       </nav>
 
-      <div data-rise role="tablist" aria-label="Asset type" className="flex gap-5 border-b border-line px-1">
-        {(
-          [
-            ["crypto", "Crypto"],
-            ["fiat", "Fiat"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls={`panel-${id}`}
-            onClick={() => setTab(id)}
-            className={cn(
-              "-mb-px min-h-11 border-b-[3px] px-0.5 text-[17px]",
-              tab === id ? "border-[var(--text)] font-bold text-ink" : "border-transparent font-medium text-sub",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "crypto" ? (
-        <section data-rise id="panel-crypto" role="tabpanel" aria-labelledby="tab-crypto" className="flex flex-col gap-2">
-          <h2 className="px-1 text-[15px] font-semibold text-sub">On Solana</h2>
-          {balances.error && !balances.data ? (
-            <GlassCard className="p-4">
-              <p className="text-[14px] text-red">Couldn&apos;t load your tokens. {balances.error}</p>
-            </GlassCard>
-          ) : (
-            <TokenList data={balances.data} unit={unit} images={prices.data?.images ?? {}} />
-          )}
-        </section>
-      ) : (
-        <section data-rise id="panel-fiat" role="tabpanel" aria-labelledby="tab-fiat">
-          <GlassCard className="flex items-start gap-3 p-4">
-            <Orb tone="teal" size="md">
-              <Buildings size={20} weight="fill" />
-            </Orb>
-            <span className="flex-1">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="text-[16px] font-semibold">RM and USD accounts</span>
-                <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-                  Coming soon
-                </span>
-              </span>
-              <span className="mt-1 block text-[14px] text-sub">
-                Hold ringgit and dollars next to your stablecoins, with a licensed partner. Not available yet.
-              </span>
-            </span>
+      {/* Crypto only: there are no fiat accounts in Splashz (round 1). */}
+      <section data-rise className="flex flex-col gap-2" aria-labelledby="assets-solana">
+        <h2 id="assets-solana" className="px-1 text-[15px] font-semibold text-sub">
+          On Solana
+        </h2>
+        {balances.error && !balances.data ? (
+          <GlassCard className="p-4">
+            <p className="text-[14px] text-red">Couldn&apos;t load your tokens. {balances.error}</p>
           </GlassCard>
-        </section>
-      )}
+        ) : (
+          <TokenList data={balances.data} unit={unit} images={prices.data?.images ?? {}} />
+        )}
+      </section>
 
       <p data-rise className="px-1 text-center text-[12px] text-sub">
         Price data by CoinGecko · Splashz never holds your money
