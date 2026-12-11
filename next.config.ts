@@ -23,6 +23,11 @@ const config: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async rewrites() {
+    // The landing page is a static file built by design/preview/build.mjs
+    // (pnpm landing:build); "Open app" on it goes to /welcome.
+    return [{ source: "/landing", destination: "/landing/index.html" }];
+  },
 };
 
 export default config;
