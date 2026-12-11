@@ -153,3 +153,15 @@ The first e2e attempt hit the 5-minute web-server timeout because `next build` s
 - copy: title "Splashz: pay cafés in stablecoins", meta description and OG tags, "Screens show sample data" instead of "Design preview with sample data";
 - test: `tests/e2e/landing.spec.ts` (Open app links, no stale links or wording, absolute art that returns 200, `/welcome` shows the sign-in dialog). Passed in light and dark against the dev server; screenshots in `screens/landing-390.png`, `screens/landing-1280.png`, `screens/welcome-390.png`;
 - the old static preview server on port 8765 and its tunnel were stopped: the page lives in the app now.
+
+**Final results, landing page included (branch `feat/landing-page`, PR mega-ideas/splashpay-main#2):**
+
+| Check | Result | Log |
+|---|---|---|
+| `pnpm lint`, `pnpm typecheck` | clean | — |
+| `pnpm test:e2e` (fresh build with the landing page, light and dark) | 682 passed, 50 skipped, 0 failed, 14.4 min | `logs/landing-e2e.txt` |
+| `pnpm program:build` + `pnpm program:test` (Docker, `solanafoundation/anchor:v1.0.2`) | anchor build OK, IDL unchanged, 45 Rust tests passed (3 + 42 + 0), 0 failed | `logs/post-merge-program.txt` |
+| gitleaks on `origin/main..HEAD` | no leaks | — |
+| RM5 mainnet smoke test | not run: no money flow changed | — |
+
+Docker Desktop started on this run, so the program job that CI alone had covered before is now verified locally too. The two e2e runs and the Rust build shared the CPU, which is why the first e2e attempt timed out and the Rust test build took 25 minutes; none of that is a code problem.
