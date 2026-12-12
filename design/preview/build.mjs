@@ -17,7 +17,7 @@
 // and __LOGO__ (the mark as a data URI, used by the first landing only).
 //
 // Next serves /landing from the output through the rewrite in next.config.ts.
-import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const dir = new URL("./", import.meta.url);
 const out = new URL("../../public/landing/", dir);
@@ -66,6 +66,18 @@ if (!source.copyArt) {
     },
   );
 }
+// A card swaps its still for an animated GIF on hover, but only some of the
+// artwork was ever delivered animated: the rest is a PNG and build-assets.cjs
+// rightly emits no GIF for it. A data-gif pointing at a file that was never
+// built costs a 404 on every hover, so drop the attribute instead of trusting
+// the source HTML - same reason the sizes above are taken from the map.
+let dropped = 0;
+html = html.replace(/\s+data-gif="([^"]+)"/g, (whole, url) => {
+  if (existsSync(new URL(`../../public${url}`, dir))) return whole;
+  dropped++;
+  return "";
+});
+
 mkdirSync(out, { recursive: true });
 writeFileSync(new URL("index.html", out), html);
 if (source.copyArt) cpSync(new URL("art/", dir), new URL("art/", out), { recursive: true });
@@ -73,5 +85,6 @@ if (source.font) copyFileSync(new URL(GEIST, dir), new URL("geist-variable.woff2
 
 console.log(
   `public/landing/index.html: ${name}, ${(html.length / 1024).toFixed(0)} KB, art from ${source.art}, app links -> ${appUrl}`
-  + (fixed ? `, ${fixed} image size${fixed === 1 ? "" : "s"} corrected from the asset map` : ""),
+  + (fixed ? `, ${fixed} image size${fixed === 1 ? "" : "s"} corrected from the asset map` : "")
+  + (dropped ? `, ${dropped} data-gif dropped (no animated art built)` : ""),
 );
