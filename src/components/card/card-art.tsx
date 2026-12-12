@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { useReducedMotion } from "motion/react";
 import { ContactlessPayment, Snowflake } from "@/components/icons";
+import { SplashzMark } from "@/components/onboarding/splashz-mark";
 import { cn } from "@/lib/cn";
 import type { CardColor } from "@/lib/prefs";
 
@@ -82,8 +83,9 @@ export function CardArt({
             transition: "transform .5s cubic-bezier(.22,1,.36,1)",
           }}
         />
-        <span aria-hidden="true" className="absolute left-5 top-[17px] text-[23px] font-bold tracking-[-0.04em]">
-          splashz
+        <span aria-hidden="true" className="absolute left-5 top-[14px] flex items-center gap-[9px]">
+          <SplashzMark size={26} tone="inherit" />
+          <span className="text-[23px] font-bold leading-none tracking-[-0.04em]">splashz</span>
         </span>
         <span aria-hidden="true" className="absolute right-4 top-[18px] rounded-full px-2 py-0.5 text-[12px] font-semibold text-white" style={{ background: "rgba(0,0,0,.45)" }}>
           Sample

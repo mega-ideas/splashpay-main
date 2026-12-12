@@ -212,6 +212,7 @@ test("More: every section, live links only, nothing labelled Soon", async ({ pag
     ["Shops", "/shops"],
     ["Zeke", "/zeke"],
     ["Explore", "/grow/explore"],
+    ["Markets", "/market"],
     ["Trade", "/trade"],
     ["Business", "/business"],
     ["Me", "/me"],
@@ -229,7 +230,60 @@ test("More: every section, live links only, nothing labelled Soon", async ({ pag
   for (const name of ["Deposit", "Swap", "Bills", "Split bill", "Funds", "Verify once", "Zeke's allowance"]) {
     await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
   }
-  await expect(page.locator("[data-tile]")).toHaveCount(16);
+  await expect(page.locator("[data-tile]")).toHaveCount(17);
   await page.getByRole("link", { name: "Explore", exact: true }).click();
   await expect(page).toHaveURL(/\/grow\/explore$/);
+});
+
+// /grow/how, added 12 Dec: the long answer to "what happens to my money".
+
+test("How Earn works: the mechanism, the risks and no rate to go stale", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/grow");
+  const how = page.getByRole("link", { name: "How Earn works" });
+  await expect(how).toHaveAttribute("href", "/grow/how");
+  await how.click();
+  await expect(page).toHaveURL(/\/grow\/how$/);
+
+  // Where the money goes, in order.
+  await expect(page.getByRole("heading", { name: "Where your money goes" })).toBeVisible();
+  await expect(page.getByText("You deposit, from your own wallet")).toBeVisible();
+  await expect(page.getByText("You withdraw whenever you want")).toBeVisible();
+
+  // The risks are on the page itself, not behind a dialog.
+  await expect(page.getByRole("heading", { name: "What you are taking on" })).toBeVisible();
+  await expect(page.getByText(/Contracts have bugs/)).toBeVisible();
+  await expect(page.getByText(/a withdrawal waits/)).toBeVisible();
+  await expect(page.getByText(/variable/).first()).toBeVisible();
+
+  // Shariah, stated as our reading rather than a ruling.
+  await expect(page.getByText(/No Shariah authority has ruled on it/)).toBeVisible();
+  await expect(page.getByText("Splashz offers no Shariah-compliant Earn option today", { exact: false })).toBeVisible();
+
+  // Non-custodial, said plainly.
+  await expect(page.getByRole("heading", { name: "Splashz never holds your money" })).toBeVisible();
+
+  // No number that could go stale, and no placeholder where one was.
+  await expect(page.getByText("–", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/%/)).toHaveCount(0);
+  await expect(page.getByText("Coming soon")).toHaveCount(0);
+
+  // The live rate has a home, and this page points at it.
+  await expect(page.getByRole("link", { name: /See today/ })).toHaveAttribute("href", "/grow");
+  await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/grow");
+});
+
+test("How Earn works: every control clears 44 px and nothing scrolls sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 693 });
+  await signIn(page);
+  await page.goto("/grow/how");
+  await expect(page.getByRole("heading", { name: "Where your money goes" })).toBeVisible();
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll("button, a[href]")]
+      .filter((el) => (el as HTMLElement).offsetParent !== null)
+      .filter((el) => (el as HTMLElement).offsetHeight < 44 || (el as HTMLElement).offsetWidth < 44)
+      .map((el) => el.textContent?.trim().slice(0, 30) ?? "?"),
+  );
+  expect(small).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

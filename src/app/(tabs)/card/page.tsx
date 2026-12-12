@@ -1,4 +1,5 @@
-import { Clock, Info } from "@/components/icons";
+import Link from "next/link";
+import { CaretRight, Clock, CreditCard, Info } from "@/components/icons";
 import { Amount } from "@/components/glass/amount";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
@@ -6,6 +7,7 @@ import { RiseIn } from "@/components/glass/rise";
 import { CardConcept } from "@/components/card/card-concept";
 import { FamilyCards } from "@/components/card/family-cards";
 import { TabHeader } from "@/components/shell/tab-header";
+import { featureOn } from "@/server/flags";
 
 export const metadata = { title: "Card" };
 
@@ -22,6 +24,9 @@ function SampleChip() {
 }
 
 export default function Page() {
+  // The details screen is a concept too, so it only appears with the rest of
+  // them (CONCEPTS_ENABLED). Off, there is no row and no route to reach.
+  const details = featureOn("concepts");
   return (
     <RiseIn className="flex flex-col gap-3.5">
       <TabHeader title="Card" />
@@ -80,6 +85,26 @@ export default function Page() {
           </span>
         </div>
       </GlassCard>
+
+      {details ? (
+        <GlassCard data-rise className="px-3.5">
+          <Link href="/card/details" className="press flex min-h-16 items-center gap-3 py-3">
+            <Orb tone="ink" size="md">
+              <CreditCard size={20} weight="fill" />
+            </Orb>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-[15px] font-semibold">
+                Card details
+                <span className="rounded-[8px] px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: "var(--well-strong)", color: "var(--text-sub)" }}>
+                  Concept
+                </span>
+              </span>
+              <span className="block text-[12.5px] text-sub">Number, freeze and limits, if there were a card</span>
+            </span>
+            <CaretRight size={18} className="shrink-0 text-sub" aria-hidden="true" />
+          </Link>
+        </GlassCard>
+      ) : null}
 
       <FamilyCards />
 

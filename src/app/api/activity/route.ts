@@ -12,6 +12,7 @@ import { publicConfig } from "@/lib/config";
 import { tokenByMint } from "@/lib/solana/tokens";
 import { EXCHANGES, last4 } from "@/lib/cashout";
 import { listDeposits } from "@/server/deposits";
+import { clampActivityLimit } from "@/lib/activity";
 
 // Home activity: café payments, sends and receives, cash-outs, deposits. A send shows
 // on both sides (spec 1: "receipt on both sides"). Swaps and converts aren't
@@ -23,8 +24,13 @@ import { listDeposits } from "@/server/deposits";
 
 export async function GET(req: Request) {
   try {
-    const owner = new URL(req.url).searchParams.get("owner") ?? "";
+    const url = new URL(req.url);
+    const owner = url.searchParams.get("owner") ?? "";
     if (!ADDRESS_RE.test(owner)) return json({ error: "Bad address." }, { status: 400 });
+    // How many rows the caller wants. Home asks for the default handful; the
+    // full history asks for more. Clamped, because the number reaches three
+    // separate queries and a caller should not be able to set it to a million.
+    const limit = clampActivityLimit(url.searchParams.get("limit"));
     rateLimit("activity", `${clientKey(req)}:${owner}`);
     const mine = optionalWallet(req) === owner;
     const db = await getDb();
@@ -34,13 +40,13 @@ export async function GET(req: Request) {
       .innerJoin(shops, eq(orders.shopId, shops.id))
       .where(and(eq(orders.payer, owner), eq(orders.status, "paid")))
       .orderBy(desc(orders.paidAt))
-      .limit(10);
+      .limit(limit);
     const moves = await db
       .select()
       .from(transfers)
       .where(or(eq(transfers.fromUser, owner), eq(transfers.toUser, owner)))
       .orderBy(desc(transfers.createdAt))
-      .limit(10);
+      .limit(limit);
 
     const others = [...new Set(moves.map((m) => (m.fromUser === owner ? m.toUser : m.fromUser)))];
     const people = others.length
@@ -54,7 +60,7 @@ export async function GET(req: Request) {
 
     // Money in from outside Splash, with its check state. A Splash send shows once, as "received".
     // Café takings come in as order payments: shown once, not as a deposit too.
-    const listed = await listDeposits(owner, 10);
+    const listed = await listDeposits(owner, limit);
     const sigs = listed.map((d) => d.txSig);
     const takings = sigs.length
       ? await db
@@ -115,7 +121,7 @@ export async function GET(req: Request) {
       })),
     ].sort((a, b) => b.at.localeCompare(a.at));
 
-    return json({ items: items.slice(0, 12) });
+    return json({ items: items.slice(0, limit) });
   } catch (e) {
     return handle(e);
   }

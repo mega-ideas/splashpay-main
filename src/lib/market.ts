@@ -633,6 +633,23 @@ export interface MarketRow {
   peg: { status: PegStatus; against: "USD" | "MYR"; price: number } | null;
 }
 
+/**
+ * The rows a search box should show. Client-side over rows already fetched:
+ * CoinGecko is not asked again, so typing costs nothing and the as-of time
+ * on screen stays true for every row.
+ *
+ * Haystack is the symbol and the name only - the two things on the row. The
+ * CoinGecko id is deliberately left out: ids carry other coins' names inside
+ * them (jupiter-exchange-solana), so searching "sol" would turn up Jupiter.
+ * A renamed coin is still found, because the name keeps its old ticker
+ * ("POL (ex-MATIC)"). An empty or blank query means no filter at all.
+ */
+export function matchCoins<T extends { symbol: string; name: string }>(rows: T[], query: string): T[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return rows;
+  return rows.filter((r) => `${r.symbol}\n${r.name}`.toLowerCase().includes(q));
+}
+
 export interface MarketListResponse {
   segment: Segment;
   vs: Vs;

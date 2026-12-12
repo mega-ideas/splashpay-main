@@ -4,6 +4,8 @@ import { E2E_WALLET } from "./fixtures/addresses";
 const SCREENS = [
   "/",
   "/grow",
+  "/grow/how",
+  "/history",
   "/market",
   "/market/solana",
   "/zeke",

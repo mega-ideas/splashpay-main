@@ -40,6 +40,7 @@ import { cn } from "@/lib/cn";
 import type { DepositView } from "@/server/deposits";
 import type { BuiltConvert, ConvertOffer } from "@/server/convert";
 import type { Declarable, DepositState } from "@/lib/deposits/status";
+import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 // Add money (spec 5.3): your own address, recent deposits and their check,
 // "Convert to USDC?" for other tokens, and the ways in. The money is in the
@@ -621,6 +622,7 @@ export function AddMoney({ initialGuide = null }: { initialGuide?: Guide }) {
   if (!address) {
     return (
       <GlassCard strong className="p-5">
+        <ArtHero name="add-money" className="mb-3" />
         <p className="text-[17px] font-semibold">Sign in to add money</p>
         <p className="mt-1 text-[14px] text-sub">Money you add goes to your own wallet. Splashz never holds your money.</p>
         {wallet.configured ? (

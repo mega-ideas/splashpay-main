@@ -30,6 +30,7 @@ const schema = z.object({
   COLLECT_ENABLED: z.string().optional(),
   SPLIT_ENABLED: z.string().optional(),
   FUNDS_ENABLED: z.string().optional(),
+  CONCEPTS_ENABLED: z.string().optional(),
   // Market's Shariah status: the SC Shariah Advisory Council's published
   // rulings (src/lib/coin-listings.ts). On unless "false"; Splash never rates
   // coins itself. "false" is a kill switch that hides every Shariah label.

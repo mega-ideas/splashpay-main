@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splashz — the icon set</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bone:#F4F1E8;--ink:#2E1A33;--chartreuse:#C8FF32}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bone);color:var(--ink);font-family:Geist,system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1000px;margin:0 auto;padding:52px 20px 100px}
+h1{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(34px,8vw,64px);line-height:.9;margin:16px 0 12px}
+.eyebrow{display:inline-block;border:2.5px solid var(--ink);border-radius:999px;padding:6px 14px;background:#fff;font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.lede{max-width:58ch;font-size:17px;margin-bottom:22px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;align-items:center}
+button{font:inherit;font-weight:600;font-size:14px;border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:3px 4px 0 var(--ink)}
+button:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+button.on{background:var(--chartreuse)}
+.count{font-family:"Geist Mono",monospace;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:16px}
+.tile{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:14px;box-shadow:5px 6px 0 var(--ink);text-align:center;perspective:620px}
+.art{height:136px;display:grid;place-items:center}
+.tile img{max-width:100%;max-height:130px;height:auto;display:block;
+  animation:float 5.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.62s);
+  transition:transform .42s cubic-bezier(.34,1.46,.44,1),filter .42s ease}
+.tile:hover img{transform:rotate3d(1,-.6,0,15deg) scale(1.1);filter:drop-shadow(0 10px 14px rgba(46,26,51,.26))}
+figcaption{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:17px;margin-top:6px}
+.cap{font-family:"Geist Mono",monospace;font-size:10px;color:#6D5F72;line-height:1.45;margin-top:2px}
+.gap{border-style:dashed;box-shadow:none;opacity:.55}
+.gap .art span{font-family:"Geist Mono",monospace;font-size:11px;color:#8A7D8F;border:2px dashed #BBB0BF;border-radius:12px;padding:10px 14px}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes popin{from{opacity:0;transform:translateY(16px) scale(.86)}to{opacity:1;transform:none}}
+.mount .tile{animation:popin .52s cubic-bezier(.34,1.46,.44,1) both;animation-delay:calc(var(--i) * .06s)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+<span class="eyebrow">Splashz &middot; the icon set</span>
+<h1>1 of 8</h1>
+<p class="lede">Real assets, trimmed and re-encoded to WebP at 512&nbsp;px, with the tier&nbsp;1 motion layer on them &mdash; float out of phase, stagger on mount, tilt on hover. Rerun <code>build-assets.cjs</code> after each new icon lands.</p>
+<div class="bar">
+  <button id="replay">Replay the entrance</button>
+  <button id="toggle">Pause the float</button>
+  <span class="count">15 KB total</span>
+</div>
+<div class="grid mount" id="grid">
+    <figure class="tile" style="--i:0">
+      <div class="art"><img src="/icons-3d/swap.webp" width="306" height="274" alt=""></div>
+      <figcaption>Swap</figcaption>
+      <p class="cap">it enters one hue, leaves another</p>
+    </figure>
+    <figure class="tile gap" style="--i:1">
+      <div class="art"><span>not yet</span></div>
+      <figcaption>Scan</figcaption>
+      <p class="cap">a blade of liquid through an arch</p>
+    </figure>
+    <figure class="tile gap" style="--i:2">
+      <div class="art"><span>not yet</span></div>
+      <figcaption>Pay</figcaption>
+      <p class="cap">one arc, ring to ring</p>
+    </figure>
+    <figure class="tile gap" style="--i:3">
+      <div class="art"><span>not yet</span></div>
+      <figcaption>Earn</figcaption>
+      <p class="cap">the level rises, a drop lands</p>
+    </figure>
+    <figure class="tile gap" style="--i:4">
+      <div class="art"><span>not yet</span></div>
+      <figcaption>Send</figcaption>
+      <p class="cap">launched, with a ribbon behind</p>
+    </figure>
+    <figure class="tile gap" style="--i:5">
+      <div class="art"><span>not yet</span></div>
+      <figcaption>Receive</figcaption>
+      <p class="cap">pouring in, pooling below</p>
+    </figure>
+    <figure class="tile gap" style="--i:6">
+      <div class="art"><span>not yet</span></div>
+      <figcaption>Split</figcaption>
+      <p class="cap">one stream becomes three</p>
+    </figure>
+    <figure class="tile gap" style="--i:7">
+      <div class="art"><span>not yet</span></div>
+      <figcaption>Cash out</figcaption>
+      <p class="cap">down through the aperture, gone</p>
+    </figure></div>
+<script>
+  const grid = document.getElementById("grid");
+  document.getElementById("replay").onclick = () => {
+    grid.classList.remove("mount"); void grid.offsetWidth; grid.classList.add("mount");
+  };
+  const t = document.getElementById("toggle");
+  t.onclick = () => {
+    const off = grid.dataset.off === "1";
+    grid.dataset.off = off ? "0" : "1";
+    grid.querySelectorAll("img").forEach((i) => { i.style.animationPlayState = off ? "running" : "paused"; });
+    t.textContent = off ? "Pause the float" : "Resume the float";
+    t.classList.toggle("on", !off);
+  };
+</script>
+</div></body></html>

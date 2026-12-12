@@ -110,3 +110,48 @@ test("in the full activity list, a café order opens its shop; the amount opens 
   await again.click();
   await expect(page).toHaveURL(/\/shops\/kopi-corner$/);
 });
+
+// /history, added 12 Dec: one list for every kind of payment.
+
+test("History: cafe orders, sends and deposits in one list, newest first", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, { "/api/activity": (route) => json(route, { items: [order] }) });
+  await page.goto("/history");
+
+  const list = page.getByRole("list", { name: "All activity" });
+  await expect(list.getByRole("link", { name: "Order again at Kopi Corner" })).toHaveAttribute("href", "/shops/kopi-corner");
+  await expect(list.getByRole("link", { name: "Receipt, RM 3.50" })).toHaveAttribute("href", `/receipt/${ORDER_ID}`);
+
+  // It asks the server for more than the Home widget's handful.
+  await expect(page.getByRole("link", { name: "By asset" })).toHaveAttribute("href", "/assets");
+
+  // Earn isn't in this feed and the screen says so, rather than looking
+  // like the list is complete.
+  await expect(page.getByText(/Earn deposits and withdrawals aren't listed here/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/");
+});
+
+test("History: honest empty state, and the server is asked for the full list", async ({ page }) => {
+  await signIn(page);
+  const asked: string[] = [];
+  await fakeApi(page, {
+    "/api/activity": (route) => {
+      asked.push(new URL(route.request().url()).search);
+      return json(route, { items: [] });
+    },
+  });
+  await page.goto("/history");
+  await expect(page.getByText("Nothing yet. Your first payment shows up here.")).toBeVisible();
+  // Not "No all activity yet."
+  await expect(page.getByText(/No all activity/)).toHaveCount(0);
+  expect(asked.some((q) => q.includes("limit=60"))).toBe(true);
+});
+
+test("History: Home and Me both lead here", async ({ page }) => {
+  await signIn(page);
+  await fakeApi(page, { "/api/activity": (route) => json(route, { items: [order] }) });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "All activity" })).toHaveAttribute("href", "/history");
+  await page.goto("/me");
+  await expect(page.getByRole("link", { name: /Transaction history/ })).toHaveAttribute("href", "/history");
+});

@@ -16,6 +16,7 @@ export function LocalQrSoon({ network }: { network: LocalQrNetwork }) {
     <>
       <div data-rise>
         <ComingSoon
+          art="scan"
           tone="red"
           icon={<QrCode size={28} weight="bold" />}
           title={`Paying ${name} shops is coming soon`}

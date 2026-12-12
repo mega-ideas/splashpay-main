@@ -13,6 +13,7 @@ import { publicConfig } from "@/lib/config";
 import { requestAmount, solanaPayRequestUrl } from "@/lib/receive";
 import { tokensFor, type TokenSymbol } from "@/lib/solana/tokens";
 import { cn } from "@/lib/cn";
+import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 // Receive (v7 Receive): My QR is the plain address; Request amount is a
 // Solana Pay link for one token and amount, so the payer's wallet fills both
@@ -187,6 +188,7 @@ export function ReceiveScreen() {
   if (!address) {
     return (
       <GlassCard data-rise strong className="p-5">
+        <ArtHero name="receive" className="mb-3" />
         <p className="text-[16px]">Sign in to see your address.</p>
         {wallet.configured ? (
           <PillButton className="mt-3" onClick={wallet.login}>

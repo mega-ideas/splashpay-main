@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Cards, ChartLineUp, CaretRight, Lightning, Plant, ShieldCheck } from "@/components/icons";
+import { ArrowRight, Cards, ChartBar, ChartLineUp, CaretRight, Coins, Lightning, Plant, ShieldCheck } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
@@ -21,8 +21,12 @@ import { cn } from "@/lib/cn";
  * Earn. With PERPS_ENABLED, Perpetual sits beside Spot (not Shariah-compliant)
  * and the one-time experience question runs; with COLLECT_ENABLED there's a
  * door to Collectibles. Both are off by default (round 1).
+ *
+ * `concepts` adds the two design-only doors, ETFs and Spot markets, which is
+ * where their own back arrows point. They appear only with the flag that
+ * makes those routes exist at all, so Trade can never link to a 404.
  */
-export function TradeHome({ perps = false, collect = false }: { perps?: boolean; collect?: boolean }) {
+export function TradeHome({ perps = false, collect = false, concepts = false }: { perps?: boolean; collect?: boolean; concepts?: boolean }) {
   const level = useTradeLevel();
   const [change, setChange] = useState(false);
   const list = useJson<MarketListResponse>("/api/market?segment=top&vs=myr", {
@@ -145,6 +149,35 @@ export function TradeHome({ perps = false, collect = false }: { perps?: boolean;
           <span className="text-[12.5px] text-sub">Stablecoin yield, variable</span>
         </Link>
       </div>
+
+      {concepts ? (
+        <div data-rise className="grid grid-cols-2 gap-2.5">
+          <Link href="/etfs" className="glass press flex flex-col gap-2 p-4">
+            <Orb tone="teal" size="md">
+              <ChartBar size={22} weight="fill" />
+            </Orb>
+            <span className="flex items-center gap-1.5 text-[16px] font-semibold">
+              ETFs
+              <span className="rounded-[8px] px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: "var(--well-strong)", color: "var(--text-sub)" }}>
+                Concept
+              </span>
+            </span>
+            <span className="text-[12.5px] text-sub">Funds by a licensed fund manager</span>
+          </Link>
+          <Link href="/spot" className="glass press flex flex-col gap-2 p-4">
+            <Orb tone="gold" size="md">
+              <Coins size={22} weight="fill" />
+            </Orb>
+            <span className="flex items-center gap-1.5 text-[16px] font-semibold">
+              Spot
+              <span className="rounded-[8px] px-1.5 py-0.5 text-[11px] font-semibold" style={{ background: "var(--well-strong)", color: "var(--text-sub)" }}>
+                Concept
+              </span>
+            </span>
+            <span className="text-[12.5px] text-sub">Buy and sell at the market price</span>
+          </Link>
+        </div>
+      ) : null}
 
       <p data-rise className="flex items-center justify-center gap-1.5 px-1 text-center text-[12px] text-sub">
         <ChartLineUp size={14} aria-hidden="true" />

@@ -32,6 +32,20 @@ async function iconParts(page: Page) {
   );
 }
 
+/**
+ * How long a motion is given to finish before the test calls it stuck.
+ *
+ * These polls assert that motion ENDS - at rest, or handed back to CSS - not
+ * that it ends quickly. The clock starts at goto(), so the budget also covers
+ * page load, hydration and GSAP's first frame, which on a loaded machine is
+ * the slow part: the animations themselves are under a second. A 3 s budget
+ * made these speed tests by accident and they timed out in full runs while
+ * passing on their own. Generous on purpose - something that never settles
+ * still fails, just later - and two of these still sit inside the 45 s test
+ * timeout.
+ */
+const SETTLES = 10_000;
+
 const IDENTITY = [1, 0, 0, 1, 0, 0];
 const atRest = (matrix: number[]) => matrix.every((v, i) => Math.abs(v - (IDENTITY[i] ?? 0)) < 1e-3);
 
@@ -66,15 +80,14 @@ test("with motion on, the icons play and come back to rest", async ({ page }) =>
   await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Money actions" });
   await expect(actions).toBeVisible();
-  // Entrance cascade plus the longest icon motion is well under 1.5 s.
   await expect
-    .poll(async () => (await iconParts(page)).every((p) => atRest(p.matrix) && p.opacity === "1"), { timeout: 3000 })
+    .poll(async () => (await iconParts(page)).every((p) => atRest(p.matrix) && p.opacity === "1"), { timeout: SETTLES })
     .toBe(true);
 
   // Hovering replays the motion, which again ends at rest.
   await actions.getByRole("link", { name: "Send", exact: true }).hover();
   await expect
-    .poll(async () => (await iconParts(page)).every((p) => atRest(p.matrix) && p.opacity === "1"), { timeout: 3000 })
+    .poll(async () => (await iconParts(page)).every((p) => atRest(p.matrix) && p.opacity === "1"), { timeout: SETTLES })
     .toBe(true);
 });
 
@@ -95,8 +108,14 @@ test.describe("reduced motion", () => {
         expect(p.hasTransformAttr, `${p.part} transform`).toBe(false);
         expect(p.opacity, `${p.part} opacity`).toBe("1");
       }
-      const running = await actions.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
-      expect(running).toBe(0);
+      // Nothing is left moving. Reduced motion does not remove animations,
+      // it makes them instantaneous (globals.css sets animation-duration to
+      // 0.01ms), so a single read can land inside that sliver and see one
+      // still "running" - which is why this polls instead. An animation that
+      // really does keep going never clears.
+      await expect
+        .poll(async () => actions.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length))
+        .toBe(0);
     };
 
     await check();
@@ -112,8 +131,10 @@ test.describe("reduced motion", () => {
     await page.goto("/more");
     await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
     const tiles = page.locator("[data-tile]");
-    // 16 live tiles since round 1 (Add, Send, Receive, Recipients, Cash out, Assets, Scan, Shops, Zeke, Explore, Trade, Business, Me, Security, Theme, Splashz Card).
-    expect(await tiles.count()).toBe(16);
+    // 17 live tiles (Add, Send, Receive, Recipients, Cash out, Assets, Scan,
+    // Shops, Zeke, Explore, Markets, Trade, Business, Me, Security, Theme,
+    // Splashz Card). Concepts are not among them: CONCEPTS_ENABLED is off here.
+    expect(await tiles.count()).toBe(17);
     const styles = await tiles.evaluateAll((els) => els.map((el) => ({ inline: (el as HTMLElement).style.cssText, opacity: getComputedStyle(el).opacity })));
     for (const s of styles) {
       expect(s.inline).toBe("");
@@ -129,7 +150,7 @@ test("More: tiles settle in and end at their own opacity", async ({ page }) => {
   const tiles = page.locator("[data-tile]");
   // Once the cascade ends, GSAP has handed every tile back to its CSS.
   await expect
-    .poll(async () => (await tiles.evaluateAll((els) => els.every((el) => (el as HTMLElement).style.cssText === ""))), { timeout: 3000 })
+    .poll(async () => (await tiles.evaluateAll((els) => els.every((el) => (el as HTMLElement).style.cssText === ""))), { timeout: SETTLES })
     .toBe(true);
   // Every tile is a live link at full opacity: round 1 removed the dimmed "Soon" tiles.
   await expect(page.getByRole("group")).toHaveCount(0);

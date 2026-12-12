@@ -57,10 +57,16 @@ export const publicConfig = {
   collect: process.env.NEXT_PUBLIC_COLLECT_ENABLED === "true",
   split: process.env.NEXT_PUBLIC_SPLIT_ENABLED === "true",
   funds: process.env.NEXT_PUBLIC_FUNDS_ENABLED === "true",
+  /**
+   * The design-only screens in src/lib/concepts.ts — savings, bills, rewards,
+   * transfer, ETFs, spot and the card's details. None has an integration
+   * behind it, so off is the honest default and off means no route at all.
+   */
+  concepts: process.env.NEXT_PUBLIC_CONCEPTS_ENABLED === "true",
 } as const;
 
 /** The flags above that gate a whole part of the app. */
-export type FeatureFlag = "perps" | "stocks" | "collect" | "split" | "funds";
+export type FeatureFlag = "perps" | "stocks" | "collect" | "split" | "funds" | "concepts";
 
 /** Privy's chain id for the configured cluster. */
 export const privyChain = publicConfig.cluster === "mainnet-beta" ? "solana:mainnet" : "solana:devnet";

@@ -10,9 +10,12 @@ import { Orb } from "@/components/glass/orb";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { applyPalette, currentPalette, patchPrefs } from "@/lib/client/palette";
 import { useHydrated } from "@/lib/client/storage";
-import { PALETTES, PALETTE_LABEL, PALETTE_SWATCH, isAppearance, type Palette } from "@/lib/prefs";
+import { BLUEPRINT_PALETTES, PALETTES, PALETTE_LABEL, PALETTE_SWATCH, isAppearance, type Palette } from "@/lib/prefs";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+
+/** The Blueprint looks first: they are the current design direction. */
+const ORDER: readonly Palette[] = [...BLUEPRINT_PALETTES, ...PALETTES.filter((p) => !(BLUEPRINT_PALETTES as readonly string[]).includes(p))];
 
 const APPEARANCE = [
   { value: "system", label: "System", hint: "Follows your phone", Icon: Desktop, tone: "teal" as const },
@@ -28,7 +31,14 @@ function Tick({ id }: { id: string }) {
   );
 }
 
-/** Profile → Theme (D56): four themes, then System / Light / Dark. */
+/** The row that opens each group in the list. Not focusable, so it doesn't
+    break arrow-key movement through the radios. */
+const GROUP: Partial<Record<Palette, string>> = {
+  blueprint: "Blueprint",
+  clean: "Original",
+};
+
+/** Profile → Theme (D56, D59): eight themes, then System / Light / Dark. */
 export function ThemeScreen() {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
@@ -52,11 +62,15 @@ export function ThemeScreen() {
     <SubPage title="Theme" back="/me">
       <GlassCard className="px-4 py-1">
         <ul role="radiogroup" aria-label="Theme">
-          {PALETTES.map((p, i) => {
+          {ORDER.map((p, i) => {
             const active = mounted && palette === p;
             const sw = PALETTE_SWATCH[p];
+            const group = GROUP[p];
             return (
-              <li key={p} className={cn(i > 0 && "border-t border-line")}>
+              <li key={p} className={cn(i > 0 && !group && "border-t border-line")}>
+                {group ? (
+                  <h2 className={cn("px-1 pb-1 text-[13px] font-semibold text-sub", i > 0 ? "border-t border-line pt-4" : "pt-3")}>{group}</h2>
+                ) : null}
                 <button role="radio" aria-checked={active} onClick={() => pickPalette(p)} className="press flex min-h-16 w-full items-center gap-3 py-3 text-left">
                   <span
                     aria-hidden="true"

@@ -148,7 +148,12 @@ test("“Pay Aisyah RM50” → draft → approve sheet; the test wallet can't s
   expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   await card.getByRole("button", { name: "Review and approve" }).click();
-  expect(buildBody).toEqual({ path: "/api/zeke/draft/zd_e2e0000000000000000/build", body: { symbol: "USDC" } });
+  // Same race as the draft call above: the build request is sent by the click
+  // but intercepted asynchronously, so poll instead of reading it straight
+  // away. A bare expect here passes on an idle machine and fails under load.
+  await expect
+    .poll(() => buildBody)
+    .toEqual({ path: "/api/zeke/draft/zd_e2e0000000000000000/build", body: { symbol: "USDC" } });
 
   const s = sheet(page, "Approve Zeke's draft");
   await expect(s.getByText("Send to Aisyah")).toBeVisible();

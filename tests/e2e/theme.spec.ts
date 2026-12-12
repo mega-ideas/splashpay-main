@@ -2,12 +2,19 @@ import type { Page } from "@playwright/test";
 import { test, expect, signIn } from "./fixtures/api";
 import { throwawayWallet } from "./fixtures/keys";
 import { asWallet, signInWithProof } from "./fixtures/admin";
+import { BLUEPRINT_PALETTES, PALETTE_LABEL, PALETTES as ALL_PALETTES, type Palette } from "@/lib/prefs";
 
-// Profile → Theme (D56): four themes (data-palette) and System / Light / Dark
+// Profile → Theme (D56): every theme (data-palette) and System / Light / Dark
 // (data-theme), both applied before first paint, saved per device and, when
 // signed in, in the user's prefs.
-
-const PALETTES = ["clean", "lime", "midnight", "coral"] as const;
+//
+// The themes come from PALETTES, never a copy: a theme added there without a
+// token block, a label or a boot-script entry has to fail here, which a list
+// written out by hand cannot do.
+const PALETTES: readonly Palette[] = [
+  ...BLUEPRINT_PALETTES,
+  ...ALL_PALETTES.filter((p) => !(BLUEPRINT_PALETTES as readonly string[]).includes(p)),
+];
 
 // Records what <html> had when HTML parsing finished, i.e. before React
 // hydrated. If it's already right there, the page never flashes.
@@ -53,24 +60,24 @@ test("each theme applies at once and is there before first paint after a reload"
   await attrsBeforeHydration(page);
   await page.goto("/me/theme");
   const group = page.getByRole("radiogroup", { name: "Theme" });
-  await expect(group.getByRole("radio")).toHaveText(["Clean", "Lime", "Midnight", "Coral"]);
+  await expect(group.getByRole("radio")).toHaveText(PALETTES.map((p) => PALETTE_LABEL[p]));
   await expect(group.getByRole("radio", { name: "Clean" })).toHaveAttribute("aria-checked", "true");
   expect((await atParse(page)).palette).toBe("clean");
 
   const accents: string[] = [];
   for (const p of PALETTES) {
-    await group.getByRole("radio", { name: new RegExp(`^${p}$`, "i") }).click();
+    await group.getByRole("radio", { name: PALETTE_LABEL[p] }).click();
     await expect(page.locator("html")).toHaveAttribute("data-palette", p);
     await page.reload();
     const parsed = await atParse(page);
     expect(parsed.palette).toBe(p);
     // Light or dark is untouched by the theme.
     expect(parsed.theme).toBe(info.project.name);
-    await expect(group.getByRole("radio", { name: new RegExp(`^${p}$`, "i") })).toHaveAttribute("aria-checked", "true");
+    await expect(group.getByRole("radio", { name: PALETTE_LABEL[p] })).toHaveAttribute("aria-checked", "true");
     accents.push(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()));
   }
-  // Four themes, four different accents, in light and in dark.
-  expect(new Set(accents).size).toBe(4);
+  // Every theme has an accent of its own, in light and in dark.
+  expect(new Set(accents).size).toBe(PALETTES.length);
 });
 
 test("Midnight paints the Home hero; other themes don't", async ({ page }) => {

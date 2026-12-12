@@ -9,6 +9,7 @@ import {
   changeInUsd,
   changePct,
   chartGeometry,
+  matchCoins,
   RANGES,
   RANGE_INFO,
   VS,
@@ -722,5 +723,55 @@ describe("market server", () => {
     const err = await getCandles("nothing", "myr", "7D").catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect((err as InstanceType<typeof ApiError>).status).toBe(404);
+  });
+});
+
+describe("searching the coin list", () => {
+  // The rows the screen already has, narrowed in the browser. CoinGecko is
+  // never asked again, so a search must never drop a coin for the wrong
+  // reason - and must never hide the whole list for a blank query.
+  const rows = [
+    { id: "bitcoin", symbol: "BTC", name: "Bitcoin" },
+    { id: "ethereum", symbol: "ETH", name: "Ethereum" },
+    { id: "matic-network", symbol: "POL", name: "POL (ex-MATIC)" },
+  ];
+
+  it("shows every row when the query is empty or only spaces", () => {
+    expect(matchCoins(rows, "")).toHaveLength(3);
+    expect(matchCoins(rows, "   ")).toHaveLength(3);
+  });
+
+  it("matches on the symbol, whatever the case", () => {
+    expect(matchCoins(rows, "btc").map((r) => r.id)).toEqual(["bitcoin"]);
+    expect(matchCoins(rows, "BTC").map((r) => r.id)).toEqual(["bitcoin"]);
+  });
+
+  it("matches on the name, and on part of it", () => {
+    expect(matchCoins(rows, "ether").map((r) => r.id)).toEqual(["ethereum"]);
+    expect(matchCoins(rows, "Bitcoin").map((r) => r.id)).toEqual(["bitcoin"]);
+  });
+
+  it("finds a renamed coin through the old ticker in its name", () => {
+    expect(matchCoins(rows, "matic").map((r) => r.id)).toEqual(["matic-network"]);
+  });
+
+  it("never matches on the CoinGecko id, which hides other coins' names", () => {
+    // jupiter-exchange-solana would otherwise surface under "sol".
+    const jup = [{ id: "jupiter-exchange-solana", symbol: "JUP", name: "Jupiter" }];
+    expect(matchCoins(jup, "sol")).toHaveLength(0);
+    expect(matchCoins(rows, "network")).toHaveLength(0);
+  });
+
+  it("ignores surrounding whitespace", () => {
+    expect(matchCoins(rows, "  sol  ")).toHaveLength(0);
+    expect(matchCoins(rows, "  btc  ").map((r) => r.id)).toEqual(["bitcoin"]);
+  });
+
+  it("returns nothing when nothing matches, rather than everything", () => {
+    expect(matchCoins(rows, "zzzz")).toHaveLength(0);
+  });
+
+  it("keeps the order it was given, so rank is not reshuffled by typing", () => {
+    expect(matchCoins(rows, "o").map((r) => r.id)).toEqual(["bitcoin", "matic-network"]);
   });
 });

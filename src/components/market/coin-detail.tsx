@@ -36,6 +36,7 @@ import {
 import { SHEET_SPRING } from "@/lib/motion";
 import { DEFAULT_COUNTRY, type Country } from "@/lib/regions";
 import { cn } from "@/lib/cn";
+import { BlueprintArt } from "@/components/blueprint/blueprint-art";
 
 /** Marks the history entry pushed for the full-screen chart, so Back closes it. */
 const FULL_CHART = "splashFullChart";
@@ -164,8 +165,9 @@ export function CoinDetailScreen({
                 onExpand={openFull}
               />
             ) : chart || k.error ? (
-              <div className="grid h-[240px] place-items-center rounded-2xl px-4 text-center text-[14px] text-sub" style={{ background: "var(--surface-2)" }}>
-                {k.error ? `Couldn't load the chart. ${k.error}` : "No chart from CoinGecko right now."}
+              <div className="grid h-[240px] place-items-center gap-3 rounded-2xl px-4 text-center text-[14px] text-sub" style={{ background: "var(--surface-2)" }}>
+                <BlueprintArt name="market" width={112} className="justify-self-center" />
+                <p>{k.error ? `Couldn't load the chart. ${k.error}` : "No chart from CoinGecko right now."}</p>
               </div>
             ) : (
               <div className="h-[340px] animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} aria-label="Loading chart" />

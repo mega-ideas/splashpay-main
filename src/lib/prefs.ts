@@ -1,7 +1,15 @@
 // The user's look and card design (D56-D58), shared by the server route and
 // the client. Nothing here is money.
 
-export const PALETTES = ["clean", "lime", "midnight", "coral"] as const;
+export const PALETTES = ["clean", "lime", "midnight", "coral", "blueprint", "jade", "afterhours", "playground"] as const;
+
+/**
+ * The four looks from the Splashz Blueprint delivery (D59). They sit beside
+ * the original four rather than replacing them: nobody's saved theme moves
+ * under them, and `theme` is a plain text column, so adding names needs no
+ * migration. Renaming the originals is a separate decision.
+ */
+export const BLUEPRINT_PALETTES = ["blueprint", "jade", "afterhours", "playground"] as const;
 export type Palette = (typeof PALETTES)[number];
 
 export const APPEARANCES = ["system", "light", "dark"] as const;
@@ -41,7 +49,16 @@ export const DEFAULT_PREFS: Prefs = {
 };
 
 /** Names shown in Profile → Theme. Never another brand's name. */
-export const PALETTE_LABEL: Record<Palette, string> = { clean: "Clean", lime: "Lime", midnight: "Midnight", coral: "Coral" };
+export const PALETTE_LABEL: Record<Palette, string> = {
+  clean: "Clean",
+  lime: "Lime",
+  midnight: "Midnight",
+  coral: "Coral",
+  blueprint: "Blueprint",
+  jade: "Jade Transit",
+  afterhours: "After Hours",
+  playground: "Playground",
+};
 
 /** Swatch colours for the theme list: page colour and accent dot. */
 export const PALETTE_SWATCH: Record<Palette, { page: string; accent: string }> = {
@@ -49,6 +66,10 @@ export const PALETTE_SWATCH: Record<Palette, { page: string; accent: string }> =
   lime: { page: "#EFF3EA", accent: "#C6F36A" },
   midnight: { page: "#10121A", accent: "#5B5BF7" },
   coral: { page: "#F6F3F1", accent: "#FF5A4E" },
+  blueprint: { page: "#F4F3EE", accent: "#245BFA" },
+  jade: { page: "#F4F6EF", accent: "#007F67" },
+  afterhours: { page: "#F1F2EB", accent: "#D8F744" },
+  playground: { page: "#F9F6FF", accent: "#7756DE" },
 };
 
 /**

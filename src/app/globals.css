@@ -192,6 +192,107 @@
   --card-shadow: 0 22px 40px rgba(201, 58, 47, 0.28);
 }
 
+/* ---------------------------------------------------- Blueprint themes (D59)
+   The four looks from the Splashz Blueprint delivery, handoff/DESIGN.md
+   section 2. They sit beside Clean, Lime, Midnight and Coral rather than
+   replacing them, so nobody's saved theme changes under them.
+
+   Lime on white is 1.08:1, so a bright primary is never text: After Hours
+   carries its lime as --btn-primary with ink on it and uses a dark violet
+   for links and focus. Every pair below is at least 4.5:1. */
+
+[data-palette="blueprint"] {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-geist-sans);
+  --num-weight: 800;
+  --num-tracking: -0.05em;
+  --radius-card: 20px;
+  --radius-sheet: 24px;
+  --radius-btn: 14px;
+  --radius-tile: 12px;
+  --bg-base: #f4f3ee;
+  --text: #111520;
+  --text-sub: #5a6070;
+  --accent: #245bfa; /* 4.8:1 on the page */
+  --accent-text: #ffffff; /* 5.3:1 on the accent */
+  --accent-soft: #e3ebff;
+  --btn-primary: #245bfa;
+  --btn-primary-text: #ffffff;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(36, 91, 250, 0.26), transparent 72%);
+  --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(224, 248, 79, 0.65), transparent 58%),
+    linear-gradient(135deg, #245bfa, #1733a8);
+  --card-shadow: 0 22px 40px rgba(36, 91, 250, 0.26);
+}
+
+[data-palette="jade"] {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-inter);
+  --num-weight: 700;
+  --num-tracking: -0.04em;
+  --radius-card: 14px;
+  --radius-sheet: 18px;
+  --radius-btn: 10px;
+  --radius-tile: 8px;
+  --bg-base: #f4f6ef;
+  --text: #102d2a;
+  --text-sub: #566560;
+  --accent: #007f67; /* 4.6:1 on the page */
+  --accent-text: #ffffff; /* 5.0:1 on the accent */
+  --accent-soft: #dcf0e9;
+  --btn-primary: #007f67;
+  --btn-primary-text: #ffffff;
+  --page-glow: none;
+  --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(255, 185, 87, 0.75), transparent 58%),
+    linear-gradient(135deg, #00977a, #063f37);
+  --card-shadow: 0 22px 40px rgba(0, 127, 103, 0.26);
+}
+
+[data-palette="afterhours"] {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-manrope);
+  --num-weight: 800;
+  --num-tracking: -0.045em;
+  --radius-card: 12px;
+  --radius-sheet: 16px;
+  --radius-btn: 10px;
+  --radius-tile: 7px;
+  --bg-base: #f1f2eb;
+  --text: #171821;
+  --text-sub: #5c5f6b;
+  --accent: #5b4bd6; /* lime is 1.1:1 here, so links take the violet: 5.5:1 */
+  --accent-text: #ffffff;
+  --accent-soft: #eceaff;
+  --btn-primary: #d8f744;
+  --btn-primary-text: #171821; /* 14.6:1 */
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(216, 247, 68, 0.5), transparent 72%);
+  --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(216, 247, 68, 0.85), transparent 56%),
+    linear-gradient(135deg, #2c2a5e, #15151f);
+  --card-shadow: 0 22px 40px rgba(23, 24, 33, 0.3);
+}
+
+[data-palette="playground"] {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-num: var(--font-jakarta);
+  --num-weight: 800;
+  --num-tracking: -0.04em;
+  --radius-card: 28px;
+  --radius-sheet: 32px;
+  --radius-btn: 999px;
+  --radius-tile: 20px;
+  --bg-base: #f9f6ff;
+  --text: #252039;
+  --text-sub: #625c77;
+  --accent: #7756de; /* 4.7:1 on the page */
+  --accent-text: #ffffff; /* 5.0:1 on the accent */
+  --accent-soft: #efe9ff;
+  --btn-primary: #7756de;
+  --btn-primary-text: #ffffff;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(119, 86, 222, 0.28), transparent 72%);
+  --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(255, 128, 158, 0.9), transparent 58%),
+    linear-gradient(135deg, #8a63f0, #4a2f9e);
+  --card-shadow: 0 22px 40px rgba(119, 86, 222, 0.28);
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
 
@@ -267,6 +368,42 @@
   --btn-primary: #ff6b5e;
   --btn-primary-text: #2b1e1a;
   --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(255, 107, 94, 0.45), transparent 72%);
+}
+
+[data-theme="dark"][data-palette="blueprint"] {
+  --accent: #6e95ff; /* 7.2:1 on the dark page */
+  --accent-text: #10131c; /* 6.5:1 on the accent */
+  --accent-soft: rgba(110, 149, 255, 0.16);
+  --btn-primary: #3461f8; /* white on it is 5.0:1; #3f6dff was 4.3 and failed */
+  --btn-primary-text: #ffffff;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(36, 91, 250, 0.5), transparent 72%);
+}
+
+[data-theme="dark"][data-palette="jade"] {
+  --accent: #3fd9b4; /* 11.4:1 */
+  --accent-text: #052c24;
+  --accent-soft: rgba(63, 217, 180, 0.15);
+  --btn-primary: #3fd9b4;
+  --btn-primary-text: #052c24;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(0, 151, 122, 0.45), transparent 72%);
+}
+
+[data-theme="dark"][data-palette="afterhours"] {
+  --accent: #d8f744; /* 16.8:1 — the lime finally works as text, on near-black */
+  --accent-text: #171821;
+  --accent-soft: rgba(216, 247, 68, 0.14);
+  --btn-primary: #d8f744;
+  --btn-primary-text: #171821;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(216, 247, 68, 0.4), transparent 72%);
+}
+
+[data-theme="dark"][data-palette="playground"] {
+  --accent: #a98cff; /* 7.6:1 */
+  --accent-text: #252039;
+  --accent-soft: rgba(169, 140, 255, 0.16);
+  --btn-primary: #a98cff;
+  --btn-primary-text: #252039;
+  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(169, 140, 255, 0.4), transparent 72%);
 }
 
 /* Home hero: a plain column everywhere; Midnight paints it dark, edge to
@@ -753,6 +890,14 @@ select:focus-visible {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 16px 30px -14px color-mix(in srgb, var(--tone) 85%, transparent);
   transition: transform 420ms var(--ease-spring);
 }
+/* Holding an illustration rather than a knocked-out icon: a plain plate, so
+   the art's own colour reads instead of fighting the tone gradient. */
+.disc-art-plate {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 24%, transparent),
+    0 16px 30px -14px color-mix(in srgb, var(--tone) 70%, transparent);
+}
+
 .disc-card:active .disc-art-front { transform: rotate(-4deg) scale(0.94); transition-duration: 120ms; }
 @media (hover: hover) and (pointer: fine) {
   .disc-card:hover .disc-art-front { transform: rotate(-2deg) translateY(-4px); }

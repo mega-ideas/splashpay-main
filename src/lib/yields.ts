@@ -13,7 +13,7 @@ import { formatRinggit } from "@/lib/money";
 export type VaultRisk = "lower" | "medium" | "higher";
 
 export interface VaultInfo {
-  /** URL slug: /grow/<slug>. Never "explore", "earn" or "funds". */
+  /** URL slug: /grow/<slug>. Never "explore", "earn", "funds" or "how". */
   slug: string;
   name: string;
   protocol: string;

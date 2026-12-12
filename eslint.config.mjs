@@ -5,7 +5,7 @@ const config = [
   ...next,
   ...nextTs,
   {
-    ignores: ["node_modules/**", ".next/**", "target/**", "programs/**", "playwright-report/**", "test-results/**", "drizzle/**", "next-env.d.ts"],
+    ignores: ["node_modules/**", ".next/**", "target/**", "programs/**", "playwright-report/**", "test-results/**", "drizzle/**", "next-env.d.ts", "design/**/*.cjs"],
   },
   {
     rules: {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CaretRight } from "@/components/icons";
 import { Orb, type OrbTone } from "@/components/glass/orb";
+import { Switch } from "@/components/me/switch";
 import { cn } from "@/lib/cn";
 
 // The Me screen's settings list: icon tile, label (and a quiet hint), a value
@@ -53,6 +54,39 @@ export function Row({ tone, icon, title, hint, value, href, onClick, first }: Ro
   return (
     <div className={cls} aria-disabled="true">
       {inner}
+    </div>
+  );
+}
+
+/**
+ * A row whose control is a switch rather than a destination.
+ *
+ * Deliberately not a `value` on Row: Row wraps itself in a Link or a button
+ * whenever it has somewhere to go, and a Switch is itself a button — nesting
+ * them is invalid, and a tap would land on the wrapper instead of the switch.
+ * So this shares Row's layout and divider and skips the wrapper entirely.
+ */
+export function SwitchRow({ tone, icon, title, hint, checked, onChange, first }: {
+  tone: OrbTone;
+  icon: React.ReactNode;
+  title: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  first?: boolean;
+}) {
+  return (
+    <div className={cn("flex min-h-[64px] w-full items-center gap-3 py-3 text-left", !first && "border-t border-line")}>
+      <Orb tone={tone} size="row">
+        {icon}
+      </Orb>
+      {/* min-w-0 so a long hint wraps instead of pushing the switch off a
+          narrow screen - the switch is shrink-0 and must stay reachable. */}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[16px] font-semibold">{title}</span>
+        {hint ? <span className="block text-[13px] leading-snug text-sub">{hint}</span> : null}
+      </span>
+      <Switch checked={checked} onChange={onChange} label={title} />
     </div>
   );
 }

@@ -42,6 +42,7 @@ import { isTransferId, receiptPath } from "@/lib/transfers/receipt";
 import { greetName, initialsOf } from "@/lib/greet";
 import { shopSubtitle, type ShopsResponse } from "@/lib/shops";
 import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, WIDGETS, useWidgetPrefs, type WidgetId } from "@/components/home/widgets";
+import { AnimatedArt } from "@/components/blueprint/animated-art";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -209,7 +210,15 @@ function Activity({ address }: { address: string }) {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="py-4 text-[14px] text-sub">No payments yet. Scan a café&apos;s table QR to order.</p>
+        <div className="flex flex-col items-center gap-2 py-5 text-center">
+          {/* Decorative: the paragraph carries the meaning. `once` would play
+              on touch or focus, but the scan render that shipped on 12 Dec is
+              a still with no GIF beside it, so nothing is fetched and nothing
+              moves. Left as AnimatedArt so it comes back to life by itself if
+              an animated scan is ever added to the set. */}
+          <AnimatedArt name="scan" width={128} motion="once" />
+          <p className="py-4 text-[14px] text-sub">No payments yet. Scan a café&apos;s table QR to order.</p>
+        </div>
       ) : (
         <ul>
           {items.slice(0, 5).map((it, i) => {
@@ -375,9 +384,9 @@ function Widget({ id, address }: { id: WidgetId; address: string | null }) {
             <h2 id="recent-activity" className="text-[17px] font-semibold tracking-tight">
               Recent activity
             </h2>
-            {/* No full activity list exists: each asset's page lists its own activity. */}
-            <Link href="/assets" aria-label="Activity by asset" className="press flex min-h-11 items-center gap-0.5 px-1 text-[13px] font-semibold text-accent">
-              By asset
+            {/* The widget shows the newest few; /history is all of them. */}
+            <Link href="/history" aria-label="All activity" className="press flex min-h-11 items-center gap-0.5 px-1 text-[13px] font-semibold text-accent">
+              See all
               <CaretRight size={13} weight="bold" aria-hidden="true" />
             </Link>
           </div>

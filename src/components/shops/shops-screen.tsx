@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { MagnifyingGlass, Storefront, WarningCircle } from "@/components/icons";
+import { MagnifyingGlass, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
@@ -12,6 +12,7 @@ import { publicConfig } from "@/lib/config";
 import { useJson } from "@/lib/client/hooks";
 import { categoryLabel, filterShops, presentCategories, shopCountLine, type ShopsResponse } from "@/lib/shops";
 import { cn } from "@/lib/cn";
+import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 export function ShopsScreen({ near }: { near: string | null }) {
   const res = useJson<ShopsResponse>(near ? `/api/shops?near=${encodeURIComponent(near)}` : "/api/shops");
@@ -85,9 +86,7 @@ export function ShopsScreen({ near }: { near: string | null }) {
         </div>
       ) : res.data && res.data.count === 0 ? (
         <GlassCard className="flex flex-col items-start gap-3 p-5">
-          <Orb tone="gold" size="lg">
-            <Storefront size={28} weight="fill" />
-          </Orb>
+          <ArtHero name="scene-merchant" />
           <p className="text-[18px] font-bold">{near ? `No shops on Splashz in ${near} yet` : "No shops on Splashz yet"}</p>
           <p className="text-[14px] text-sub">Shops appear here once they join and a Splashz admin approves them.</p>
           {near ? (

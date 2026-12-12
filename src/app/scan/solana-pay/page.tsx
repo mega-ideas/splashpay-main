@@ -17,6 +17,7 @@ export default async function SolanaPayPage({ searchParams }: { searchParams: Pr
     <SubPage title="Solana Pay" back="/scan">
       <div data-rise>
         <ComingSoon
+          art="scan"
           tone="violet"
           icon={<QrCode size={28} weight="bold" />}
           title={address ? "Sending to a Solana address is coming soon" : "Paying a Solana Pay request is coming soon"}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splashz icons — isometric test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bone:#F2EFE6;--ink:#111111;
+  --marigold:#FFB01F;--marigold-d:#D4870B;
+  --jade:#15B37E;--jade-d:#0C7E58;
+  --uv:#6A3BE4;--uv-d:#4A26A8;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#CFCFCF;color:var(--ink);font-family:Geist,system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto;padding:52px 20px 90px}
+h1{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(32px,8vw,60px);line-height:.92;margin:16px 0 12px}
+.eyebrow{display:inline-block;border:2.5px solid var(--ink);border-radius:999px;padding:6px 14px;background:#fff;font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.lede{max-width:52ch;font-size:17px;margin-bottom:34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.card{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:18px;box-shadow:5px 6px 0 var(--ink)}
+.stage{height:180px;display:grid;place-items:center;background:#CFCFCF;border-radius:14px;margin-bottom:12px}
+.ico{width:180px;height:165px;display:block;overflow:visible}
+.nm{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:19px}
+.vb{font-family:"Geist Mono",monospace;font-size:10.5px;color:#5B554C;letter-spacing:.04em}
+.sizes{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:20px;box-shadow:5px 6px 0 var(--ink);margin-top:18px}
+.sz{text-align:center}.sz .cap{font-family:"Geist Mono",monospace;font-size:10px;color:#5B554C;margin-top:6px}
+
+/* the whole lighting model: which face you see, nothing more */
+.ico path,.ico ellipse,.ico circle{stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round}
+.f-t{fill:var(--bone)}
+.marigold .f-l{fill:var(--marigold)} .marigold .f-r{fill:var(--marigold-d)}
+.jade .f-l{fill:var(--jade)}         .jade .f-r{fill:var(--jade-d)}
+.uv .f-l{fill:var(--uv)}             .uv .f-r{fill:var(--uv-d)}
+.marigold .liq.f-t,.marigold .liq{fill:var(--marigold)}
+.jade .liq.f-t,.jade .liq{fill:var(--jade)}
+.uv .liq.f-t,.uv .liq{fill:var(--uv)}
+.jade .liq.f-r{fill:var(--jade-d)} .marigold .liq.f-r{fill:var(--marigold-d)} .uv .liq.f-r{fill:var(--uv-d)}
+.ico .arc-ink{fill:none;stroke:var(--ink);stroke-width:13;stroke-linecap:round}
+.ico .arc-hue{fill:none;stroke-width:7.4;stroke-linecap:round}
+.marigold .arc-hue{stroke:var(--marigold)} .jade .arc-hue{stroke:var(--jade)} .uv .arc-hue{stroke:var(--uv)}
+.ico .slot{fill:#2B2B2B}
+
+@keyframes climb{0%,10%{transform:translate(0,0)}52%{transform:translate(var(--dx),calc(var(--dy) - 9px))}66%,100%{transform:translate(var(--dx),var(--dy))}}
+@keyframes cin{0%,6%{transform:translateX(-30px);opacity:0}20%{opacity:1}46%{transform:translateX(0);opacity:1}54%,100%{transform:translateX(0);opacity:0}}
+@keyframes cout{0%,54%{transform:translateX(-22px);opacity:0}62%{opacity:1}92%,100%{transform:translateX(0);opacity:1}}
+@keyframes draw{0%,10%{stroke-dashoffset:150}58%,100%{stroke-dashoffset:0}}
+@keyframes hop{0%,10%{transform:translate(0,0)}34%{transform:translate(var(--hx),var(--hy))}58%,100%{transform:translate(var(--ex),var(--ey))}}
+.climb{animation:climb 2.6s cubic-bezier(.34,1.46,.44,1) infinite}
+.in{animation:cin 2.6s cubic-bezier(.65,.05,.2,1) infinite}
+.out{animation:cout 2.6s cubic-bezier(.34,1.46,.44,1) infinite}
+.draw .arc-ink,.draw .arc-hue{stroke-dasharray:150;animation:draw 2.6s cubic-bezier(.65,.05,.2,1) infinite}
+.blobdot{animation:hop 2.6s cubic-bezier(.45,.05,.3,1) infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.draw .arc-ink,.draw .arc-hue{stroke-dashoffset:0}}
+</style></head><body><div class="wrap">
+<span class="eyebrow">Splashz &middot; isometric test</span>
+<h1>Built, not<br>generated</h1>
+<p class="lede">Three icons drawn to the reference sheet&rsquo;s construction: true 30&deg; isometric, one uniform black outline, bone top face, hue left, hue darkened right. Flat fills only. Each shows money changing form, and animates that change. The isometric geometry is computed, so the axes and stroke weight are identical across all three &mdash; which is the part eight separate image generations will not give you.</p>
+<div class="grid">
+  <div class="card"><div class="stage"><svg class="ico jade" viewBox="0 0 120 110" role="img" aria-hidden="true"><path class="f-r " d="M44.19 24.50L26.00 35.00L26.00 79.00L44.19 68.50Z"/><path class="f-l " d="M7.81 24.50L26.00 35.00L26.00 79.00L7.81 68.50Z"/><path class="f-t " d="M26.00 14.00L44.19 24.50L26.00 35.00L7.81 24.50Z"/><path class="f-r " d="M62.37 50.00L44.19 60.50L44.19 89.50L62.37 79.00Z"/><path class="f-l " d="M26.00 50.00L44.19 60.50L44.19 89.50L26.00 79.00Z"/><path class="f-t " d="M44.19 39.50L62.37 50.00L44.19 60.50L26.00 50.00Z"/><path class="f-r " d="M80.56 75.50L62.37 86.00L62.37 100.00L80.56 89.50Z"/><path class="f-l " d="M44.19 75.50L62.37 86.00L62.37 100.00L44.19 89.50Z"/><path class="f-t " d="M62.37 65.00L80.56 75.50L62.37 86.00L44.19 75.50Z"/><circle class="liq climb" r="7" cx="62.37" cy="69.00" style="--dx:-36.37px;--dy:-51.00px"/></svg></div><div class="nm">Earn</div><div class="vb">the level rises up the steps</div></div>
+  <div class="card"><div class="stage"><svg class="ico marigold" viewBox="0 0 120 110" role="img" aria-hidden="true"><path class="f-r " d="M79.44 65.00L58.66 77.00L58.66 93.00L79.44 81.00Z"/><path class="f-l " d="M29.22 60.00L58.66 77.00L58.66 93.00L29.22 76.00Z"/><path class="f-t " d="M50.00 48.00L79.44 65.00L58.66 77.00L29.22 60.00Z"/><path class="slot" d="M50.00 55.00L67.32 65.00L58.66 70.00L41.34 60.00Z"/><g class="in"><path class="f-l " d="M12.74 24.50A10.41 6.01 0 0 0 33.56 24.50L33.56 29.50A10.41 6.01 0 0 1 12.74 29.50Z"/><ellipse class="f-t " cx="23.15" cy="24.50" rx="10.41" ry="6.01"/></g><g class="out"><path class="f-l liq" d="M68.17 56.50A10.41 6.01 0 0 0 88.99 56.50L88.99 61.50A10.41 6.01 0 0 1 68.17 61.50Z"/><ellipse class="f-t liq" cx="78.58" cy="56.50" rx="10.41" ry="6.01"/></g></svg></div><div class="nm">Pay</div><div class="vb">one coin in, another out</div></div>
+  <div class="card"><div class="stage"><svg class="ico marigold" viewBox="0 0 120 110" role="img" aria-hidden="true"><path class="f-r " d="M49.32 62.00L32.00 72.00L32.00 82.00L49.32 72.00Z"/><path class="f-l " d="M14.68 62.00L32.00 72.00L32.00 82.00L14.68 72.00Z"/><path class="f-t " d="M32.00 52.00L49.32 62.00L32.00 72.00L14.68 62.00Z"/><path class="f-r " d="M87.43 84.00L70.11 94.00L70.11 104.00L87.43 94.00Z"/><path class="f-l " d="M52.78 84.00L70.11 94.00L70.11 104.00L52.78 94.00Z"/><path class="f-t " d="M70.11 74.00L87.43 84.00L70.11 94.00L52.78 84.00Z"/><g class="draw"><path class="arc-ink" d="M32.00 58.00Q51.05 21.00 70.11 80.00"/><path class="arc-hue" d="M32.00 58.00Q51.05 21.00 70.11 80.00"/></g><circle class="liq blobdot" r="6" cx="32.00" cy="58.00" style="--hx:17.15px;--hy:-23.00px;--ex:38.11px;--ey:22.00px"/></svg></div><div class="nm">Send</div><div class="vb">it leaps the gap</div></div>
+</div>
+<div class="sizes">
+  <div class="sz"><svg class="ico jade" viewBox="0 0 120 110" style="width:128px;height:118px"><path class="f-r " d="M44.19 24.50L26.00 35.00L26.00 79.00L44.19 68.50Z"/><path class="f-l " d="M7.81 24.50L26.00 35.00L26.00 79.00L7.81 68.50Z"/><path class="f-t " d="M26.00 14.00L44.19 24.50L26.00 35.00L7.81 24.50Z"/><path class="f-r " d="M62.37 50.00L44.19 60.50L44.19 89.50L62.37 79.00Z"/><path class="f-l " d="M26.00 50.00L44.19 60.50L44.19 89.50L26.00 79.00Z"/><path class="f-t " d="M44.19 39.50L62.37 50.00L44.19 60.50L26.00 50.00Z"/><path class="f-r " d="M80.56 75.50L62.37 86.00L62.37 100.00L80.56 89.50Z"/><path class="f-l " d="M44.19 75.50L62.37 86.00L62.37 100.00L44.19 89.50Z"/><path class="f-t " d="M62.37 65.00L80.56 75.50L62.37 86.00L44.19 75.50Z"/><circle class="liq climb" r="7" cx="62.37" cy="69.00" style="--dx:-36.37px;--dy:-51.00px"/></svg><div class="cap">128 px</div></div><div class="sz"><svg class="ico jade" viewBox="0 0 120 110" style="width:64px;height:59px"><path class="f-r " d="M44.19 24.50L26.00 35.00L26.00 79.00L44.19 68.50Z"/><path class="f-l " d="M7.81 24.50L26.00 35.00L26.00 79.00L7.81 68.50Z"/><path class="f-t " d="M26.00 14.00L44.19 24.50L26.00 35.00L7.81 24.50Z"/><path class="f-r " d="M62.37 50.00L44.19 60.50L44.19 89.50L62.37 79.00Z"/><path class="f-l " d="M26.00 50.00L44.19 60.50L44.19 89.50L26.00 79.00Z"/><path class="f-t " d="M44.19 39.50L62.37 50.00L44.19 60.50L26.00 50.00Z"/><path class="f-r " d="M80.56 75.50L62.37 86.00L62.37 100.00L80.56 89.50Z"/><path class="f-l " d="M44.19 75.50L62.37 86.00L62.37 100.00L44.19 89.50Z"/><path class="f-t " d="M62.37 65.00L80.56 75.50L62.37 86.00L44.19 75.50Z"/><circle class="liq climb" r="7" cx="62.37" cy="69.00" style="--dx:-36.37px;--dy:-51.00px"/></svg><div class="cap">64 px</div></div><div class="sz"><svg class="ico jade" viewBox="0 0 120 110" style="width:44px;height:40px"><path class="f-r " d="M44.19 24.50L26.00 35.00L26.00 79.00L44.19 68.50Z"/><path class="f-l " d="M7.81 24.50L26.00 35.00L26.00 79.00L7.81 68.50Z"/><path class="f-t " d="M26.00 14.00L44.19 24.50L26.00 35.00L7.81 24.50Z"/><path class="f-r " d="M62.37 50.00L44.19 60.50L44.19 89.50L62.37 79.00Z"/><path class="f-l " d="M26.00 50.00L44.19 60.50L44.19 89.50L26.00 79.00Z"/><path class="f-t " d="M44.19 39.50L62.37 50.00L44.19 60.50L26.00 50.00Z"/><path class="f-r " d="M80.56 75.50L62.37 86.00L62.37 100.00L80.56 89.50Z"/><path class="f-l " d="M44.19 75.50L62.37 86.00L62.37 100.00L44.19 89.50Z"/><path class="f-t " d="M62.37 65.00L80.56 75.50L62.37 86.00L44.19 75.50Z"/><circle class="liq climb" r="7" cx="62.37" cy="69.00" style="--dx:-36.37px;--dy:-51.00px"/></svg><div class="cap">44 px</div></div><div class="sz"><svg class="ico jade" viewBox="0 0 120 110" style="width:28px;height:26px"><path class="f-r " d="M44.19 24.50L26.00 35.00L26.00 79.00L44.19 68.50Z"/><path class="f-l " d="M7.81 24.50L26.00 35.00L26.00 79.00L7.81 68.50Z"/><path class="f-t " d="M26.00 14.00L44.19 24.50L26.00 35.00L7.81 24.50Z"/><path class="f-r " d="M62.37 50.00L44.19 60.50L44.19 89.50L62.37 79.00Z"/><path class="f-l " d="M26.00 50.00L44.19 60.50L44.19 89.50L26.00 79.00Z"/><path class="f-t " d="M44.19 39.50L62.37 50.00L44.19 60.50L26.00 50.00Z"/><path class="f-r " d="M80.56 75.50L62.37 86.00L62.37 100.00L80.56 89.50Z"/><path class="f-l " d="M44.19 75.50L62.37 86.00L62.37 100.00L44.19 89.50Z"/><path class="f-t " d="M62.37 65.00L80.56 75.50L62.37 86.00L44.19 75.50Z"/><circle class="liq climb" r="7" cx="62.37" cy="69.00" style="--dx:-36.37px;--dy:-51.00px"/></svg><div class="cap">28 px</div></div>
+  <div class="sz" style="flex:1;min-width:190px"><div class="vb" style="text-align:left;line-height:1.6">Holds its shape down to about 44&nbsp;px.<br>Below that the three faces merge &mdash; the nav would use a simplified single-face variant.</div></div>
+</div>
+</div></body></html>

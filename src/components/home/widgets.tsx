@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChartLineUp, CreditCard, Plant, Storefront } from "@/components/icons";
+import { ArrowDown, ArrowRight, ArrowUp, Plant } from "@/components/icons";
+import { ArtAtHeight } from "@/components/blueprint/blueprint-art";
+import type { ArtName } from "@/lib/blueprint-assets";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
@@ -197,7 +199,7 @@ interface Slide {
   body: string;
   bg: string;
   tone: OrbTone;
-  Icon: typeof Plant;
+  art: ArtName;
 }
 
 /** Swipeable cards to the big parts of the app. Every one opens a real screen. */
@@ -211,7 +213,7 @@ export function DiscoverWidget() {
       body: rate.bps !== null ? `USDC today ${formatBps(rate.bps)} a year · variable · Jupiter Lend` : "Variable rate on USDC with Jupiter Lend",
       bg: "var(--chip-teal-bg)",
       tone: "teal",
-      Icon: Plant,
+      art: "earn",
     },
     {
       href: "/trade",
@@ -220,7 +222,7 @@ export function DiscoverWidget() {
       body: publicConfig.perps ? "Shariah-screened spot coins, or perpetuals for experienced traders" : "Shariah-screened coins, live prices by CoinGecko, buy on a regulated exchange",
       bg: "var(--chip-violet-bg)",
       tone: "violet",
-      Icon: ChartLineUp,
+      art: "spot",
     },
     {
       href: "/shops",
@@ -229,7 +231,7 @@ export function DiscoverWidget() {
       body: "Scan a café's table QR, order and pay in USDC or MYRC",
       bg: "var(--chip-gold-bg)",
       tone: "gold",
-      Icon: Storefront,
+      art: "orders",
     },
     {
       href: "/card",
@@ -238,7 +240,7 @@ export function DiscoverWidget() {
       body: "Pick a colour and join the waitlist. Sample data only",
       bg: "var(--chip-pink-bg)",
       tone: "pink",
-      Icon: CreditCard,
+      art: "card",
     },
   ];
   const strip = useRef<HTMLDivElement>(null);
@@ -254,7 +256,7 @@ export function DiscoverWidget() {
         Discover
       </h2>
       <div ref={strip} onScroll={onScroll} className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4">
-        {slides.map(({ href, kicker, title, body, bg, tone, Icon }) => (
+        {slides.map(({ href, kicker, title, body, bg, tone, art }) => (
           <Link
             key={href}
             href={href}
@@ -264,11 +266,14 @@ export function DiscoverWidget() {
             <span className="text-[13px] font-semibold text-sub">{kicker}</span>
             <span className="mt-1 max-w-[70%] text-[22px] font-bold leading-[1.15] tracking-tight">{title}</span>
             <span className="mt-auto max-w-[72%] pt-3 text-[13px] text-sub">{body}</span>
-            {/* Decorative: the section's icon on two tilted tiles in its colour. */}
+            {/* Decorative: the section's illustration on two tilted tiles. The
+                back one is tinted in the card's colour; the front is a plain
+                plate, because the art carries its own colour and would fight a
+                saturated tile. */}
             <span className="disc-art pointer-events-none absolute bottom-5 right-5 h-[88px] w-[88px]" aria-hidden="true">
               <span className="disc-art-back absolute inset-0 rounded-[26px]" />
-              <span className="disc-art-front absolute inset-0 grid place-items-center rounded-[26px]">
-                <Icon size={44} weight="fill" />
+              <span className="disc-art-front disc-art-plate absolute inset-0 grid place-items-center rounded-[26px]">
+                <ArtAtHeight name={art} height={66} />
               </span>
             </span>
           </Link>

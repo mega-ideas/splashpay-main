@@ -3,22 +3,25 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { Briefcase, Camera, Check, ClockCounterClockwise, Copy, CreditCard, DotsNine, Info, Key, Palette, PencilSimple, ShareNetwork, ShieldCheck, SignOut, Tag, UserCircle } from "@/components/icons";
+import { Briefcase, Camera, Check, ClockCounterClockwise, Copy, CreditCard, DotsNine, Globe, Info, Key, Palette, PencilSimple, ShareNetwork, ShieldCheck, SignOut, Sparkle, SquaresFour, Tag } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
-import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { ProfileAvatar } from "@/components/me/avatar";
-import { ListTitle, Row, StatusChip } from "@/components/me/me-list";
+import { ListTitle, Row, StatusChip, SwitchRow } from "@/components/me/me-list";
 import { AboutSheet, PaymentSheet } from "@/components/me/me-sheets";
 import { shortAddress } from "@/components/me/profile";
 import { HandleSheet, NameSheet } from "@/components/me/profile-sheets";
 import { WhatsNextRow } from "@/components/me/whats-next";
+import { EditWidgetsSheet } from "@/components/home/widgets";
+import { setFloatingZeke, useFloatingZeke } from "@/components/shell/floating-zeke";
 import { TagChip } from "@/components/grow/bits";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { currentPalette } from "@/lib/client/palette";
 import { useJson } from "@/lib/client/hooks";
+import { publicConfig } from "@/lib/config";
 import { useHydrated } from "@/lib/client/storage";
 import { PALETTE_LABEL } from "@/lib/prefs";
+import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 function CopyAddress({ address }: { address: string }) {
   const [copied, setCopied] = useState(false);
@@ -104,20 +107,39 @@ function ShareRow() {
   );
 }
 
-/** Theme, Share, What's next, More and About: shown signed in or out. */
+/** Theme, Zeke, Home, Share, What's next, More and About: signed in or out. */
 function AppList({ version }: { version: string }) {
   const [about, setAbout] = useState(false);
+  const [widgets, setWidgets] = useState(false);
+  const floating = useFloatingZeke();
+  // Which Solana the app is pointed at, in words. Never the variable name:
+  // tests/e2e/copy.spec.ts forbids NEXT_PUBLIC_* reaching the screen, and it
+  // would mean nothing to the person reading it anyway.
+  const network = publicConfig.cluster === "mainnet-beta" ? "Solana mainnet" : "Solana devnet";
   return (
     <section data-rise className="flex flex-col gap-2" aria-labelledby="me-app">
       <ListTitle id="me-app">App</ListTitle>
       <GlassCard rise={false} className="px-4 py-1">
         <Row first href="/me/theme" tone="ink" icon={<Palette size={20} weight="fill" />} title="Theme" hint="Clean, Lime, Midnight or Coral · light or dark" value={<ThemeValue />} />
+        {/* D47: the header already has Ask Zeke everywhere, so this is a
+            preference, not a feature. Off until someone asks for it. */}
+        <SwitchRow
+          tone="violet"
+          icon={<Sparkle size={20} weight="fill" />}
+          title="Floating Ask Zeke"
+          hint="A Zeke button in thumb reach. Zeke drafts; you check and sign"
+          checked={floating}
+          onChange={setFloatingZeke}
+        />
+        <Row onClick={() => setWidgets(true)} tone="gold" icon={<SquaresFour size={20} weight="fill" />} title="Customize home" hint="Which widgets Home shows, saved on this device" />
         <ShareRow />
         <WhatsNextRow />
         <Row href="/more" tone="teal" icon={<DotsNine size={20} weight="bold" />} title="More" hint="Every part of Splashz in one place" />
         <Row onClick={() => setAbout(true)} tone="ink" icon={<Info size={20} weight="fill" />} title="About" value={<span className="tabular">v{version}</span>} />
+        <Row tone="blue" icon={<Globe size={20} weight="fill" />} title="Network" hint="Where your payments settle" value={network} />
       </GlassCard>
       <AboutSheet open={about} onClose={() => setAbout(false)} version={version} />
+      <EditWidgetsSheet open={widgets} onClose={() => setWidgets(false)} />
     </section>
   );
 }
@@ -137,9 +159,7 @@ export function MeScreen({ version }: { version: string }) {
     return (
       <>
         <GlassCard data-rise strong className="flex flex-col items-start gap-3 p-5">
-          <Orb tone="teal" size="lg">
-            <UserCircle size={28} weight="fill" />
-          </Orb>
+          <ArtHero name="settings" />
           <h2 className="text-[20px] font-bold">Sign in to see your profile</h2>
           <p className="text-[15px] text-sub">Your @handle, wallet and settings. Splashz never holds your money.</p>
           {wallet.configured ? (
@@ -248,7 +268,7 @@ export function MeScreen({ version }: { version: string }) {
             }
           />
           <Row onClick={() => setPayments(true)} tone="blue" icon={<CreditCard size={20} weight="fill" />} title="Payment settings" hint="Daily limit, linked wallet, recipients" />
-          <Row href="/assets" tone="green" icon={<ClockCounterClockwise size={20} weight="bold" />} title="Transaction history" hint="Activity for each of your assets" />
+          <Row href="/history" tone="green" icon={<ClockCounterClockwise size={20} weight="bold" />} title="Transaction history" hint="Every payment you have made and received" />
           <Row href="/me/sns" tone="violet" icon={<Tag size={20} weight="fill" />} title="Get your .sns name" hint={`Friends pay ${handle ?? "yourname"}.sns instead of a 44-character address`} />
           <Row href="/business" tone="gold" icon={<Briefcase size={20} weight="fill" />} title="Splashz for business" hint="Take orders and payments at your shop" value={<TagChip tone="green">New</TagChip>} />
         </GlassCard>

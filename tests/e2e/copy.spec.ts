@@ -1,7 +1,7 @@
 import { test, expect, signIn } from "./fixtures/api";
 
 // Copy rules from CLAUDE.md, checked on what users actually see.
-const PAGES = ["/", "/grow", "/market", "/zeke", "/send", "/receive", "/cash-out", "/add", "/card", "/me/security", "/me/theme", "/m/kopi-corner/t/7", "/shop/kopi-corner", "/scan", "/scan/duitnow", "/assets", "/assets/USDC", "/recipients", "/recipients/new", "/shops", "/business", "/more", "/me", "/grow/explore"];
+const PAGES = ["/", "/grow", "/market", "/zeke", "/send", "/receive", "/cash-out", "/add", "/card", "/me/security", "/me/theme", "/m/kopi-corner/t/7", "/shop/kopi-corner", "/scan", "/scan/duitnow", "/assets", "/assets/USDC", "/recipients", "/recipients/new", "/shops", "/business", "/more", "/me", "/grow/explore", "/grow/how", "/history"];
 
 test.beforeEach(({}, info) => test.skip(info.project.name !== "light", "copy is the same in both themes"));
 

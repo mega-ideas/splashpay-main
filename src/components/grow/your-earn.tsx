@@ -10,6 +10,7 @@ import { CountAmount, RateUnavailable } from "@/components/grow/rate-count";
 import { formatBps } from "@/lib/earn";
 import { formatRinggit, usdBaseToSen } from "@/lib/money";
 import { EARN_BLOCK_TEXT, EARN_RISK, EARN_RISK_POINTS, EARN_SHARIAH_LABEL, asOfText, dailyEarnSen, rateDisplay } from "@/lib/yields";
+import { BlueprintArt } from "@/components/blueprint/blueprint-art";
 
 export function YourEarnScreen() {
   const state = useEarn();
@@ -67,6 +68,7 @@ export function YourEarnScreen() {
             </>
           ) : (
             <>
+              <BlueprintArt name="stablecoin-earn" width={88} className="mb-2" />
               <p className="text-[16px] font-bold">Nothing in Earn yet</p>
               <p className="mt-1 text-[14px] text-sub">
                 {live ? "Add USDC from your wallet and it starts earning straight away. Withdraw any time." : "When Earn is on (mainnet), USDC you add shows here."}

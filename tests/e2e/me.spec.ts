@@ -172,3 +172,63 @@ test("verify once: coming soon, the real RM 1,500 cap, Start disabled, no ID fie
   await expect(page.getByRole("region", { name: "No ID needed" }).getByText("Send USDC and MYRC to anyone")).toBeVisible();
   await expect(page.getByRole("region", { name: "After you verify once" }).getByText("The Splashz Card")).toBeVisible();
 });
+
+// The three App rows added on 12 Dec: all real, none of them a stub.
+
+test("the floating Ask Zeke switch is off by default and actually puts a button on screen", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/me");
+
+  const app = page.getByRole("region", { name: "App" });
+  const toggle = app.getByRole("switch", { name: "Floating Ask Zeke" });
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  // D47: off by default means nothing floats until it is asked for.
+  await expect(page.getByRole("link", { name: "Ask Zeke" })).toHaveCount(1);
+
+  // offsetWidth/offsetHeight, like the 44 px audit in shell.spec.ts, not
+  // boundingBox: at deviceScaleFactor 3 the composited box comes back as
+  // 43.99993896484375 for an element that is exactly 44 CSS pixels.
+  const size = await toggle.evaluate((el) => [(el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]);
+  expect(size[0]).toBeGreaterThanOrEqual(44);
+  expect(size[1]).toBeGreaterThanOrEqual(44);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  // Now two: the one in the header and the floating one.
+  await expect(page.getByRole("link", { name: "Ask Zeke" })).toHaveCount(2);
+
+  // It follows you to other screens, and it opens Zeke.
+  await page.goto("/more");
+  await expect(page.getByRole("link", { name: "Ask Zeke" })).toHaveCount(2);
+
+  // Not over the camera, and not on Zeke's own screen.
+  await page.goto("/scan");
+  await expect(page.getByRole("link", { name: "Ask Zeke" })).toHaveCount(0);
+  await page.goto("/zeke");
+  await expect(page.getByRole("link", { name: "Ask Zeke" })).toHaveCount(0);
+
+  // And it turns back off.
+  await page.goto("/me");
+  await page.getByRole("region", { name: "App" }).getByRole("switch", { name: "Floating Ask Zeke" }).click();
+  await page.goto("/more");
+  await expect(page.getByRole("link", { name: "Ask Zeke" })).toHaveCount(1);
+});
+
+test("Customize home opens the widget sheet from Me, not only from Home", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/me");
+  await page.getByRole("button", { name: /Customize home/ }).click();
+  await expect(sheet(page, "Edit widgets")).toBeVisible();
+});
+
+test("the Network row names the cluster in words, never the setting", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/me");
+  const app = page.getByRole("region", { name: "App" });
+  // The e2e build runs on devnet (playwright.config.ts).
+  await expect(app.getByText("Solana devnet", { exact: true })).toBeVisible();
+  // It states where money settles; it does not offer to change it, because
+  // the cluster is fixed at build time.
+  await expect(app.getByRole("link", { name: /Network/ })).toHaveCount(0);
+  await expect(app.getByRole("button", { name: /Network/ })).toHaveCount(0);
+});

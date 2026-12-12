@@ -26,6 +26,7 @@ import { tokensFor, type TokenSymbol } from "@/lib/solana/tokens";
 import { sendQuery } from "@/lib/send-link";
 import { receiptPath, transferIdFor } from "@/lib/transfers/receipt";
 import { cn } from "@/lib/cn";
+import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 const TONES: OrbTone[] = ["pink", "blue", "green", "gold", "violet", "teal"];
 function toneFor(handle: string): OrbTone {
@@ -347,9 +348,7 @@ export function SendScreen({
   if (!wallet.configured || !address) {
     return (
       <GlassCard data-rise strong className="flex flex-col items-start gap-3 p-5">
-        <Orb tone="blue" size="lg">
-          <PaperPlaneTilt size={26} weight="fill" />
-        </Orb>
+        <ArtHero name="send" />
         <h2 className="text-[20px] font-bold">Sign in to send</h2>
         <p className="text-[15px] text-sub">Send to any Splashz user by their @handle. It lands in about a second.</p>
         {wallet.configured ? (

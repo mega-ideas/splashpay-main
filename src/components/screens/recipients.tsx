@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Bank, CaretRight, Lock, PencilSimple, UserPlus, UsersThree } from "@/components/icons";
+import { Bank, CaretRight, Lock, PencilSimple, UserPlus } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
@@ -18,6 +18,7 @@ import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
 import type { ContactView } from "@/server/contacts";
 import type { ExchangeAccountView } from "@/server/cashout";
+import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 const TONES: OrbTone[] = ["pink", "blue", "green", "gold", "violet", "teal"];
 export function toneFor(handle: string): OrbTone {
@@ -183,9 +184,7 @@ export function RecipientsScreen({ carry = {} }: { carry?: { rm?: string; token?
   if (!wallet.configured || !address) {
     return (
       <GlassCard data-rise strong className="flex flex-col items-start gap-3 p-5">
-        <Orb tone="pink" size="lg">
-          <UsersThree size={26} weight="fill" />
-        </Orb>
+        <ArtHero name="social-payment" />
         <h2 className="text-[20px] font-bold">Sign in to see your recipients</h2>
         <p className="text-[15px] text-sub">Splashz users you send to, and your own exchange accounts for cashing out.</p>
         {wallet.configured ? (

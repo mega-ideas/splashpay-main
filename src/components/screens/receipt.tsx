@@ -10,6 +10,7 @@ import { RiseIn } from "@/components/glass/rise";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { formatRinggit, formatUnits } from "@/lib/money";
+import { linesTotalSen } from "@/lib/orders/state";
 import { networkFeeLabel } from "@/lib/fees";
 import { solscanTx, publicConfig } from "@/lib/config";
 import { tokenByMint } from "@/lib/solana/tokens";
@@ -40,13 +41,29 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
   const paidWith =
     order.payAmountBase && pay ? `${formatUnits(BigInt(order.payAmountBase), pay.decimals, 2)} ${pay.symbol}` : settleText;
   const swapped = Boolean(order.payMint && order.payMint !== order.settleMint);
-  const rows = [
+  // Four order states, three things worth saying. "Checking on Solana" covers
+  // created and pending: the payment is out there and not confirmed yet, and
+  // the screen is already polling verify to find out.
+  const status: { text: string; bg: string; fg: string } = paid
+    ? { text: "Paid", bg: "var(--chip-green-bg)", fg: "var(--green-text)" }
+    : order.status === "expired"
+      ? { text: "Expired", bg: "var(--chip-red-bg)", fg: "var(--red-text)" }
+      : { text: "Checking on Solana", bg: "var(--chip-gold-bg)", fg: "var(--gold-text)" };
+  // ReactNode, not string: the status is a pill.
+  const rows: Array<{ label: string; value: React.ReactNode }> = [
+    {
+      label: "Payment status",
+      value: (
+        <span className="rounded-full px-2 py-0.5 text-[12px] font-bold" style={{ background: status.bg, color: status.fg }}>
+          {status.text}
+        </span>
+      ),
+    },
     { label: paid ? "Paid with" : "Paying with", value: paidWith },
     ...(swapped ? [{ label: "Café got", value: settleText }] : []),
     ...(order.payRateMicro && pay ? [{ label: "Rate", value: rateLine(pay.symbol, BigInt(order.payRateMicro)) }] : []),
     { label: "Network fee", value: networkFeeLabel() },
     { label: "Order", value: `#${String(order.orderSeq).padStart(4, "0")} · ${tableLabel(order.table)}` },
-    { label: "Items", value: order.lines.map((l) => `${l.qty}× ${l.name}`).join(", ") },
   ];
   const time = order.paidAt ?? order.createdAt;
 
@@ -91,7 +108,28 @@ export function ReceiptScreen({ initial }: { initial: OrderView }) {
         ) : null}
 
         <GlassCard className="mt-4 w-full px-4 py-1 text-left">
-          <dl>
+          {/* One row per item, as the order screen showed them before paying,
+              so the receipt can be checked against what was ordered rather
+              than taken on trust. Same shape as pay-review's breakdown. */}
+          {order.lines.length > 0 ? (
+            <ul aria-label="What was ordered" className="py-2">
+              {order.lines.map((l) => (
+                <li key={l.itemId} className="flex items-start justify-between gap-3 py-1.5 text-[15px]">
+                  <span className="min-w-0">
+                    {l.qty} × {l.name}
+                  </span>
+                  <span className="tabular shrink-0 font-semibold">{formatRinggit(l.lineSen)}</span>
+                </li>
+              ))}
+              <li className="mt-1 flex items-center justify-between gap-3 border-t border-line py-2.5 text-[15px]">
+                <span className="text-sub">Total</span>
+                <span className="tabular font-semibold">{formatRinggit(linesTotalSen(order.lines))}</span>
+              </li>
+            </ul>
+          ) : null}
+          {/* The first dl row draws no top border of its own (i > 0), so the
+              divider under Total has to come from here. */}
+          <dl className={order.lines.length > 0 ? "border-t border-line" : undefined}>
             {rows.map((r, i) => (
               <div key={r.label} className={cn("flex items-start justify-between gap-4 py-3 text-[15px]", i > 0 && "border-t border-line")}>
                 <dt className="text-sub">{r.label}</dt>

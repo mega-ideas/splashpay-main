@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowDown, Bank, CaretRight, Coins, Plant } from "@/components/icons";
+import { ArrowDown, Bank, CaretRight, Plant } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -14,6 +14,7 @@ import { useBalances, usePrices, type BalancesResponse } from "@/lib/client/hook
 import { RATE_SCALE, formatRinggit, formatUnits } from "@/lib/money";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 export type Unit = "MYR" | "USD";
 
@@ -147,9 +148,7 @@ export function AssetsScreen() {
   if (!wallet.configured || !address) {
     return (
       <GlassCard data-rise strong className="flex flex-col items-start gap-3 p-5">
-        <Orb tone="gold" size="lg">
-          <Coins size={26} weight="fill" />
-        </Orb>
+        <ArtHero name="scene-wallet" />
         <h2 className="text-[20px] font-bold">Sign in to see your assets</h2>
         <p className="text-[15px] text-sub">Your stablecoins, in RM or US$. Splashz never holds your money.</p>
         {wallet.configured ? (

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowClockwise, Check, WarningCircle } from "@/components/icons";
+import { ArrowClockwise, Check, MagnifyingGlass, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";
@@ -25,6 +25,7 @@ import {
   coinHref,
   formatPct,
   marketListHref,
+  matchCoins,
   formatPrice,
   trendOf,
   type CoinFilter,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/market";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { BlueprintArt } from "@/components/blueprint/blueprint-art";
 
 const NOTES: Partial<Record<Segment, string>> = {
   top: "Coins you can buy with ringgit on Hata or Luno Malaysia, both registered with the Securities Commission Malaysia.",
@@ -79,6 +81,8 @@ export function MarketScreen({
   const [segment, setSegment] = useState<Segment>(initialSegment);
   const [vs, setVs] = useState<Vs>(initialVs);
   const [chosenFilter, setFilter] = useState<CoinFilter>(initialFilter);
+  // Not remembered and not in the URL: a search is a glance, not a place.
+  const [query, setQuery] = useState("");
   // The list this page opened on, for a coin page's Back (later picks save themselves).
   useEffect(() => saveListAddress(marketListHref(initialSegment, initialVs, initialFilter)), [initialSegment, initialVs, initialFilter]);
   // With Shariah status switched off there's no Shariah filter: everything shows.
@@ -100,7 +104,10 @@ export function MarketScreen({
     remember(segment, vs, f);
   };
   const coins = segment === "top";
-  const rows = data ? (coins && filter === "shariah" ? data.rows.filter((r) => hasShariahRuling(r.id)) : data.rows) : null;
+  const listed = data ? (coins && filter === "shariah" ? data.rows.filter((r) => hasShariahRuling(r.id)) : data.rows) : null;
+  // Search narrows what the chips already chose, so the two read as one list.
+  const rows = listed ? matchCoins(listed, query) : null;
+  const searching = query.trim().length > 0;
   const segments = SEGMENTS.filter((s) => s !== "stocks" || stocksEnabled);
 
   return (
@@ -138,11 +145,23 @@ export function MarketScreen({
       </div>
 
       <div id="market-panel" role="tabpanel" aria-labelledby={`market-tab-${segment}`} className="flex flex-col gap-3">
+        <label className="glass flex items-center gap-2 px-4" style={{ borderRadius: 999 }}>
+          <MagnifyingGlass size={20} className="text-sub" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={`Search ${SEGMENT_INFO[segment].label.toLowerCase()}`}
+            aria-label={`Search ${SEGMENT_INFO[segment].label.toLowerCase()}`}
+            autoComplete="off"
+            className="min-h-12 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-sub"
+          />
+        </label>
         {coins && shariahEnabled ? <CoinFilterChips value={filter} onChange={pickFilter} /> : null}
         {NOTES[segment] ? <p className="px-1 text-[13px] text-sub">{NOTES[segment]}</p> : null}
 
         {rows ? (
-          <MarketList rows={rows} segment={segment} vs={vs} shariah={coins && shariahEnabled} />
+          <MarketList rows={rows} segment={segment} vs={vs} shariah={coins && shariahEnabled} query={searching ? query.trim() : null} />
         ) : list.error ? (
           <GlassCard rise={false} className="flex flex-col items-start gap-3 p-5">
             <div className="flex items-start gap-3">
@@ -227,11 +246,16 @@ function ListSkeleton() {
   );
 }
 
-function MarketList({ rows, segment, vs, shariah }: { rows: MarketRow[]; segment: Segment; vs: Vs; shariah: boolean }) {
+function MarketList({ rows, segment, vs, shariah, query = null }: { rows: MarketRow[]; segment: Segment; vs: Vs; shariah: boolean; query?: string | null }) {
   if (rows.length === 0) {
+    // Two different nothings. With a search on, the list is not empty - the
+    // query just missed, and saying CoinGecko has nothing would be false.
     return (
-      <GlassCard rise={false} className="p-5">
-        <p className="text-[15px] text-sub">CoinGecko has nothing in this list right now.</p>
+      <GlassCard rise={false} className="flex flex-col items-center gap-3 p-5 text-center">
+        <BlueprintArt name="watchlist" width={112} />
+        <p className="text-[15px] text-sub">
+          {query ? `No coin here matches \u201c${query}\u201d.` : "CoinGecko has nothing in this list right now."}
+        </p>
       </GlassCard>
     );
   }

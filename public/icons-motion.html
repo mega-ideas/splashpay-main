@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splashz — the motion tier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bone:#F4F1E8;--ink:#2E1A33;--chartreuse:#C6F36A;--amber:#FF8A1F;--blush:#FF9FB2}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bone);color:var(--ink);font-family:Geist,system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:980px;margin:0 auto;padding:52px 20px 100px}
+h1{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(34px,8vw,64px);line-height:.9;margin:16px 0 12px}
+.eyebrow{display:inline-block;border:2.5px solid var(--ink);border-radius:999px;padding:6px 14px;background:#fff;font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.lede{max-width:56ch;font-size:17px}
+.warn{margin:20px 0 30px;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:15px 17px;box-shadow:5px 6px 0 var(--ink);max-width:62ch;font-size:15px}
+.warn b{display:block;margin-bottom:3px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+button{font:inherit;font-weight:600;font-size:14px;border:3px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:3px 4px 0 var(--ink)}
+button:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+button.on{background:var(--chartreuse)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.tile{background:#fff;border:3px solid var(--ink);border-radius:22px;padding:14px;box-shadow:5px 6px 0 var(--ink);text-align:center;
+  perspective:620px}
+.art{height:124px;display:grid;place-items:center}
+.tile img{max-width:100%;max-height:118px;display:block;
+  animation:float 5.2s ease-in-out infinite;animation-delay:calc(var(--i) * -.62s);
+  transition:transform .42s cubic-bezier(.34,1.46,.44,1),filter .42s ease}
+.tile:hover img{transform:rotate3d(1,-.6,0,15deg) scale(1.1);filter:drop-shadow(0 10px 14px rgba(46,26,51,.26))}
+figcaption{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:16px;margin-top:8px}
+
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes popin{from{opacity:0;transform:translateY(16px) scale(.86)}to{opacity:1;transform:none}}
+.mount .tile{animation:popin .52s cubic-bezier(.34,1.46,.44,1) both;animation-delay:calc(var(--i) * .06s)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.note{margin-top:26px;font-size:14px;max-width:62ch}
+.note code{font-family:"Geist Mono",monospace;font-size:12.5px;background:#fff;border:1px solid #D8D1C2;padding:1px 5px;border-radius:4px}
+</style></head><body><div class="wrap">
+<span class="eyebrow">Splashz &middot; motion tier 1</span>
+<h1>Personality<br>without new art</h1>
+<p class="lede">Every bit of motion here is CSS on a still PNG &mdash; a slow float out of phase, a stagger on mount, a tilt on hover. No Lottie, no video, no extra bytes. This is what the brief calls tier&nbsp;1, and it is available the moment the assets exist.</p>
+<div class="warn">
+  <b>These are stand-ins</b>
+  This is the earlier glossy set, sliced out of your sheet and background-removed, used only so the motion can be judged now. The real assets follow the sculptural ceramic-and-glass brief.
+</div>
+<div class="bar">
+  <button id="replay">Replay the entrance</button>
+  <button id="toggle">Pause the float</button>
+</div>
+<div class="grid mount" id="grid">
+    <figure class="tile" style="--i:0">
+      <div class="art"><img src="/icons-demo/qr-tent.png" alt=""></div>
+      <figcaption>Scan</figcaption>
+    </figure>
+    <figure class="tile" style="--i:1">
+      <div class="art"><img src="/icons-demo/kopi-cup.png" alt=""></div>
+      <figcaption>Pay</figcaption>
+    </figure>
+    <figure class="tile" style="--i:2">
+      <div class="art"><img src="/icons-demo/coins.png" alt=""></div>
+      <figcaption>Earn</figcaption>
+    </figure>
+    <figure class="tile" style="--i:3">
+      <div class="art"><img src="/icons-demo/card.png" alt=""></div>
+      <figcaption>Card</figcaption>
+    </figure>
+    <figure class="tile" style="--i:4">
+      <div class="art"><img src="/icons-demo/receipt.png" alt=""></div>
+      <figcaption>Receipt</figcaption>
+    </figure>
+    <figure class="tile" style="--i:5">
+      <div class="art"><img src="/icons-demo/paper-plane.png" alt=""></div>
+      <figcaption>Send</figcaption>
+    </figure>
+    <figure class="tile" style="--i:6">
+      <div class="art"><img src="/icons-demo/wallet.png" alt=""></div>
+      <figcaption>Wallet</figcaption>
+    </figure>
+    <figure class="tile" style="--i:7">
+      <div class="art"><img src="/icons-demo/table-number.png" alt=""></div>
+      <figcaption>Table</figcaption>
+    </figure></div>
+<p class="note">Hover a tile for the tilt &mdash; on a phone, the float and the entrance are the whole effect. Reduced motion holds the first frame. The tilt uses <code>rotate3d</code> on the image only, so the card never reflows.</p>
+<script>
+  const grid = document.getElementById("grid");
+  document.getElementById("replay").onclick = () => {
+    grid.classList.remove("mount"); void grid.offsetWidth; grid.classList.add("mount");
+  };
+  const t = document.getElementById("toggle");
+  t.onclick = () => {
+    const off = grid.dataset.off === "1";
+    grid.dataset.off = off ? "0" : "1";
+    grid.querySelectorAll("img").forEach((i) => { i.style.animationPlayState = off ? "running" : "paused"; });
+    t.textContent = off ? "Pause the float" : "Resume the float";
+    t.classList.toggle("on", !off);
+  };
+</script>
+</div></body></html>

@@ -16,6 +16,7 @@ import { NICKNAME_MAX, checkNickname } from "@/lib/nickname";
 import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
 import type { Contact, RecipientAssessment } from "@/server/contacts";
+import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 type Lookup =
   | { state: "idle" }
@@ -262,9 +263,7 @@ export function AddRecipientScreen() {
   if (!wallet.configured || !address) {
     return (
       <GlassCard data-rise strong className="flex flex-col items-start gap-3 p-5">
-        <Orb tone="pink" size="lg">
-          <UserPlus size={26} weight="fill" />
-        </Orb>
+        <ArtHero name="social-payment" />
         <h2 className="text-[20px] font-bold">Sign in to add a recipient</h2>
         <p className="text-[15px] text-sub">Save Splashz users by their @handle so sending is one tap.</p>
         {wallet.configured ? (

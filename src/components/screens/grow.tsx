@@ -246,6 +246,17 @@ export function GrowScreen() {
         </PillLink>
       </section>
 
+      {/* The About sheet is the one-screen answer; this is the long one. It
+          sits outside the sheet because someone deciding whether to deposit
+          should not have to open a dialog to read the risks. */}
+      <GlassCard data-rise className="px-4">
+        <Link href="/grow/how" className="press flex min-h-14 items-center gap-3 py-2 text-left">
+          <Info size={20} className="shrink-0 text-teal" aria-hidden="true" />
+          <span className="flex-1 text-[15px] font-semibold">How Earn works</span>
+          <CaretRight size={16} className="shrink-0 text-sub" aria-hidden="true" />
+        </Link>
+      </GlassCard>
+
       <div data-rise className="flex flex-col gap-1.5 px-1">
         <p className="text-[12px] leading-relaxed text-sub">
           {EARN_RISK} Rate: Jupiter Lend{asOfText(d?.asOf)}. 30-day average: DeFiLlama.

@@ -273,7 +273,7 @@ export const userPrefs = pgTable("user_prefs", {
   userId: text("user_id")
     .primaryKey()
     .references(() => users.id),
-  theme: text("theme", { enum: ["clean", "lime", "midnight", "coral"] }).notNull().default("clean"),
+  theme: text("theme", { enum: ["clean", "lime", "midnight", "coral", "blueprint", "jade", "afterhours", "playground"] }).notNull().default("clean"),
   appearance: text("appearance", { enum: ["system", "light", "dark"] }).notNull().default("system"),
   floatingZeke: boolean("floating_zeke").notNull().default(false),
   cardColor: text("card_color", { enum: ["clean", "electric", "lime", "midnight", "coral"] }),

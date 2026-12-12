@@ -32,3 +32,7 @@ design/**/raw/
 design/**/cut/
 # Old screenshots from the retired Calm look.
 design/screenshots-calm/
+
+# Screenshot comparisons from UI review rounds. Process artefacts, not
+# design sources: nothing in the app or the build scripts reads them.
+design/round1/

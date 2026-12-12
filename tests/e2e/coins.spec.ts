@@ -249,3 +249,47 @@ for (const path of ["/market", "/market?filter=all", "/market/solana", "/market/
     expect(small).toEqual([]);
   });
 }
+
+test("Search coins narrows the list, clears back, and says so when nothing matches", async ({ page }) => {
+  const asked = await fakeCoins(page);
+  await page.goto("/market?filter=all");
+  const rows = page.getByRole("tabpanel").getByRole("listitem");
+  await expect(rows).toHaveCount(6);
+
+  const search = page.getByRole("searchbox", { name: "Search coins" });
+  await expect(search).toBeVisible();
+  // Mobile-first: the field is a real target, not a hairline.
+  const box = await search.boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+
+  await search.fill("btc");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.nth(0)).toContainText("Bitcoin");
+
+  // The name works as well as the symbol, and case does not matter.
+  await search.fill("DOGE");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.nth(0)).toContainText("Dogecoin");
+
+  await search.fill("");
+  await expect(rows).toHaveCount(6);
+
+  // A miss is a miss, not "CoinGecko has nothing": the list is full, the
+  // query just found none of it. And the attribution stays on screen.
+  await search.fill("zzzz");
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByText(/No coin here matches/)).toBeVisible();
+  await expect(page.getByText(/CoinGecko has nothing in this list/)).toHaveCount(0);
+  await expect(page.getByText(/Price data by CoinGecko/)).toBeVisible();
+
+  // Typing never refetches: CoinGecko is asked once, for the page itself.
+  expect(asked).toHaveLength(1);
+});
+
+test("the search is a glance, not a place: it stays out of the URL", async ({ page }) => {
+  await fakeCoins(page);
+  await page.goto("/market?filter=all");
+  await page.getByRole("searchbox", { name: "Search coins" }).fill("btc");
+  await expect(page.getByRole("tabpanel").getByRole("listitem")).toHaveCount(1);
+  await expect(page).toHaveURL(/\/market\?filter=all$/);
+});

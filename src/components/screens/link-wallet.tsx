@@ -15,6 +15,7 @@ import { cachedWalletProof, proofJson, useWalletProof } from "@/lib/client/walle
 import { LINK_CODE_RE, linkMessage, phantomBrowseLink } from "@/lib/link-wallet";
 import { EASE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 // Link your own wallet (spec 5.3). Two halves:
 //  - In Splash: ask for a one-time code, then open this page inside Phantom.
@@ -273,6 +274,7 @@ function StartLink() {
   if (!address) {
     return (
       <GlassCard strong className="p-5">
+        <ArtHero name="transfer" className="mb-3" />
         <p className="text-[17px] font-semibold">Sign in to link a wallet</p>
         {wallet.configured ? (
           <PillButton className="mt-3" onClick={wallet.login}>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splashz icons — four directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1B1410; --paper:#FBF6EC; --kopi:#8C4F2B; --teh:#F4883A;
+  --jade:#1F9E78; --enamel:#58C8D8; --punch:#FF3D6E; --brass:#C9A227;
+  --ease:cubic-bezier(.34,1.46,.44,1);
+  --calm:cubic-bezier(.65,.05,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:var(--paper);color:var(--ink);font-family:Geist,system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 110px}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.005em;line-height:.92}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+
+.hero{padding:56px 0 34px}
+.eyebrow{display:inline-block;border:2.5px solid var(--ink);border-radius:999px;padding:6px 14px;background:#fff}
+.hero h1{font-size:clamp(38px,9vw,74px);margin:20px 0 14px}
+.lede{max-width:54ch;font-size:17px}
+.note{margin-top:18px;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:16px 18px;box-shadow:5px 6px 0 var(--ink);max-width:62ch;font-size:15px}
+.note b{display:block;margin-bottom:4px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(236px,1fr));gap:18px;padding-top:34px;border-top:3px solid var(--ink);margin-top:34px}
+.card{background:#fff;border:3px solid var(--ink);border-radius:24px;padding:20px 18px 18px;box-shadow:5px 6px 0 var(--ink);display:flex;flex-direction:column}
+.stage{height:190px;display:grid;place-items:center;border-radius:16px;background:var(--paper);margin-bottom:14px}
+.stage svg{width:170px;height:170px;display:block}
+.card .tag{font-family:"Geist Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6E6259}
+.card h2{font-size:21px;margin:4px 0 7px}
+.card p{font-size:14.5px;margin-bottom:12px}
+.card .verdict{margin-top:auto;font-size:13px;border-top:2px solid #EBE2D4;padding-top:10px;color:#4A4038}
+.card .verdict b{color:var(--ink)}
+.good{color:#15765A;font-weight:600}
+.bad{color:#C32B50;font-weight:600}
+
+/* ---------- A. flat + hard offset ---------- */
+.a .ln{stroke:var(--ink);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.a .nf{fill:none}
+.a .ground{fill:var(--ink);opacity:.14}
+
+/* ---------- B. enamel pin ---------- */
+.b .ln{stroke:var(--brass);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.b .nf{fill:none}
+.b .ground{fill:var(--ink);opacity:.16}
+.b .pin{filter:drop-shadow(3px 5px 4px rgba(27,20,16,.34))}
+.b .gloss{fill:#fff;opacity:.42}
+
+/* ---------- C. cut paper ---------- */
+.c .pc{filter:drop-shadow(2px 4px 3px rgba(27,20,16,.26))}
+.c .ground{fill:var(--ink);opacity:.1}
+
+/* ---------- D. soft 3D toy ---------- */
+.d .ground{fill:var(--ink);opacity:.17}
+
+@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes steam{0%{transform:translateY(2px);opacity:0}22%{opacity:.95}100%{transform:translateY(-20px);opacity:0}}
+@keyframes shine{0%,10%{transform:translateX(-78px) skewX(-18deg)}55%,100%{transform:translateX(78px) skewX(-18deg)}}
+@keyframes settle{0%,8%{transform:translate(4px,-7px) rotate(-4deg)}42%{transform:translate(0,1px) rotate(1deg)}56%,100%{transform:translate(0,0) rotate(0)}}
+@keyframes squish{0%,100%{transform:scale(1,1) translateY(0)}44%{transform:scale(1.045,.955) translateY(3px)}72%{transform:scale(.985,1.015) translateY(-2px)}}
+
+.a-breathe{animation:breathe 2.4s ease-in-out infinite}
+.a-steam{animation:steam 2.4s ease-out infinite;transform-origin:center bottom}
+.a-steam.d2{animation-delay:.5s}.a-steam.d3{animation-delay:1s}
+.a-shine{animation:shine 2.8s var(--calm) infinite}
+.a-settle{animation:settle 2.6s var(--ease) infinite;transform-box:fill-box;transform-origin:center}
+.a-settle.d2{animation-delay:.12s}.a-settle.d3{animation-delay:.24s}
+.a-squish{animation:squish 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:3px solid var(--ink);border-radius:18px;overflow:hidden;font-size:14.5px;box-shadow:4px 5px 0 var(--ink);margin-top:34px}
+th,td{padding:11px 13px;text-align:left;border-bottom:2px solid #EBE2D4;vertical-align:top}
+th{background:var(--ink);color:var(--paper);font-family:"Geist Mono",monospace;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+.tblwrap{overflow-x:auto}
+table{min-width:580px}
+.foot{text-align:center;padding-top:34px;font-size:13px;color:#6E6259}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <span class="eyebrow mono">Splashz &middot; four directions</span>
+  <h1>Same cup,<br>four looks</h1>
+  <p class="lede">One subject, four construction rules, so only the style changes. Each is live vector with its own motion &mdash; what you see is what would ship, not a picture of it.</p>
+  <div class="note">
+    <b>Why these aren&rsquo;t from GPT Image</b>
+    All three image models in this session are gated: Vercel&rsquo;s gateway rejected the credential, Higgsfield wants a paid plan, and Kling lists GPT-Image-2.5 but needs a membership. Nothing was billed. These are drawn in SVG instead, which is the format the icons need anyway.
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- ============ A ============ -->
+  <div class="card">
+    <div class="stage"><svg class="a" viewBox="0 0 120 120" role="img" aria-label="Flat vector with a hard offset">
+      <ellipse class="ground" cx="60" cy="108" rx="36" ry="5"/>
+      <g class="a-steam"><path class="ln nf" d="M50 46 C44 38 56 34 50 26"/></g>
+      <g class="a-steam d2"><path class="ln nf" d="M62 44 C56 36 68 32 62 22"/></g>
+      <g class="a-steam d3"><path class="ln nf" d="M74 46 C68 38 80 34 74 26"/></g>
+      <g class="a-breathe">
+        <path d="M32 56 h56 l-6 38 a10 10 0 0 1 -10 9 H48 a10 10 0 0 1 -10 -9Z" fill="#1B1410" transform="translate(5,6)"/>
+        <path class="ln" d="M32 56 h56 l-6 38 a10 10 0 0 1 -10 9 H48 a10 10 0 0 1 -10 -9Z" fill="#FBF6EC"/>
+        <path d="M36.5 62 h47 l-2.2 14 H38.7Z" fill="#8C4F2B"/>
+        <path class="ln nf" d="M88 64 c13 0 13 20 0 20"/>
+        <rect class="ln" x="22" y="98" width="76" height="9" rx="4.5" fill="#1F9E78"/>
+      </g>
+    </svg></div>
+    <span class="tag">Direction A</span>
+    <h2>Kopitiam Electric</h2>
+    <p>Flat 2D, one ink stroke, depth from a single hard offset at +5&nbsp;x, +6&nbsp;y. The one you&rsquo;ve already seen.</p>
+    <div class="verdict"><b>2&ndash;4 KB.</b> <span class="good">Follows your themes</span> &mdash; fills are CSS variables. Animates in plain CSS. Nothing else looks like it.</div>
+  </div>
+
+  <!-- ============ B ============ -->
+  <div class="card">
+    <div class="stage"><svg class="b" viewBox="0 0 120 120" role="img" aria-label="Hard enamel pin">
+      <defs>
+        <linearGradient id="bCup" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFFCF4"/><stop offset="1" stop-color="#E8DCC4"/>
+        </linearGradient>
+        <linearGradient id="bKopi" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#A4623A"/><stop offset="1" stop-color="#6E3C1E"/>
+        </linearGradient>
+        <linearGradient id="bJade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2DBA8E"/><stop offset="1" stop-color="#157A5C"/>
+        </linearGradient>
+        <clipPath id="bClip">
+          <path d="M32 56 h56 l-6 38 a10 10 0 0 1 -10 9 H48 a10 10 0 0 1 -10 -9Z"/>
+        </clipPath>
+      </defs>
+      <ellipse class="ground" cx="60" cy="110" rx="34" ry="5"/>
+      <g class="a-steam"><path class="ln nf" d="M50 46 C44 38 56 34 50 26"/></g>
+      <g class="a-steam d2"><path class="ln nf" d="M62 44 C56 36 68 32 62 22"/></g>
+      <g class="a-steam d3"><path class="ln nf" d="M74 46 C68 38 80 34 74 26"/></g>
+      <g class="pin a-breathe">
+        <path class="ln" d="M32 56 h56 l-6 38 a10 10 0 0 1 -10 9 H48 a10 10 0 0 1 -10 -9Z" fill="url(#bCup)"/>
+        <path d="M36.5 62 h47 l-2.2 14 H38.7Z" fill="url(#bKopi)"/>
+        <path class="ln nf" d="M36.5 62 h47"/>
+        <path class="ln nf" d="M88 64 c13 0 13 20 0 20"/>
+        <g clip-path="url(#bClip)">
+          <rect class="gloss a-shine" x="26" y="50" width="15" height="62"/>
+        </g>
+        <rect class="ln" x="22" y="99" width="76" height="9" rx="4.5" fill="url(#bJade)"/>
+      </g>
+    </svg></div>
+    <span class="tag">Direction B</span>
+    <h2>Enamel pin</h2>
+    <p>Brass outline, glossy enamel cells, one travelling highlight. Collectible and tactile &mdash; the badge you&rsquo;d clip on a bag.</p>
+    <div class="verdict"><b>4&ndash;7 KB.</b> <span class="bad">Fights your themes</span> &mdash; the brass and the gloss are fixed, so Midnight and Coral would need their own set.</div>
+  </div>
+
+  <!-- ============ C ============ -->
+  <div class="card">
+    <div class="stage"><svg class="c" viewBox="0 0 120 120" role="img" aria-label="Layered cut paper">
+      <ellipse class="ground" cx="60" cy="110" rx="32" ry="5"/>
+      <g class="pc a-settle d3" opacity=".75">
+        <path d="M50 46 C44 38 56 34 50 26 l3.4 1.6 C58 36 48 40 53 45Z" fill="#B9A991"/>
+        <path d="M62 44 C56 36 68 32 62 22 l3.4 1.6 C70 32 60 36 65 43Z" fill="#B9A991"/>
+        <path d="M74 46 C68 38 80 34 74 26 l3.4 1.6 C82 36 72 40 77 45Z" fill="#B9A991"/>
+      </g>
+      <g class="pc a-settle d2">
+        <path d="M86 62 c15 2 15 24 -1 24 l0 -6 c8 0 8 -12 1 -12Z" fill="#8C4F2B"/>
+      </g>
+      <g class="pc a-settle">
+        <path d="M32 56 h56 l-6 38 a10 10 0 0 1 -10 9 H48 a10 10 0 0 1 -10 -9Z" fill="#FBF6EC"/>
+      </g>
+      <g class="pc a-settle d2">
+        <path d="M37 61 h46 l-2.3 15 H39.3Z" fill="#8C4F2B"/>
+      </g>
+      <g class="pc a-settle d3">
+        <rect x="21" y="99" width="78" height="10" rx="5" fill="#1F9E78"/>
+      </g>
+    </svg></div>
+    <span class="tag">Direction C</span>
+    <h2>Cut paper</h2>
+    <p>No outline at all. Every part is a scissor-cut piece of matte paper, stacked, with real soft shadows between the layers.</p>
+    <div class="verdict"><b>3&ndash;5 KB.</b> <span class="good">Follows your themes.</span> Warmest of the four, but soft shadows go muddy below about 32&nbsp;px.</div>
+  </div>
+
+  <!-- ============ D ============ -->
+  <div class="card">
+    <div class="stage"><svg class="d" viewBox="0 0 120 120" role="img" aria-label="Soft 3D toy">
+      <defs>
+        <radialGradient id="dCup" cx=".34" cy=".26" r=".92">
+          <stop offset="0" stop-color="#FFFDF7"/><stop offset=".58" stop-color="#F2E8D4"/><stop offset="1" stop-color="#CDBFA4"/>
+        </radialGradient>
+        <radialGradient id="dKopi" cx=".36" cy=".24" r=".88">
+          <stop offset="0" stop-color="#B06B40"/><stop offset="1" stop-color="#6B3A1C"/>
+        </radialGradient>
+        <radialGradient id="dJade" cx=".34" cy=".26" r=".9">
+          <stop offset="0" stop-color="#38C79A"/><stop offset="1" stop-color="#136B50"/>
+        </radialGradient>
+        <radialGradient id="dAo" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#1B1410" stop-opacity=".4"/><stop offset="1" stop-color="#1B1410" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="60" cy="108" rx="40" ry="9" fill="url(#dAo)"/>
+      <g class="a-steam" opacity=".65"><path d="M50 46 C44 38 56 34 50 26" fill="none" stroke="#C7BBA6" stroke-width="6" stroke-linecap="round"/></g>
+      <g class="a-steam d2" opacity=".65"><path d="M62 44 C56 36 68 32 62 22" fill="none" stroke="#C7BBA6" stroke-width="6" stroke-linecap="round"/></g>
+      <g class="a-steam d3" opacity=".65"><path d="M74 46 C68 38 80 34 74 26" fill="none" stroke="#C7BBA6" stroke-width="6" stroke-linecap="round"/></g>
+      <g class="a-squish">
+        <path d="M88 64 c16 0 16 24 -2 24" fill="none" stroke="url(#dKopi)" stroke-width="11" stroke-linecap="round"/>
+        <path d="M33 56 h54 a4 4 0 0 1 4 4.5 l-5.6 34 a12 12 0 0 1 -12 10.5 H46.6 a12 12 0 0 1 -12 -10.5 L29 60.5 A4 4 0 0 1 33 56Z" fill="url(#dCup)"/>
+        <ellipse cx="60" cy="61" rx="25" ry="6" fill="url(#dKopi)"/>
+        <rect x="20" y="98" width="80" height="12" rx="6" fill="url(#dJade)"/>
+      </g>
+    </svg></div>
+    <span class="tag">Direction D</span>
+    <h2>Soft 3D toy</h2>
+    <p>Rounded matte clay, gentle light from the upper left, no outline. This is the look everything else is using right now.</p>
+    <div class="verdict"><b>5&ndash;9 KB.</b> <span class="bad">Fights your themes</span> and reads as generic &mdash; it&rsquo;s the default answer, which is exactly what you said you didn&rsquo;t want.</div>
+  </div>
+
+</div>
+
+<div class="tblwrap">
+<table>
+  <tr><th>&nbsp;</th><th>A &middot; Flat</th><th>B &middot; Enamel</th><th>C &middot; Paper</th><th>D &middot; 3D toy</th></tr>
+  <tr><td><b>Reads at 24 px</b></td><td class="good">Yes</td><td>Mostly</td><td class="bad">No</td><td class="bad">No</td></tr>
+  <tr><td><b>Follows Clean / Lime / Midnight / Coral</b></td><td class="good">Yes</td><td class="bad">No</td><td class="good">Yes</td><td class="bad">No</td></tr>
+  <tr><td><b>Looks like other wallets</b></td><td class="good">No</td><td class="good">No</td><td class="good">No</td><td class="bad">Yes</td></tr>
+  <tr><td><b>Work to draw all 8</b></td><td>Done</td><td>~1 day</td><td>~1 day</td><td>~2 days</td></tr>
+  <tr><td><b>Exports to Lottie</b></td><td class="good">Clean</td><td>Gradients inflate it</td><td class="bad">Shadows don't</td><td class="bad">Shadows don't</td></tr>
+</table>
+</div>
+
+<p class="foot">Splashz &middot; four directions &middot; live SVG, nothing committed &middot; same cup in every frame so only the style varies</p>
+
+</div>
+</body>
+</html>

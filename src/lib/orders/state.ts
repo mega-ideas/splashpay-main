@@ -54,6 +54,19 @@ export interface PricedLine {
   lineSen: number;
 }
 
+/**
+ * What the listed lines add up to, in sen.
+ *
+ * The receipt shows a line per item and a total side by side, so the two have
+ * to agree exactly. They are integer sen already (never a unit price times a
+ * quantity in floats), so this is a plain sum - and a receipt whose lines do
+ * not reach its total is a bug worth catching in a test, not rounding to
+ * hide.
+ */
+export function linesTotalSen(lines: readonly PricedLine[]): number {
+  return lines.reduce((sum, l) => sum + l.lineSen, 0);
+}
+
 export const MAX_QTY_PER_LINE = 20;
 export const MAX_LINES = 30;
 

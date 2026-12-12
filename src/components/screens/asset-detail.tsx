@@ -85,7 +85,7 @@ function PegCard({ symbol }: { symbol: TokenSymbol }) {
   );
 }
 
-interface Row {
+export interface Row {
   key: string;
   title: string;
   sub: string;
@@ -100,13 +100,17 @@ interface Row {
   receipt?: string;
 }
 
-/** The activity items that moved this token, as display rows. */
-export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
+/**
+ * The activity items that moved this token, as display rows. Pass "all" for
+ * every token at once - that is the only difference between an asset page's
+ * list and the full history.
+ */
+export function rowsFor(items: ActivityItem[], symbol: TokenSymbol | "all"): Row[] {
   const out: Row[] = [];
   for (const it of items) {
     if (it.kind === "order") {
       const paid = it.order.payMint ? tokenByMint(publicConfig.cluster, it.order.payMint)?.symbol : null;
-      if (paid !== symbol) continue;
+      if (symbol !== "all" && paid !== symbol) continue;
       out.push({
         key: it.order.id,
         title: it.order.shop.name,
@@ -123,7 +127,7 @@ export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
       });
       continue;
     }
-    if (it.symbol !== symbol) continue;
+    if (symbol !== "all" && it.symbol !== symbol) continue;
     const amt = formatUnits(BigInt(it.amountBase), it.decimals, 2);
     if (it.kind === "deposit") {
       const checking = it.state === "checking" || it.state === "still-checking";
@@ -160,6 +164,86 @@ export function rowsFor(items: ActivityItem[], symbol: TokenSymbol): Row[] {
   return out;
 }
 
+/**
+ * The rows themselves: one list, two callers (an asset's page and the full
+ * history). A cafe-order row has two targets and is easy to get subtly wrong,
+ * so it lives here once instead of being copied.
+ *
+ * `label` is the list's accessible name and `empty` the line shown in place
+ * of it - both passed in, because "No all activity yet" is not a sentence.
+ */
+export function ActivityRows({ rows, label, empty, loading, error }: { rows: Row[]; label: string; empty: string; loading: boolean; error?: string | null }) {
+  return (
+    <GlassCard rise={false} className="px-4 py-1">
+      {error && loading ? (
+        <p className="py-4 text-[14px] text-sub">Couldn&apos;t load activity. {error}</p>
+      ) : loading ? (
+        <div className="my-3 h-12 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
+      ) : rows.length === 0 ? (
+        <p className="py-4 text-[14px] text-sub">{empty}</p>
+      ) : (
+        <ul aria-label={label}>
+          {rows.map((r, i) => {
+            const body = (
+              <>
+                <Orb tone={r.tone} size="md">
+                  <r.Icon size={20} weight="fill" />
+                </Orb>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-semibold">{r.title}</span>
+                  <span className="block text-[13px] text-sub">{r.sub}</span>
+                </span>
+                <span className="flex flex-col items-end gap-0.5">
+                  <span className={cn("tabular text-[16px] font-semibold", r.incoming && "text-green")}>{r.amount}</span>
+                  <span className="text-[12px] text-sub">{r.chip}</span>
+                </span>
+              </>
+            );
+            const cls = "flex min-h-16 items-center gap-3 py-2.5";
+            if (r.receipt && r.href) {
+              // Two targets: the shop (order again) and the receipt (the amount).
+              return (
+                <li key={r.key} className={cn("flex items-center gap-3", i > 0 && "border-t border-line")}>
+                  <Link href={r.href} aria-label={`Order again at ${r.title}`} className={cn(cls, "press min-w-0 flex-1")}>
+                    <Orb tone={r.tone} size="md">
+                      <r.Icon size={20} weight="fill" />
+                    </Orb>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-semibold">{r.title}</span>
+                      <span className="block truncate text-[13px] text-sub">{r.sub}</span>
+                    </span>
+                  </Link>
+                  <Link href={r.receipt} aria-label={`Receipt, ${r.amount.replace("−", "")}`} className="press flex min-h-11 flex-col items-end justify-center gap-0.5">
+                    <span className="tabular text-[16px] font-semibold">{r.amount}</span>
+                    <span className="text-[12px] text-sub">{r.chip} · Receipt</span>
+                  </Link>
+                </li>
+              );
+            }
+            return (
+              <li key={r.key} className={cn(i > 0 && "border-t border-line")}>
+                {r.href ? (
+                  r.external ? (
+                    <a href={r.href} target="_blank" rel="noreferrer" className={cn(cls, "press")}>
+                      {body}
+                    </a>
+                  ) : (
+                    <Link href={r.href} className={cn(cls, "press")}>
+                      {body}
+                    </Link>
+                  )
+                ) : (
+                  <div className={cls}>{body}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </GlassCard>
+  );
+}
+
 function ActivityList({ address, symbol }: { address: string; symbol: TokenSymbol }) {
   const { data, error } = useJson<{ items: ActivityItem[] }>(`/api/activity?owner=${address}`, { refreshMs: 30_000, headers: cachedProofHeaders(address) });
   const rows = data ? rowsFor(data.items, symbol) : [];
@@ -168,73 +252,7 @@ function ActivityList({ address, symbol }: { address: string; symbol: TokenSymbo
       <h2 id="activity-title" className="px-1 text-[15px] font-semibold text-sub">
         Activity
       </h2>
-      <GlassCard rise={false} className="px-4 py-1">
-        {error && !data ? (
-          <p className="py-4 text-[14px] text-sub">Couldn&apos;t load activity. {error}</p>
-        ) : !data ? (
-          <div className="my-3 h-12 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
-        ) : rows.length === 0 ? (
-          <p className="py-4 text-[14px] text-sub">No {symbol} activity yet.</p>
-        ) : (
-          <ul aria-label={`${symbol} activity`}>
-            {rows.map((r, i) => {
-              const body = (
-                <>
-                  <Orb tone={r.tone} size="md">
-                    <r.Icon size={20} weight="fill" />
-                  </Orb>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] font-semibold">{r.title}</span>
-                    <span className="block text-[13px] text-sub">{r.sub}</span>
-                  </span>
-                  <span className="flex flex-col items-end gap-0.5">
-                    <span className={cn("tabular text-[16px] font-semibold", r.incoming && "text-green")}>{r.amount}</span>
-                    <span className="text-[12px] text-sub">{r.chip}</span>
-                  </span>
-                </>
-              );
-              const cls = "flex min-h-16 items-center gap-3 py-2.5";
-              if (r.receipt && r.href) {
-                // Two targets: the shop (order again) and the receipt (the amount).
-                return (
-                  <li key={r.key} className={cn("flex items-center gap-3", i > 0 && "border-t border-line")}>
-                    <Link href={r.href} aria-label={`Order again at ${r.title}`} className={cn(cls, "press min-w-0 flex-1")}>
-                      <Orb tone={r.tone} size="md">
-                        <r.Icon size={20} weight="fill" />
-                      </Orb>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[16px] font-semibold">{r.title}</span>
-                        <span className="block truncate text-[13px] text-sub">{r.sub}</span>
-                      </span>
-                    </Link>
-                    <Link href={r.receipt} aria-label={`Receipt, ${r.amount.replace("−", "")}`} className="press flex min-h-11 flex-col items-end justify-center gap-0.5">
-                      <span className="tabular text-[16px] font-semibold">{r.amount}</span>
-                      <span className="text-[12px] text-sub">{r.chip} · Receipt</span>
-                    </Link>
-                  </li>
-                );
-              }
-              return (
-                <li key={r.key} className={cn(i > 0 && "border-t border-line")}>
-                  {r.href ? (
-                    r.external ? (
-                      <a href={r.href} target="_blank" rel="noreferrer" className={cn(cls, "press")}>
-                        {body}
-                      </a>
-                    ) : (
-                      <Link href={r.href} className={cn(cls, "press")}>
-                        {body}
-                      </Link>
-                    )
-                  ) : (
-                    <div className={cls}>{body}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </GlassCard>
+      <ActivityRows rows={rows} label={`${symbol} activity`} empty={`No ${symbol} activity yet.`} loading={!data} error={error} />
     </section>
   );
 }
