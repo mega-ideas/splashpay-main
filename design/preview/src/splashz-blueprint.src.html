@@ -93,8 +93,12 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
 }
 .btn:hover { transform: translate(1px, 1px); box-shadow: 3px 4px 0 var(--ink); }
 .btn:active { transform: translate(4px, 5px); box-shadow: 0 0 0 var(--ink); }
-.btn.ghost { background: transparent; border-color: #fff; color: #fff; box-shadow: none; }
-.btn.ghost:hover { background: rgba(255, 255, 255, 0.12); transform: none; }
+.btn.ghost {
+  background: #fff; border-color: var(--ink); color: var(--ink);
+  box-shadow: var(--drop);
+}
+.btn.ghost .down { transition: transform 160ms ease; }
+.btn.ghost:hover .down { transform: translateY(2px); }
 .btn.ink { background: var(--ink); color: #fff; }
 .btn.lime { background: var(--lime); }
 
@@ -107,7 +111,12 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
 .navlinks a:hover { border-bottom-color: currentColor; }
 
 /* -------------------------------------------------------------------- hero */
-.hero { padding: 36px 0 56px; }
+.hero { position: relative; isolation: isolate; padding: 36px 0 56px; overflow: hidden; }
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h180v180H0z' opacity='.42'/%3E%3C/svg%3E");
+}
 .hero-grid { display: grid; grid-template-columns: 1.04fr 1fr; align-items: center; gap: 24px; }
 .eyebrow {
   display: inline-block; margin-bottom: 20px; padding: 7px 14px;
@@ -138,6 +147,23 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
 
 /* ------------------------------------------------------------------- tiles */
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+#product .tiles { grid-template-columns: 1.28fr 1fr 1fr; }
+#product .section-grid { display: block; }
+.sectionhead {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 28px; margin-bottom: 30px;
+}
+.sectionhead h2 { margin: 0; }
+.sectionhead p { max-width: 34ch; margin: 0 0 4px; opacity: 0.86; }
+.tiles li { display: flex; min-width: 0; }
+.tiles li > .tile { flex: 1; }
+#product .tiles .lead { grid-row: span 2; }
+#product .t-wallet { justify-content: space-between; }
+#product .t-wallet img { flex: 1; height: auto; min-height: 230px; margin-bottom: 18px; }
+.tile .label {
+  font-size: 10px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+  opacity: 0.62;
+}
 .tile {
   display: flex; flex-direction: column; min-width: 0; padding: 16px;
   border: var(--edge) solid var(--ink); border-radius: 18px;
@@ -154,33 +180,32 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
   display: grid; place-items: center; width: 30px; height: 30px;
   border: 1.5px solid var(--ink); border-radius: 99px; background: #fff; font-size: 16px;
 }
-.t-wallet { background: var(--powder); }
+.t-wallet { background: #b9d0ff; }
 .t-zeke { background: var(--violet); }
-.t-earn { background: var(--lime); }
-.t-trade { background: #ffb28d; }
+.t-earn { background: #f5d6e4; }
+.t-trade { background: #ffad87; }
+.t-shops { background: #fff; }
 .flag {
   align-self: flex-start; margin-top: 10px; padding: 3px 9px;
   border: 1.5px solid var(--ink); border-radius: 99px;
   font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
 }
-.art-note { text-align: center; }
+.art-note { margin-top: 10px; text-align: center; font-size: 10.5px; opacity: 0.72; }
 .note { margin-top: 16px; font-size: 12.5px; opacity: 0.78; }
 .fine { margin-top: 26px; font-size: 12.5px; line-height: 1.6; opacity: 0.86; max-width: 95ch; }
 
 /* ------------------------------------------------------------------- steps */
 .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .step { position: relative; min-width: 0; }
-.step img { width: 100%; height: 160px; object-fit: contain; }
-.step h3 { display: flex; align-items: center; gap: 9px; margin: 10px 0 6px; font-size: 22px; }
-.step h3 b {
-  display: grid; place-items: center; width: 26px; height: 26px; flex: none;
-  border-radius: 99px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800;
+.step { border-top: 2px solid var(--ink); padding-top: 14px; }
+.step img {
+  width: 100%; height: clamp(150px, 15vw, 200px); object-fit: contain; margin: 10px 0 14px;
+  filter: drop-shadow(0 5px 0 rgba(16, 19, 28, 0.09));
 }
+.step h3 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.04em; }
+.step .num { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; opacity: 0.55; }
 .step p { font-size: 13.5px; line-height: 1.45; opacity: 0.86; }
-.step:not(:last-child)::after {
-  content: "→"; position: absolute; right: -16px; top: 64px;
-  font-size: 22px; font-weight: 900; opacity: 0.5;
-}
+
 
 /* ------------------------------------------------------------------ themes */
 .themes-section { background: var(--lav); }
@@ -195,9 +220,17 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
   box-shadow: var(--drop);
   background: var(--p-surface); color: var(--p-text);
   transform: rotate(-3deg);
-  transition: transform 220ms cubic-bezier(0.34, 1.46, 0.44, 1);
+  transition: transform 220ms cubic-bezier(0.34, 1.46, 0.44, 1), box-shadow 220ms ease;
 }
-.theme-btn[aria-pressed="true"] .phone { transform: rotate(0deg) translateY(-6px); }
+.themes > .theme-btn:nth-child(2) .phone { transform: rotate(2.2deg); }
+.themes > .theme-btn:nth-child(3) .phone { transform: rotate(-1.6deg); }
+.themes > .theme-btn:nth-child(4) .phone { transform: rotate(3deg); }
+.theme-btn:hover .phone { transform: rotate(0deg) translateY(-4px); }
+.themes > .theme-btn[aria-pressed="true"] .phone,
+.themes > .theme-btn[aria-pressed="true"]:hover .phone {
+  transform: rotate(0deg) translateY(-10px);
+  box-shadow: 7px 10px 0 var(--ink);
+}
 .phone-brand { display: flex; width: 100%; align-items: center; gap: 5px; font-size: 11px; font-weight: 900; letter-spacing: -0.05em; }
 .phone-brand svg { width: 15px; height: 12px; }
 .balance { display: block; margin: 11px 0; padding: 10px 9px; border-radius: 10px; background: var(--p-accent); color: var(--p-on); }
@@ -248,6 +281,11 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
   .intro p { max-width: none; }
   .hero-grid { grid-template-columns: 1fr 1fr; }
   .tile img { height: 112px; }
+  .sectionhead { display: block; }
+  .sectionhead p { max-width: none; margin-top: 14px; }
+  #product .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #product .tiles .lead { grid-column: span 3; grid-row: auto; }
+  #product .t-wallet img { height: 190px; }
 }
 @media (max-width: 680px) {
   :root { --gut: 20px; }
@@ -263,6 +301,9 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
   .proof li + li { padding-left: 0; border-left: 0; }
   .section { padding-block: 48px; }
   .tiles, .steps, .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #product .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #product .tiles .lead { grid-column: span 2; }
+  #product .t-wallet img { height: 150px; }
   .tile h3 { font-size: 22px; }
   .tile img { height: 104px; }
   .step::after { display: none !important; }
@@ -309,7 +350,7 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
         <p class="lede">Pay, send and earn in stablecoins — from your morning kopi to your own wallet.</p>
         <div class="actions">
           <a class="btn" href="__APP_URL__">Open Splashz <span aria-hidden="true">→</span></a>
-          <a class="btn ghost" href="#how">See how it works</a>
+          <a class="btn ghost" href="#how">See how it works <span class="down" aria-hidden="true">↓</span></a>
         </div>
         <p class="note">A mobile web app. No download, and no seed phrase to write down.</p>
         <ul class="proof">
@@ -328,33 +369,47 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
   <!-- ---------------------------------------------------------- product -->
   <section class="section" id="product">
     <div class="wrap section-grid rise">
-      <div class="intro">
-        <span class="eyebrow">What you can do</span>
-        <h2>One app for everyday money.</h2>
+      <div class="sectionhead">
+        <div>
+          <span class="eyebrow">What you can do</span>
+          <h2>One app for everyday money.</h2>
+        </div>
+        <p>Five ways to move your money. Built around real payments, not speculation.</p>
       </div>
       <ul class="tiles">
-        <li><a class="tile t-wallet" href="__APP_URL__">
+        <li class="lead"><a class="tile t-wallet" href="__APP_URL__">
+          <span class="label">01 / Wallet</span>
           <img src="__ART__/pay.webp" alt="" data-still="__ART__/pay.webp" data-gif="__ART__/pay.gif" data-motion="loop" width="326" height="328">
-          <h3>Wallet</h3>
-          <p>Pay, send, receive and keep track of your money.</p>
+          <h3>Pay. Send. Receive.</h3>
+          <p>Your money stays in the wallet you own. Splashz never holds it.</p>
           <span class="arrow" aria-hidden="true">↗</span>
         </a></li>
         <li><a class="tile t-zeke" href="__APP_URL__">
+          <span class="label">02 / Zeke</span>
           <img src="__ART__/zeke-chat.webp" alt="" data-still="__ART__/zeke-chat.webp" data-gif="__ART__/zeke-chat.gif" data-motion="loop" width="384" height="384">
-          <h3>Zeke</h3>
-          <p>Ask a question, get a draft. You read it and you sign it.</p>
+          <h3>Ask Zeke.</h3>
+          <p>Get a draft. Read it, and sign it yourself.</p>
           <span class="arrow" aria-hidden="true">↗</span>
         </a></li>
         <li><a class="tile t-earn" href="__APP_URL__">
+          <span class="label">03 / Earn</span>
           <img src="__ART__/earn.webp" alt="" width="323" height="384">
-          <h3>Earn</h3>
-          <p>Move USDC to Jupiter Lend and take it back any time. The rate is variable.</p>
+          <h3>Grow.</h3>
+          <p>Variable USDC lending through Jupiter Lend. Take it back any time.</p>
           <span class="arrow" aria-hidden="true">↗</span>
         </a></li>
         <li><a class="tile t-trade" href="__APP_URL__">
+          <span class="label">04 / Market</span>
           <img src="__ART__/spot.webp" alt="" data-still="__ART__/spot.webp" data-gif="__ART__/spot.gif" data-motion="loop" width="384" height="384">
-          <h3>Market</h3>
-          <p>Live prices by CoinGecko, with the SC Shariah ruling where there is one.</p>
+          <h3>Explore coins.</h3>
+          <p>Prices by CoinGecko, with the SC Shariah ruling where there is one.</p>
+          <span class="arrow" aria-hidden="true">↗</span>
+        </a></li>
+        <li><a class="tile t-shops" href="#cafes">
+          <span class="label">05 / Shops</span>
+          <img src="__ART__/scene-merchant.webp" alt="" width="384" height="384">
+          <h3>Shop local.</h3>
+          <p>Scan the QR on the café table, order, and pay from your own wallet.</p>
           <span class="arrow" aria-hidden="true">↗</span>
         </a></li>
       </ul>
@@ -415,23 +470,27 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
       </div>
       <ol class="steps">
         <li class="step">
+          <span class="num">01</span>
           <img src="__ART__/step-scan.webp" alt="" width="1024" height="795">
-          <h3><b>1</b>Scan</h3>
+          <h3>Scan</h3>
           <p>Point your camera at the QR on the table.</p>
         </li>
         <li class="step">
+          <span class="num">02</span>
           <img src="__ART__/step-order.webp" alt="" width="1024" height="751">
-          <h3><b>2</b>Order</h3>
+          <h3>Order</h3>
           <p>Pick what you want and check the bill in ringgit.</p>
         </li>
         <li class="step">
+          <span class="num">03</span>
           <img src="__ART__/step-approve.webp" alt="" width="1024" height="876">
-          <h3><b>3</b>Approve</h3>
+          <h3>Approve</h3>
           <p>Read the amount, the fee and who gets it. Then sign.</p>
         </li>
         <li class="step">
+          <span class="num">04</span>
           <img src="__ART__/step-done.webp" alt="" width="1024" height="707">
-          <h3><b>4</b>Done</h3>
+          <h3>Done</h3>
           <p>Confirmed on-chain, and the café sees the order.</p>
         </li>
       </ol>
