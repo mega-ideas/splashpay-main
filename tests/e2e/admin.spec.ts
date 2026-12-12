@@ -17,9 +17,15 @@ test.beforeEach(async ({ request }) => {
 });
 
 let n = 0;
+// A name no other shop in the run can share. `n` is per module, so each of
+// the 4 workers counts from 1 of its own, and two that apply in the same
+// millisecond used to produce the SAME name: the server then deduped the id
+// (shop_..._2) while both rows kept that one name, and finding the
+// application by name matched two links. The owner's address is unique per
+// shop already, so a slice of it settles it without a clock or a counter.
 async function apply(request: APIRequestContext, over: Record<string, unknown> = {}) {
   const owner = throwawayWallet();
-  const name = `Kedai Ujian ${Date.now().toString(36)} ${++n}`;
+  const name = `Kedai Ujian ${owner.address.slice(0, 6)} ${++n}`;
   const r = await request.post("/api/business/shop", {
     headers: asWallet(owner),
     data: {
