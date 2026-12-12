@@ -1,7 +1,7 @@
 /**
  * The Splashz mark: a slanted bold Z with three blue droplets off its tip
  * (design/preview/art/splashz-mark.svg holds the same geometry). Drawn
- * inline so the Z follows the text colour in light and dark; the droplets
+ * inline so the Z takes the colour of whatever surface it sits on; the droplets
  * stay brand blue. Decorative (the name always sits next to it as text).
  * `tile` puts it on a white rounded tile, for places where it needs to
  * read as an app icon. `tone="inherit"` draws the whole mark, droplets
@@ -20,6 +20,12 @@ export function SplashzMark({
   tone?: "theme" | "inherit";
 }) {
   const inner = tile ? Math.round(size * 0.68) : size;
+  // The Z pins no colour: it inherits whatever surface it is drawn on.
+  // Every mark outside the Card sits on `.stage`, the dark panel in BOTH
+  // themes, which sets its own `color: var(--stage-ink)`. Pinning
+  // `var(--text)` here drew a near-black Z on that panel in light theme,
+  // and only looked right in dark. Inheriting is a no-op on an ordinary
+  // page, where the surrounding colour already is `var(--text)`.
   const img = (
     <svg
       viewBox="0 0 100 100"
@@ -28,7 +34,7 @@ export function SplashzMark({
       aria-hidden="true"
       focusable="false"
       className="select-none"
-      style={{ display: "block", color: tone === "inherit" ? "currentColor" : "var(--text)" }}
+      style={{ display: "block" }}
     >
       <g fill="currentColor">
         <path d="M14.67 27.33L73.89 27.33L41.22 42.67L9.56 42.67Z" />

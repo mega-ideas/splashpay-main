@@ -281,3 +281,52 @@ for (const p of PALETTES) {
     expect((hi + 0.05) / (lo + 0.05), "primary button text").toBeGreaterThanOrEqual(4.5);
   });
 }
+
+// The Splashz mark on the dark stage, in every theme.
+//
+// `.stage` (Welcome, the splash screen, Home's hero panel) is the dark
+// panel in BOTH light and dark, like the Scan screen, and sets its own
+// `color: var(--stage-ink)`. A mark that pins the PAGE's `var(--text)`
+// instead draws a near-black Z on that panel in light theme while looking
+// perfect in dark - which is how it shipped and why nothing here caught it:
+// the contrast test above reads `color` on text, and the mark's colour is a
+// `fill` on an SVG group. So read the fill, and read it against the LIGHTER
+// end of the stage gradient, the worst case for a dark mark.
+for (const p of PALETTES) {
+  test(`the mark stays visible on the stage in ${p}`, async ({ page }) => {
+    await page.addInitScript((v) => localStorage.setItem("splashz-theme", v), p);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/welcome");
+    await expect(page.locator(".stage").first()).toBeVisible();
+    const marks = await page.evaluate(() => {
+      const stage = document.querySelector(".stage");
+      if (!stage) return null;
+      const top = getComputedStyle(stage).getPropertyValue("--stage-top").trim();
+      const rgb = (c: string): number[] => {
+        if (c.startsWith("#")) {
+          const h = c.slice(1);
+          const w = h.length === 3 ? [...h].map((x) => x + x) : [h.slice(0, 2), h.slice(2, 4), h.slice(4, 6)];
+          return w.map((x) => parseInt(x, 16));
+        }
+        return (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+      };
+      const lum = (c: number[]) =>
+        c.map((v) => v / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))
+          .reduce((s, x, i) => s + x * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+      const ratio = (a: number[], b: number[]) => {
+        const [hi = 0, lo = 0] = [lum(a), lum(b)].sort((m, n) => n - m);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      const back = rgb(top);
+      return [...stage.querySelectorAll("svg")]
+        .filter((s) => s.getBoundingClientRect().width > 20 && s.querySelector("g"))
+        .map((s) => ({
+          size: Math.round(s.getBoundingClientRect().width),
+          ratio: Math.round(ratio(rgb(getComputedStyle(s.querySelector("g")!).fill), back) * 100) / 100,
+        }));
+    });
+    expect(marks, "the stage is on Welcome").not.toBeNull();
+    expect(marks!.length, "Welcome draws the brand mark and the big lit mark").toBeGreaterThanOrEqual(2);
+    for (const m of marks!) expect(m.ratio, `${m.size}px mark on the stage`).toBeGreaterThanOrEqual(3);
+  });
+}
