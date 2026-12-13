@@ -46,8 +46,13 @@ Output: 512×512, PNG with true alpha transparency.
 
 ## The eight icons
 
-Numbered as the nav uses them. Names in brackets are the tab labels, for your
-reference — **do not draw the words.**
+Numbered as the nav uses them, mobile first. Four are the Pay pill (1–4), one
+is the round button that takes you to Trade (5), two are the Trade pill (6–7),
+and one is the round button that brings you back to Pay (8). Names in brackets
+are the labels, for your reference — **do not draw the words.**
+
+Collect has no icon here: it is behind a flag and off by default, so it is not
+on the bar you are looking at.
 
 ### 1 — Home [Home, Pay mode]
 ```
@@ -81,7 +86,15 @@ quarter of its width. A small amber rounded square sits where a chip would be,
 in the upper left of the front card. No stripes, no numbers, no logo.
 ```
 
-### 5 — Perpetual [the Trade hub]
+### 5 — Trade [the round mode button, while you are in Pay mode]
+```
+Subject: two candlesticks inside a rounded square frame. The frame is a thick
+glass outline; inside it, two short vertical rounded bars with wicks, the right
+one taller and amber, the left shorter and blue-violet glass. The frame reads
+as a button face, the candles as its content.
+```
+
+### 6 — Perpetual [the Trade hub]
 ```
 Subject: a rising candlestick pair. Two vertical rounded bars of different
 heights side by side, each with a thin wick above and below, built as glass
@@ -89,7 +102,7 @@ panes. The taller right-hand bar is amber; the left one is blue-violet glass.
 No axis, no grid, no background chart.
 ```
 
-### 6 — Markets [Markets]
+### 7 — Markets [Markets]
 ```
 Subject: a rising line over bars. Three vertical rounded bars of increasing
 height, left to right, in blue-violet glass, with a single thick amber line
@@ -97,20 +110,13 @@ rising diagonally across them and ending in a small rounded arrowhead at the
 top right. No axis, no labels.
 ```
 
-### 7 — Collect [Collect]
+### 8 — Pay [the round mode button, while you are in Trade mode]
 ```
-Subject: a fanned stack of three cards. Three rounded rectangles in portrait,
-overlapping and rotated — the left one about −12°, the centre upright, the
-right about +12° — each a glass pane so the overlaps refract. The centre card
-carries one small amber rounded diamond. No faces, no suits, no art inside.
-```
-
-### 8 — Mode switch [the round button that swaps Pay and Trade]
-```
-Subject: two arrows in a circular exchange. Two thick curved arrows chasing
-each other around an empty centre, forming a ring with a gap at each end —
-the upper arrow blue-violet glass, the lower one amber. Rounded arrowheads.
-The centre is empty and transparent, not filled.
+Subject: a wallet inside a rounded square frame. The frame is a thick glass
+outline; inside it, a simple wallet shape — a rounded rectangle with a flap
+across its upper third and one small amber circle on the flap's right edge,
+where a clasp would sit. The frame reads as a button face, the wallet as its
+content.
 ```
 
 ---
@@ -118,7 +124,7 @@ The centre is empty and transparent, not filled.
 ## After you have the eight files
 
 Name them `nav-home.png`, `nav-scan.png`, `nav-earn.png`, `nav-card.png`,
-`nav-perps.png`, `nav-markets.png`, `nav-collect.png`, `nav-mode.png`, and drop
+`nav-trade.png`, `nav-perps.png`, `nav-markets.png`, `nav-pay.png`, and drop
 them in `public/nav/`. Tell me when they are there and I will wire them in,
 check them at 24 px in light and dark, and keep the Phosphor icons as the
 fallback until every one of the eight has landed.

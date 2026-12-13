@@ -16,6 +16,7 @@ const SERVER_KEY = {
   split: "SPLIT_ENABLED",
   funds: "FUNDS_ENABLED",
   concepts: "CONCEPTS_ENABLED",
+  saveWin: "SAVE_WIN_ENABLED",
 } as const satisfies Record<FeatureFlag, string>;
 
 function isTrue(v: string | undefined): boolean {

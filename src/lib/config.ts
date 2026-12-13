@@ -63,10 +63,18 @@ export const publicConfig = {
    * behind it, so off is the honest default and off means no route at all.
    */
   concepts: process.env.NEXT_PUBLIC_CONCEPTS_ENABLED === "true",
+  /**
+   * Save & Win (strategy paper, 13 Dec 2026, part III): a prize-linked savings
+   * programme. The paper's own launch gate says that until the legal status is
+   * settled we may show "a clearly labeled no-money prototype only", so the
+   * screens model the economics and move nothing. Off unless
+   * NEXT_PUBLIC_SAVE_WIN_ENABLED is "true".
+   */
+  saveWin: process.env.NEXT_PUBLIC_SAVE_WIN_ENABLED === "true",
 } as const;
 
 /** The flags above that gate a whole part of the app. */
-export type FeatureFlag = "perps" | "stocks" | "collect" | "split" | "funds" | "concepts";
+export type FeatureFlag = "perps" | "stocks" | "collect" | "split" | "funds" | "concepts" | "saveWin";
 
 /** Privy's chain id for the configured cluster. */
 export const privyChain = publicConfig.cluster === "mainnet-beta" ? "solana:mainnet" : "solana:devnet";

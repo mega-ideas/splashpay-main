@@ -104,6 +104,21 @@ export function GrowScreen() {
           },
         ] as const)
       : []),
+    // Save & Win is a prototype behind its own flag: the strategy paper only
+    // allows a labelled no-money version until the legal position is settled.
+    // Off means no tile at all, so nobody taps into a dead end.
+    ...(publicConfig.saveWin
+      ? ([
+          {
+            href: "/grow/save-win",
+            kicker: "Prototype",
+            title: "Save & Win",
+            body: "Yield for all, a prize for a few",
+            art: "savings",
+            tone: "blue",
+          },
+        ] as const)
+      : []),
   ];
 
   return (
