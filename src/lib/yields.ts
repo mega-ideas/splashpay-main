@@ -8,6 +8,7 @@
 // the unit tests.
 
 import { mean30dBps } from "@/lib/earn";
+import { FUND_POOLS } from "@/lib/funds";
 import { STAKE_LLAMA_POOL } from "@/lib/stake";
 import { formatRinggit } from "@/lib/money";
 
@@ -177,7 +178,7 @@ export const VENUES: readonly Venue[] = [
 ];
 
 /** Every pool the Earn screens price, each exactly once. */
-export const PRICED_POOLS: readonly string[] = [...new Set([...VAULTS.map((v) => v.pool), ...VENUES.map((v) => v.pool)])];
+export const PRICED_POOLS: readonly string[] = [...new Set([...VAULTS.map((v) => v.pool), ...VENUES.map((v) => v.pool), ...FUND_POOLS])];
 
 export const VENUE_ASSETS: ReadonlyArray<Venue["asset"]> = ["USDC", "SOL"];
 

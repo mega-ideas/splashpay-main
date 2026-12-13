@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CaretRight, Coins, Info, Plant } from "@/components/icons";
+import { Bank, CaretRight, Coins, Info, Plant } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
@@ -90,6 +90,22 @@ export function ExploreScreen() {
       {/* Earn more (13 Dec): the same coin priced at every comparable place on
           Solana, with "Move here" only where Splashz has a signed flow. */}
       <EarnMore />
+
+      {/* Funds (14 Dec): real tokenized bond funds on Solana, and the plain
+          fact that no Shariah fund is among them. A link out, never a buy -
+          Splashz is not a dealer in securities. */}
+      <GlassCard data-rise className="px-4">
+        <Link href="/grow/funds" className="press flex min-h-16 w-full items-center gap-3 py-3 text-left">
+          <Orb tone="blue" size="md">
+            <Bank size={20} weight="fill" />
+          </Orb>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">Funds that hold bonds</span>
+            <span className="mt-0.5 block text-[12.5px] text-sub">Tokenized on Solana · you buy at the issuer, not here</span>
+          </span>
+          <CaretRight size={16} className="shrink-0 text-sub" aria-hidden="true" />
+        </Link>
+      </GlassCard>
 
       <GlassCard data-rise className="px-4">
         <button type="button" onClick={() => setHowRisk(true)} className="press flex min-h-14 w-full items-center gap-3 py-2 text-left">

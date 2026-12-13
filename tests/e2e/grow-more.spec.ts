@@ -220,11 +220,38 @@ test("your Earn: the real position, and withdraw goes to the approve sheet; the 
   await expect(approve.getByRole("alert")).toContainText("watch-only test wallet");
 });
 
-test("Shariah funds: no fund is open, so the page is a 404 until FUNDS_ENABLED (round 1)", async ({ page }) => {
-  const res = await page.goto("/grow/funds");
-  expect(res?.status()).toBe(404);
-  // And nothing in Earn links to it.
-  await page.goto("/grow");
+test("Funds: real tokenized bond funds, a link out for each, and no Shariah fund invented", async ({ page }) => {
+  await page.goto("/grow/explore");
+  await page.getByRole("link", { name: /Funds that hold bonds/ }).click();
+  await expect(page).toHaveURL(/\/grow\/funds$/);
+
+  // The screen says Splashz cannot buy these before it lists any of them.
+  await expect(page.getByRole("main")).toContainText("Splashz can't buy these");
+
+  // Four funds, each leaving to its issuer over https in a new tab. No row
+  // is a button, because there is nothing here to press.
+  const funds = page.getByRole("link", { name: /on .*'s own site$/ });
+  await expect(funds).toHaveCount(4);
+  for (const l of await funds.all()) {
+    await expect(l).toHaveAttribute("href", /^https:\/\//);
+    await expect(l).toHaveAttribute("target", "_blank");
+  }
+  await expect(page.getByRole("link", { name: /^USDY/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^BUIDL/ })).toBeVisible();
+
+  // The one anyone could buy is marked; the rest carry their real bar.
+  // Exact: getByText is case-insensitive, and USDY's access line ends
+  // "no minimum" too - only the chip should be counted.
+  await expect(page.getByText("No minimum", { exact: true })).toHaveCount(1);
+  await expect(page.getByRole("main")).toContainText("Qualified purchasers only · from $5m");
+
+  // And the honest half: no Shariah fund is claimed, and with FUNDS_ENABLED
+  // off nothing is labelled Soon.
+  await expect(page.getByRole("main")).toContainText("There isn't one on Solana yet");
+  await expect(page.getByRole("main")).toContainText("not Shariah-compliant in our assessment");
+  await expect(page.getByText("Soon", { exact: true })).toHaveCount(0);
+
+  // Nothing claims to be a Shariah fund of ours while the flag is off.
   await expect(page.getByRole("link", { name: /Shariah funds/ })).toHaveCount(0);
   await page.goto("/more");
   await expect(page.getByRole("link", { name: /Funds/ })).toHaveCount(0);

@@ -34,8 +34,12 @@ describe("the Earn more venue list", () => {
     expect(new Set(PRICED_POOLS).size).toBe(PRICED_POOLS.length);
     for (const v of VENUES) expect(PRICED_POOLS).toContain(v.pool);
     for (const v of VAULTS) expect(PRICED_POOLS).toContain(v.pool);
-    // Jupiter Lend USDC is both a vault and a venue, and is fetched once.
-    expect(PRICED_POOLS.length).toBeLessThan(VAULTS.length + VENUES.length);
+    // Jupiter Lend USDC is both a vault and a venue, and is fetched once: the
+    // union of the two is one shorter than the two lists end to end. Since
+    // 14 Dec the tokenized funds add their own pools to PRICED_POOLS on top
+    // of these, so this counts the overlap rather than the total.
+    const shared = new Set([...VAULTS.map((v) => v.pool), ...VENUES.map((v) => v.pool)]);
+    expect(shared.size).toBe(VAULTS.length + VENUES.length - 1);
   });
 
   it("compares like with like: one kind of product per asset group", () => {

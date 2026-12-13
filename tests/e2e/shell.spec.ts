@@ -47,7 +47,10 @@ const SCREENS = [
 
 // Round 1: parts that aren't built or signed are 404s until their flag is on,
 // not "Coming soon" screens.
-const GATED = ["/grow/funds", "/trade/perps", "/trade/collectibles", "/zeke/allowance"];
+// /grow/funds left this list on 14 Dec: it stopped being a stub for funds
+// that do not exist and became real tokenized bond funds that do, each a link
+// to its issuer. FUNDS_ENABLED now gates only our own planned funds inside it.
+const GATED = ["/trade/perps", "/trade/collectibles", "/zeke/allowance"];
 
 test("gated routes are 404s while their flags are off", async ({ page }) => {
   for (const path of GATED) {
