@@ -66,7 +66,7 @@ test("landing: the theme previews switch, and reduced motion keeps every illustr
 
 test("landing: the sign-in screen itself (new and returning people alike)", async ({ page }) => {
   await page.goto("/welcome");
-  await expect(page.getByRole("dialog", { name: "Your money, in your own wallet." })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Welcome to Splashz." })).toBeVisible();
 });
 
 // Earn & Invest: each card opens itself again, larger, with the description
@@ -134,14 +134,14 @@ test("the shell follows the viewport: side rail and split welcome on a wide scre
   await expect(panel).toContainText("Your money.");
   await expect(page.getByRole("heading", { name: "Welcome to Splashz." })).toBeVisible();
   // The sign-in buttons themselves are Privy's and this build has no Privy
-  // app id (playwright.config serverEnv), so "Look around first" is the one
-  // way in that is always here. What this test is for is the split: the panel
+  // app id (playwright.config serverEnv), so exploring without an account is
+  // the one way in that is always here. What this test is for is the split: the panel
   // must never push the sign-in column off the screen.
-  await expect(page.getByRole("button", { name: "Look around first" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Explore without an account/ })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   // The panel is decoration for a wide screen; on a phone it must not take space.
   await expect(panel).toBeHidden();
-  await expect(page.getByRole("button", { name: "Look around first" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Explore without an account/ })).toBeVisible();
   expect(await page.evaluate(() => document.body.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
