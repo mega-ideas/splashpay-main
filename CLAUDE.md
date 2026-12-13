@@ -99,7 +99,10 @@ Replaces Calm solid and Aurora glass (6 Dec 2026). Spec section 7a has the token
 **Surfaces**
 - White cards on a light grey page with a soft accent glow at the top.
 - Flat icon tiles, one accent colour, big amounts with small dimmed decimals.
-- Floating nav pill: Home, Grow, Scan, Card, Market.
+- Floating nav pill, in two modes (`src/components/glass/bottom-nav.tsx`). Pay: Home, Scan (the lit hero), Earn, Card, with Trade apart on
+  the right. Trade: Home, Markets, Collect (behind its flag), with Pay apart on the left. Earn is a Pay tab; only Trade and Markets switch
+  modes. From 1024px the side rail replaces the pill with the same two groups. (The spec's D48 line still says "Home, Grow, Scan, Card,
+  Market"; the labels were renamed after it.)
 - Sheets slide over a dimmed screen.
 
 **Zeke (D47)**
