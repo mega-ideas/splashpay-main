@@ -1,5 +1,5 @@
 import "server-only";
-import { NO_YIELD, VAULTS, summariseChart, type LlamaPoint, type VaultYield, type YieldsResponse } from "@/lib/yields";
+import { NO_YIELD, PRICED_POOLS, VAULTS, summariseChart, type LlamaPoint, type VaultYield, type YieldsResponse } from "@/lib/yields";
 
 // DeFiLlama yields for the Explore vaults (display only, never used in a
 // transaction). One small chart request per pool (yields.llama.fi/chart/<pool>,
@@ -37,28 +37,38 @@ async function load(): Promise<YieldsResponse> {
   const now = Date.now();
   let stale = false;
   let any = false;
-  const rows = await Promise.all(
-    VAULTS.map(async (v) => {
-      const cached = lastGood.get(v.pool);
+
+  // One pass over every priced pool - the vaults and the Earn-more venues
+  // share pools (Jupiter Lend USDC is in both), so pricing the union keeps it
+  // to one request each.
+  const rates: Record<string, VaultYield> = {};
+  await Promise.all(
+    PRICED_POOLS.map(async (pool) => {
+      const cached = lastGood.get(pool);
       if (cached && now - cached.at < FRESH_MS) {
         any = true;
-        return { ...v, ...cached.value };
+        rates[pool] = cached.value;
+        return;
       }
-      const fresh = await fetchPool(v.pool);
+      const fresh = await fetchPool(pool);
       if (fresh) {
-        lastGood.set(v.pool, { at: now, value: fresh });
+        lastGood.set(pool, { at: now, value: fresh });
         any = true;
-        return { ...v, ...fresh };
+        rates[pool] = fresh;
+        return;
       }
       if (cached) {
         stale = true;
         any = true;
-        return { ...v, ...cached.value };
+        rates[pool] = cached.value;
+        return;
       }
-      return { ...v, ...NO_YIELD };
+      rates[pool] = NO_YIELD;
     }),
   );
-  return { vaults: rows, available: any, stale, source: "DeFiLlama", asOf: new Date(now).toISOString() };
+
+  const rows = VAULTS.map((v) => ({ ...v, ...(rates[v.pool] ?? NO_YIELD) }));
+  return { vaults: rows, rates, available: any, stale, source: "DeFiLlama", asOf: new Date(now).toISOString() };
 }
 
 /** All Explore vaults with DeFiLlama rates (or nulls). Never throws. */

@@ -8,6 +8,7 @@
 // the unit tests.
 
 import { mean30dBps } from "@/lib/earn";
+import { STAKE_LLAMA_POOL } from "@/lib/stake";
 import { formatRinggit } from "@/lib/money";
 
 export type VaultRisk = "lower" | "medium" | "higher";
@@ -51,6 +52,171 @@ export const VAULTS: readonly VaultInfo[] = [
     actionable: true,
   },
 ];
+
+/* ---------------------------------------------------------------------------
+   Earn more (13 Dec 2026): the same asset, priced at every place Solana pays
+   a rate on it, so nobody has to leave Splashz to find out they could be
+   earning more. Splashz moves the money only where it already has a signed
+   flow; everywhere else the row is a link out, said plainly, the way the rest
+   of the app says what it cannot do.
+
+   What is deliberately NOT here, and why. The headline 7-9% USDC numbers on
+   rate-comparison sites are curated RWA and credit vaults (RockawayX RWA
+   USDC, Steakhouse USDC, Kamino Institutional Commodity Yield and the like):
+   a manager lending against real-world collateral, not a lending-market rate.
+   Putting one in this list beside Jupiter Lend would imply they are the same
+   kind of thing at different prices. They are not, and a row cannot carry the
+   explanation. The same goes for liquidity-pool APYs, where most of the
+   number is trading fees carrying impermanent loss. Every venue below is
+   like-for-like with the one above it: plain lending against crypto
+   collateral, or liquid staking.
+
+   Pool ids and rates read from yields.llama.fi on 13 Dec 2026.
+--------------------------------------------------------------------------- */
+
+export type VenueKind = "Lending" | "Liquid staking";
+
+export interface Venue {
+  id: string;
+  protocol: string;
+  /** What the protocol calls this market, or the token it issues. */
+  market: string;
+  asset: "USDC" | "SOL";
+  kind: VenueKind;
+  risk: VaultRisk;
+  /** DeFiLlama pool id (yields.llama.fi/chart/<pool>). */
+  pool: string;
+  /** The Splashz screen that moves money here, when one exists. */
+  move: string | null;
+  /** The protocol's own site, for the places Splashz cannot move money to. */
+  url: string;
+}
+
+export const VENUES: readonly Venue[] = [
+  // --- USDC, plain lending ---
+  {
+    id: "jupiter-lend-usdc",
+    protocol: "Jupiter Lend",
+    market: "Earn",
+    asset: "USDC",
+    kind: "Lending",
+    risk: "lower",
+    pool: "d783c8df-e2ed-44b4-8317-161ccc1b5f06",
+    move: `/grow/${JUPITER_LEND_USDC}`,
+    url: "https://jup.ag/lend",
+  },
+  {
+    id: "save-usdc",
+    protocol: "Save",
+    market: "Main Pool",
+    asset: "USDC",
+    kind: "Lending",
+    risk: "medium",
+    pool: "dde4c16c-504d-470b-9404-006287ce0906",
+    move: null,
+    url: "https://save.finance",
+  },
+  {
+    // JLP as collateral: a smaller market than the two above, so its rate
+    // swings further and a withdrawal can wait on borrowers repaying.
+    id: "kamino-jlp-usdc",
+    protocol: "Kamino Lend",
+    market: "JLP Market",
+    asset: "USDC",
+    kind: "Lending",
+    risk: "higher",
+    pool: "62649c90-e61a-4ffc-ba31-3d754b7461fc",
+    move: null,
+    url: "https://app.kamino.finance",
+  },
+  // --- SOL, liquid staking ---
+  {
+    id: "jupsol",
+    protocol: "Jupiter",
+    market: "JupSOL",
+    asset: "SOL",
+    kind: "Liquid staking",
+    risk: "lower",
+    pool: STAKE_LLAMA_POOL,
+    move: "/grow/stake",
+    url: "https://jup.ag/jupsol",
+  },
+  {
+    id: "inf",
+    protocol: "Sanctum",
+    market: "INF",
+    asset: "SOL",
+    kind: "Liquid staking",
+    risk: "medium",
+    pool: "3075a746-bdd1-4aac-bcd5-b035abee2622",
+    move: null,
+    url: "https://sanctum.so",
+  },
+  {
+    id: "msol",
+    protocol: "Marinade",
+    market: "mSOL",
+    asset: "SOL",
+    kind: "Liquid staking",
+    risk: "medium",
+    pool: "b3f93865-5ec8-4662-90a0-11808e0aa2bd",
+    move: null,
+    url: "https://marinade.finance",
+  },
+  {
+    id: "jitosol",
+    protocol: "Jito",
+    market: "JitoSOL",
+    asset: "SOL",
+    kind: "Liquid staking",
+    risk: "medium",
+    pool: "0e7d0722-9054-4907-8593-567b353c0900",
+    move: null,
+    url: "https://jito.network",
+  },
+];
+
+/** Every pool the Earn screens price, each exactly once. */
+export const PRICED_POOLS: readonly string[] = [...new Set([...VAULTS.map((v) => v.pool), ...VENUES.map((v) => v.pool)])];
+
+export const VENUE_ASSETS: ReadonlyArray<Venue["asset"]> = ["USDC", "SOL"];
+
+/**
+ * The venues for one asset, best 30-day average first, with the rate attached.
+ * A venue DeFiLlama has no number for keeps its place at the bottom rather
+ * than disappearing: a missing rate is not a zero, and dropping the row would
+ * quietly shorten the comparison.
+ */
+export function rankVenues<T extends { apy30dBps: number | null; apyBps: number | null }>(
+  asset: Venue["asset"],
+  rate: (pool: string) => T,
+): Array<Venue & T> {
+  return VENUES.filter((v) => v.asset === asset)
+    .map((v) => ({ ...v, ...rate(v.pool) }))
+    .sort((a, b) => {
+      const x = a.apy30dBps ?? a.apyBps;
+      const y = b.apy30dBps ?? b.apyBps;
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return y - x;
+    });
+}
+
+/**
+ * How much more a year the best venue pays than the one Splashz moves money
+ * to, in basis points; null when either rate is missing or Splashz's own is
+ * already the best. Never a promise: the caller states it as today's gap at a
+ * variable rate, never as money the user will get.
+ */
+export function upliftBps(ranked: ReadonlyArray<{ move: string | null; apy30dBps: number | null; apyBps: number | null }>): number | null {
+  const rate = (r: { apy30dBps: number | null; apyBps: number | null }) => r.apy30dBps ?? r.apyBps;
+  const best = ranked.find((r) => rate(r) !== null);
+  const ours = ranked.find((r) => r.move !== null && rate(r) !== null);
+  if (!best || !ours || best === ours) return null;
+  const gap = rate(best)! - rate(ours)!;
+  return gap > 0 ? gap : null;
+}
 
 export const RISK_ORDER: readonly VaultRisk[] = ["lower", "medium", "higher"];
 
@@ -128,6 +294,13 @@ export type VaultRow = VaultInfo & VaultYield;
 
 export interface YieldsResponse {
   vaults: VaultRow[];
+  /**
+   * Every priced pool, by DeFiLlama pool id - the vaults above plus the
+   * comparison venues, which have no Splashz screen to hang a row on. A pool
+   * DeFiLlama has never answered for is present with null rates, so the UI
+   * can tell "we asked and there is no number" from "we never asked".
+   */
+  rates: Record<string, VaultYield>;
   /** False when DeFiLlama answered for none of the vaults. */
   available: boolean;
   /** True when some numbers are an older, last-good copy. */

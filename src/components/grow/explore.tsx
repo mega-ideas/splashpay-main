@@ -8,6 +8,7 @@ import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { TagChip } from "@/components/grow/bits";
+import { EarnMore } from "@/components/grow/earn-more";
 import { stakeRateShort, useStake } from "@/components/grow/stake-flow";
 import { useJson } from "@/lib/client/hooks";
 import { publicConfig } from "@/lib/config";
@@ -85,6 +86,10 @@ export function ExploreScreen() {
           ) : null}
         </GlassCard>
       </section>
+
+      {/* Earn more (13 Dec): the same coin priced at every comparable place on
+          Solana, with "Move here" only where Splashz has a signed flow. */}
+      <EarnMore />
 
       <GlassCard data-rise className="px-4">
         <button type="button" onClick={() => setHowRisk(true)} className="press flex min-h-14 w-full items-center gap-3 py-2 text-left">

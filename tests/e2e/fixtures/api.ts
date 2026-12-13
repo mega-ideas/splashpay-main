@@ -92,7 +92,7 @@ export const defaults = {
     source: "CoinGecko",
   },
   // Yields come from DeFiLlama on the server; the browser sees none here.
-  "/api/yields": { vaults: [], available: false, stale: false, source: "DeFiLlama", asOf: NOW() },
+  "/api/yields": { vaults: [], rates: {}, available: false, stale: false, source: "DeFiLlama", asOf: NOW() },
   "/api/me": { handle: "sky" },
   "/api/contacts": { items: [{ handle: "aisyah", address: AISYAH_WALLET }] },
   "/api/earn": {

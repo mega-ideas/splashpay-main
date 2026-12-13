@@ -26,6 +26,9 @@ const row = (slug: string, name: string, asset: string, risk: Risk, apyBps: numb
   asOf: NOW(),
 });
 
+/** One DeFiLlama pool's numbers, keyed into YIELDS.rates by pool id. */
+const rate = (apyBps: number, apy30dBps: number, tvlUsd: number) => ({ apyBps, apy30dBps, tvlUsd, asOf: NOW() });
+
 const YIELDS = {
   vaults: [
     row("jupiter-lend-usdc", "Jupiter Lend USDC", "USDC", "lower", 328, 446, 445_455_157, true),
@@ -35,13 +38,30 @@ const YIELDS = {
     row("kamino-maple-usdc", "Kamino Maple Market USDC", "USDC", "medium", 9, 346, 4_482_225),
     row("kamino-rwa-usdc", "Kamino RWA USDC", "USDC", "higher", 612, 660, 30_717_343),
   ],
+  // Earn more prices venues by DeFiLlama pool id, so the fixture carries the
+  // real ids from src/lib/yields.ts. Jupiter Lend is deliberately NOT the best
+  // USDC rate here: the list has to be able to say so.
+  rates: {
+    "d783c8df-e2ed-44b4-8317-161ccc1b5f06": rate(325, 447, 445_455_157), // Jupiter Lend USDC, same as /api/earn
+    "dde4c16c-504d-470b-9404-006287ce0906": rate(430, 479, 4_695_469), // Save, Main Pool
+    "62649c90-e61a-4ffc-ba31-3d754b7461fc": rate(316, 352, 2_203_745), // Kamino, JLP Market
+    "52bd72a7-9e81-4112-abb4-71673e8de9bf": rate(532, 514, 275_244_754), // JupSOL
+    "3075a746-bdd1-4aac-bcd5-b035abee2622": rate(582, 546, 103_936_311), // Sanctum INF
+    "b3f93865-5ec8-4662-90a0-11808e0aa2bd": rate(562, 518, 125_948_448), // Marinade mSOL
+    "0e7d0722-9054-4907-8593-567b353c0900": rate(509, 495, 574_466_085), // JitoSOL
+  },
   available: true,
   stale: false,
   source: "DeFiLlama",
   asOf: NOW(),
 };
 
-const YIELDS_DOWN = { ...YIELDS, available: false, vaults: YIELDS.vaults.map((v) => ({ ...v, apyBps: null, apy30dBps: null, tvlUsd: null, asOf: null })) };
+const YIELDS_DOWN = {
+  ...YIELDS,
+  available: false,
+  vaults: YIELDS.vaults.map((v) => ({ ...v, apyBps: null, apy30dBps: null, tvlUsd: null, asOf: null })),
+  rates: {},
+};
 
 test.beforeEach(async ({ page }) => {
   await fakeApi(page, { "/api/yields": YIELDS });
@@ -74,9 +94,17 @@ test("explore: only Earn on USDC and Stake SOL, both live, no other protocols an
   await expect(sol.getByText("5.14%")).toBeVisible();
   await expect(now.getByRole("link")).toHaveCount(2);
 
-  // Cut in round 1: compare-only vaults, their filters and the DeFiLlama list.
-  for (const gone of ["Kamino", "Ondo", "Jupiter Lend USDT", "Deposits coming soon", "Coming soon", "Show higher-risk vaults", "DeFiLlama"]) {
+  // Cut in round 1 and still gone: compare-only vaults inside the live list,
+  // their filters, and anything that says Coming soon.
+  for (const gone of ["Ondo", "Jupiter Lend USDT", "Deposits coming soon", "Coming soon", "Show higher-risk vaults"]) {
     await expect(page.getByText(gone)).toHaveCount(0);
+  }
+  for (const gone of ["Kamino", "Save", "DeFiLlama"]) await expect(now.getByText(gone)).toHaveCount(0);
+  // Another protocol may be priced, but only ever as a link off Splashz.
+  for (const other of [/Kamino Lend/, /^Save Main Pool/]) {
+    const row = page.getByRole("link", { name: other });
+    await expect(row).toHaveAttribute("target", "_blank");
+    await expect(row).not.toContainText("In Splashz");
   }
   await expect(page.getByRole("radiogroup", { name: "Filter vaults" })).toHaveCount(0);
   await expect(page.getByText(/Interest-based, not Shariah-compliant in our assessment\./)).toBeVisible();
@@ -97,12 +125,16 @@ test("explore: How we rate risk explains each tier and what it's based on", asyn
   await expect(page.getByRole("button", { name: "How we rate risk" })).toBeFocused();
 });
 
-test("explore: when DeFiLlama is down nothing changes, because no row depends on it", async ({ page }) => {
+test("explore: with DeFiLlama down the live rows are untouched, because they come from elsewhere", async ({ page }) => {
   await fakeApi(page, { "/api/yields": YIELDS_DOWN });
   await page.goto("/grow/explore");
   await expect(page.getByRole("main").getByRole("status")).toHaveCount(0);
-  await expect(page.getByText("unavailable")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Available in Splashz now" }).getByText("4.47%")).toBeVisible();
+  const now = page.getByRole("region", { name: "Available in Splashz now" });
+  // These two read /api/earn and /api/stake, so an outage at DeFiLlama leaves
+  // them exactly as they were. (The comparison below does depend on it, and
+  // says "no rate" per row - see the Earn more outage test.)
+  await expect(now.getByText("4.47%")).toBeVisible();
+  await expect(now.getByText("unavailable")).toHaveCount(0);
 });
 
 test("vault detail: Jupiter Lend USDC rate, average, risks; deposits off on devnet", async ({ page }) => {
@@ -286,4 +318,57 @@ test("How Earn works: every control clears 44 px and nothing scrolls sideways", 
   );
   expect(small).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("Earn more: the same coin priced everywhere, and only Splashz's own rows move money", async ({ page }) => {
+  await page.goto("/grow/explore");
+  const section = page.getByRole("region", { name: "Could it earn more?" });
+  await expect(section).toBeVisible();
+
+  // USDC, best 30-day average first. Jupiter Lend is third in the fixture, so
+  // the list has to be willing to put Splashz's own venue below the others.
+  const usdc = page.getByRole("region", { name: "Your USDC" });
+  await expect(usdc.getByRole("link")).toHaveCount(3);
+  await expect(usdc).toContainText("Save");
+  await expect(usdc).toContainText("4.79%");
+
+  // Splashz's own row says so and opens the screen that moves the money.
+  const ours = usdc.getByRole("link", { name: /Jupiter Lend/ });
+  await expect(ours).toHaveAttribute("href", "/grow/jupiter-lend-usdc");
+  await expect(ours).toContainText("In Splashz");
+
+  // Everywhere else is a link out, said out loud, and never a fake button.
+  const save = usdc.getByRole("link", { name: /^Save Main Pool, opens save\.finance/ });
+  await expect(save).toHaveAttribute("href", "https://save.finance");
+  await expect(save).toHaveAttribute("target", "_blank");
+  await expect(save).toHaveAttribute("rel", /noopener/);
+  await expect(save).not.toContainText("In Splashz");
+
+  // The gap is stated as today's, at a variable rate - never as money owed.
+  await expect(usdc).toContainText("Today Save (Main Pool) pays about 0.32% a year more than Jupiter Lend (Earn)");
+
+  // SOL: four liquid-staking venues, JupSOL the one Splashz stakes through.
+  const sol = page.getByRole("region", { name: "Your SOL" });
+  await expect(sol.getByRole("link", { name: /Jupiter.*In Splashz/ })).toHaveAttribute("href", "/grow/stake");
+  await expect(sol).toContainText("5.82%");
+
+  // Rates: variable, with source and date. Nothing here is "Coming soon".
+  await expect(section).toContainText("Rates are variable");
+  await expect(section).toContainText("DeFiLlama");
+  await expect(section).toContainText("Splashz can only move your money where a row says");
+  await expect(section.getByText("Coming soon")).toHaveCount(0);
+  // The Shariah label and "never holds your money" are the screen's, said
+  // once in its footer rather than twice on one screen.
+  await expect(page.getByText(/Interest-based, not Shariah-compliant in our assessment\./)).toHaveCount(1);
+});
+
+test("Earn more: with DeFiLlama down every row still shows, saying it has no rate", async ({ page }) => {
+  await fakeApi(page, { "/api/yields": YIELDS_DOWN });
+  await page.goto("/grow/explore");
+  const usdc = page.getByRole("region", { name: "Your USDC" });
+  // A missing rate is not a zero and not a hidden row: the comparison stays
+  // the same length, and says plainly that the number is missing.
+  await expect(usdc.getByText("no rate from DeFiLlama")).toHaveCount(3);
+  await expect(usdc).toContainText("unavailable");
+  await expect(page.getByText(/pays about .* more than/)).toHaveCount(0);
 });

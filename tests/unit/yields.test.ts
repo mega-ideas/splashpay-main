@@ -6,7 +6,7 @@ import {
   JUPITER_LEND_USDC,
   RISK_MEANING,
   RISK_ORDER,
-  VAULTS,
+  PRICED_POOLS, VAULTS,
   compactUsd,
   dailyEarnBase,
   dailyEarnSen,
@@ -236,7 +236,7 @@ describe("server: DeFiLlama with cache and last-good fallback", () => {
     vi.useRealTimers();
   });
 
-  it("fetches one chart per vault from yields.llama.fi", async () => {
+  it("fetches one chart per priced pool, vaults and Earn-more venues alike", async () => {
     const urls: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       urls.push(url);
@@ -247,7 +247,12 @@ describe("server: DeFiLlama with cache and last-good fallback", () => {
     expect(r.stale).toBe(false);
     expect(r.vaults).toHaveLength(VAULTS.length);
     expect(r.vaults.every((v) => v.apyBps === 400)).toBe(true);
-    expect(urls).toHaveLength(VAULTS.length);
+    // One request per pool across both lists. Jupiter Lend USDC is a vault
+    // and a venue, so the union is what gets fetched - never the same pool
+    // twice in a round.
+    expect(urls).toHaveLength(PRICED_POOLS.length);
+    expect(new Set(urls).size).toBe(PRICED_POOLS.length);
+    expect(Object.keys(r.rates).sort()).toEqual([...PRICED_POOLS].sort());
     expect(urls.every((u) => u.startsWith("https://yields.llama.fi/chart/"))).toBe(true);
   });
 
@@ -259,7 +264,7 @@ describe("server: DeFiLlama with cache and last-good fallback", () => {
     });
     await getVaultYields();
     await getVaultYields();
-    expect(calls).toBe(VAULTS.length);
+    expect(calls).toBe(PRICED_POOLS.length);
   });
 
   it("falls back to the last good numbers, marked stale, when DeFiLlama fails", async () => {
