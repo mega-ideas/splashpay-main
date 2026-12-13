@@ -150,8 +150,6 @@
   --stage-sub: rgba(214, 238, 238, 0.66);
   --stage-line: rgba(159, 207, 199, 0.16);
   --stage-glow: rgba(95, 163, 177, 0.5);
-  --stage-card: rgba(255, 255, 255, 0.07);
-  --stage-card-line: rgba(255, 255, 255, 0.1);
   --stage-mint: #9fcfc7;
   --stage-gold: #efc46f;
   --dur-quick: 160ms;
@@ -779,8 +777,6 @@ body {
   .bottom-nav { display: none; }
 }
 
-
-
 /* -------------------------------------------------------------- surfaces */
 
 .glass {
@@ -1047,8 +1043,10 @@ select:focus-visible {
   animation: splash-sweep 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 /* ------------------------------------------------------------ brand stage */
-/* Welcome and loading: the mark lit on night teal, slow orbits, a glass
-   feed card. Reduced motion stops the orbits and the float (rule above). */
+/* The loading screen: the mark lit on night teal, ripples spreading from it
+   and a bar that sweeps. Welcome used to share this stage; since 186a8c1 it
+   wears the brand-blue panel instead, so only splash-screen.tsx is left here
+   and the orbit, coin-chip and feed-card rules went with it. */
 .stage {
   background:
     radial-gradient(120% 70% at 50% 38%, color-mix(in srgb, var(--stage-glow) 55%, transparent), transparent 62%),
@@ -1062,81 +1060,10 @@ select:focus-visible {
   mask-image: radial-gradient(70% 60% at 50% 44%, #000 10%, transparent 75%);
   opacity: 0.55;
 }
-.stage-orbits {
-  mask-image: linear-gradient(180deg, #000 58%, transparent 74%);
-  -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 74%);
-}
 .stage-bloom {
   background: radial-gradient(closest-side, var(--stage-glow), transparent);
   filter: blur(6px);
 }
-.stage-pill {
-  background: var(--stage-card);
-  color: var(--stage-sub);
-  box-shadow: inset 0 0 0 1px var(--stage-card-line);
-}
-.stage-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--stage-card-line), 0 18px 40px -18px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(14px) saturate(1.3);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-}
-.stage-icon {
-  background: color-mix(in srgb, var(--stage-mint) 18%, transparent);
-  color: var(--stage-mint);
-}
-.stage-coin {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 4px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  color: var(--stage-ink);
-  background: rgba(3, 20, 28, 0.72);
-  box-shadow: inset 0 0 0 1px var(--stage-card-line), 0 6px 18px -6px rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-.stage-coin-dot {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  font-size: 10px;
-  background: linear-gradient(135deg, var(--stage-mint), color-mix(in srgb, var(--stage-mint) 40%, var(--stage-top)));
-  color: var(--stage-bottom);
-}
-.stage-dot {
-  width: 6px;
-  background: var(--stage-line);
-  transition: width var(--dur-standard) var(--ease-signature), background-color var(--dur-standard) var(--ease-signature);
-}
-.stage-dot[data-on] {
-  width: 18px;
-  background: var(--stage-mint);
-}
-@keyframes orbit {
-  to { transform: rotate(360deg); }
-}
-@keyframes orbit-counter {
-  to { transform: rotate(-360deg); }
-}
-.orbit { animation: orbit 40s linear infinite; }
-.orbit-counter { animation: orbit-counter 40s linear infinite; }
-@keyframes stage-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-.stage-mark-float {
-  animation: stage-float 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.45));
-}
-
 @layer components {
   @media (prefers-reduced-motion: reduce) {
     .btn-primary::after { display: none; }
