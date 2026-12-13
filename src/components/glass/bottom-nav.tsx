@@ -3,8 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import { usePathname } from "next/navigation";
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, LayoutGroup, motion, useMotionValue, useReducedMotion, type PanInfo } from "motion/react";
 import { Cards, ChartLineUp, CreditCard, House, Lightning, Plant, QrCode, SquaresFour } from "@/components/icons";
 import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
@@ -80,13 +80,50 @@ const MORPH = { type: "spring", stiffness: 420, damping: 38, mass: 0.9 } as cons
 const EASE = [0.2, 0, 0, 1] as const;
 
 /** One mode's tabs, shown when that mode's shape is the wide pill. */
+/** Past this much drag, or this fast, the swipe counts (14 Dec). */
+const SWIPE_PX = 44;
+const SWIPE_VELOCITY = 420;
+/** How far the bubble leans toward the finger before it commits. */
+const NUDGE_MAX = 14;
+
 function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: string; mode: Mode; reduce: boolean }) {
+  const router = useRouter();
+  // The bubble leans toward the finger while the swipe is in progress, then
+  // goes back to 0 before the shared-layout animation moves it for real -
+  // the two both write transform, so they take turns rather than fight.
+  const nudge = useMotionValue(0);
+  const at = items.findIndex((i) => i.match(pathname));
+
+  /** Drag right pushes the bubble right: you are moving the selector, not the page under it. */
+  const step = (dir: 1 | -1) => {
+    if (at < 0) return;
+    const next = items[at + dir];
+    if (next) router.push(next.href);
+  };
+
+  const onPan = (_: unknown, info: PanInfo) => {
+    if (reduce) return;
+    // Square-rooted, so the bubble gives a little at first and then resists.
+    const d = info.offset.x;
+    nudge.set(Math.sign(d) * Math.min(NUDGE_MAX, Math.sqrt(Math.abs(d)) * 2.4));
+  };
+
+  const onPanEnd = (_: unknown, info: PanInfo) => {
+    nudge.set(0);
+    const far = Math.abs(info.offset.x) > SWIPE_PX;
+    const fast = Math.abs(info.velocity.x) > SWIPE_VELOCITY;
+    if (far || fast) step(info.offset.x > 0 ? 1 : -1);
+  };
+
   return (
     <motion.ul
       key="tabs"
       layout="position"
+      onPan={onPan}
+      onPanEnd={onPanEnd}
       className="grid h-full w-full min-w-0 items-center px-1.5"
-      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      // pan-y: the swipe is ours, the page's own vertical scroll is not.
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, touchAction: "pan-y" }}
       initial={reduce ? false : { opacity: 0, scale: 0.9, filter: "blur(6px)" }}
       animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
       exit={reduce ? undefined : { opacity: 0, scale: 0.86, filter: "blur(6px)", transition: { duration: 0.12, ease: EASE } }}
@@ -106,8 +143,12 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
               href={href}
               aria-label={ariaLabel}
               aria-current={active ? "page" : undefined}
+              // An anchor is draggable by default, and a native link drag
+              // swallows the pointer moves the swipe is made of - so the
+              // gesture died on a mouse and only worked between the tabs.
+              draggable={false}
               className={cn(
-                "press nav-tab relative flex h-[58px] flex-col items-center justify-center gap-[3px] text-[10.5px] font-semibold",
+                "press nav-tab relative flex h-[58px] flex-col select-none items-center justify-center gap-[3px] text-[10.5px] font-semibold",
                 active ? "text-accent" : "text-sub",
               )}
             >
@@ -115,8 +156,8 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
                 <motion.span
                   layoutId={`nav-active-${mode}`}
                   className="absolute inset-0 rounded-[29px]"
-                  style={{ background: "var(--nav-ind)" }}
-                  transition={SHEET_SPRING}
+                  style={{ background: "var(--nav-ind)", x: reduce ? 0 : nudge }}
+                  transition={reduce ? { duration: 0 } : SHEET_SPRING}
                   aria-hidden="true"
                 />
               ) : null}
@@ -195,6 +236,15 @@ function ModeButton({ to, onGo, reduce }: { to: Mode; onGo: () => void; reduce: 
  * wide pill shrinks into the round button on its side while the round button
  * grows into the pill, with the tabs fading in once there's room. The switch
  * starts on tap, before the new page loads. Reduced motion: instant.
+ *
+ * The bar can also be swiped (14 Dec). Drag across the tabs and the bubble
+ * leans toward your thumb, then settles on the next tab along - you are
+ * pushing the selector, so dragging right goes right, which is the opposite
+ * of dragging a page under a fixed marker. It stops at both ends rather than
+ * wrapping, because a nav that loops puts Card next to Home. A short drag is
+ * a hesitation and does nothing. Under reduced motion the lean is skipped and
+ * the bubble simply appears on the new tab; the swipe itself still works,
+ * because it is a way to move around and not an effect.
  */
 export function BottomNav({ collect = false }: { collect?: boolean }) {
   const pathname = usePathname() ?? "/";

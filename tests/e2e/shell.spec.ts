@@ -111,6 +111,76 @@ test("home greets by display name, and never by wallet address", async ({ page }
   await expect(page.getByText(E2E_WALLET)).toHaveCount(0);
 });
 
+/**
+ * Drag across the nav in several steps, the way a thumb does: one jump is a
+ * click, not a pan, and the gesture needs intermediate moves to be read as
+ * one.
+ */
+async function swipeNav(page: import("@playwright/test").Page, dx: number) {
+  // The tab strip itself, not the whole bar: the bar also holds the round
+  // mode button, and starting the drag on that is not this gesture.
+  const strip = page.locator('nav[aria-label="Main"] ul, nav[aria-label="Trade"] ul').first();
+  await expect(strip).toBeVisible();
+  // The bar fades and scales in. Pan on a still-animating element reads the
+  // wrong coordinates, so let the entrance finish before touching it - a
+  // person would be doing the same thing, looking at it first.
+  await page.waitForTimeout(450);
+  const box = (await strip.boundingBox())!;
+  const y = box.y + box.height / 2;
+  const from = box.x + box.width / 2 - dx / 2;
+  await page.mouse.move(from, y);
+  await page.mouse.down();
+  // Spread the move over frames. Fired back to back they arrive in one frame
+  // and the pan never starts; on a busy page, 8 of them still got coalesced.
+  // A real thumb takes 200-300ms and sends far more than this, so the slow
+  // version is the truthful one rather than a concession to the test.
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(from + (dx * i) / 12, y);
+    await page.waitForTimeout(24);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(120);
+}
+
+// Swiping the bar moves the selector, so dragging right goes right - you are
+// pushing the bubble, not scrolling a page under it. It stops at both ends
+// rather than wrapping, because a nav that loops puts Card next to Home.
+//
+// One swipe per test, each from a fresh load: chained gestures were flaky,
+// the second pointerdown landing in the same frame as the first pointerup.
+// That is a property of driving a gesture from a script, not of the nav.
+test("a swipe right across the nav moves to the next tab", async ({ page }) => {
+  await page.goto("/grow");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "Earn" })).toHaveAttribute("aria-current", "page");
+  await swipeNav(page, 110);
+  await expect(page).toHaveURL(/\/card$/);
+  await expect(nav.getByRole("link", { name: "Card" })).toHaveAttribute("aria-current", "page");
+});
+
+test("a swipe left across the nav moves to the previous tab", async ({ page }) => {
+  await page.goto("/card");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await swipeNav(page, -110);
+  await expect(page).toHaveURL(/\/grow$/);
+  await expect(nav.getByRole("link", { name: "Earn" })).toHaveAttribute("aria-current", "page");
+});
+
+test("a swipe past the last tab stays where it is", async ({ page }) => {
+  await page.goto("/card");
+  await swipeNav(page, 110);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Card" })).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/\/card$/);
+});
+
+// A short drag is a hesitation, not a decision.
+test("a small drag across the nav changes nothing", async ({ page }) => {
+  await page.goto("/grow");
+  await swipeNav(page, 20);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Earn" })).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/\/grow$/);
+});
+
 test("bottom nav moves between the Pay tabs, and Trade switches mode", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
