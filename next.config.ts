@@ -11,6 +11,12 @@ const securityHeaders = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // The test run builds into its own folder (14 Dec). A Playwright run pins
+  // the feature flags off, so when it shared .next with the demo it left the
+  // demo serving a build with Perps and Save & Win missing - the server was
+  // still up, so nothing looked wrong until a screen was opened. Set
+  // NEXT_DIST_DIR to keep the two apart; both build and start read it.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Serving `next dev` through a tunnel so the phone can reach it: without
   // the origin listed here Next refuses to boot its client runtime on a
   // cross-origin host, so the page server-renders, never hydrates, and every

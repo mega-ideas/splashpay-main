@@ -9,7 +9,6 @@ import { useHydrated } from "@/lib/client/storage";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { publicConfig } from "@/lib/config";
-import { SplashzMark } from "./splashz-mark";
 
 const POINTS: Array<{
   tone: OrbTone;
@@ -105,12 +104,15 @@ function Stage() {
       <div className="stage-grid absolute inset-0" />
 
       {/* Brand row */}
-      <div className="absolute inset-x-0 top-0 flex items-center gap-2 px-5 pt-[calc(18px+env(safe-area-inset-top))]">
-        <SplashzMark size={28} />
+      {/* pr-[68px]: the appearance toggle is fixed over this row - 44px wide,
+          16px off the right edge - so the row has to end before it. Without
+          that the toggle sat on top of the pill and clipped it to "On S". */}
+      <div className="absolute inset-x-0 top-0 flex items-center gap-2 pl-5 pr-[68px] pt-[calc(18px+env(safe-area-inset-top))]">
+        <Image src="/brand/splashz-swirl.webp" alt="" width={28} height={28} priority draggable={false} />
         <span className="text-[17px] font-bold tracking-[-0.02em]" style={{ color: "var(--stage-ink)" }}>
           Splashz
         </span>
-        <span className="stage-pill ml-auto rounded-full px-2.5 py-1 text-[11px] font-semibold">On Solana</span>
+        <span className="stage-pill ml-auto shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold">On Solana</span>
       </div>
 
       {/* Orbits, fading out toward the feed like a horizon */}
@@ -155,8 +157,12 @@ function Stage() {
           animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
           transition={{ duration: 1, ease: EASE }}
         >
+          {/* The swirl, not the inline Z. The 13 Dec mark change moved the
+              desktop panel to the swirl and left this one behind, so the same
+              screen showed two different marks depending on the width - and
+              the loading screen that hands over to it showed a third. */}
           <div className="stage-mark-float">
-            <SplashzMark size={104} />
+            <Image src="/brand/splashz-swirl.webp" alt="" width={104} height={104} priority draggable={false} />
           </div>
         </motion.div>
       </motion.div>

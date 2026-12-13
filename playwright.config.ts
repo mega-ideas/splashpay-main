@@ -39,6 +39,8 @@ const serverEnv: Record<string, string> = {
   NEXT_PUBLIC_HATA_SIGNUP_URL: "",
   DATABASE_URL: "",
   PGLITE_DIR: ".data/pglite-e2e",
+  // Its own build folder, so a test run never replaces the demo's .next.
+  NEXT_DIST_DIR: ".next-e2e",
   DEMO_SHOP_WALLET: E2E_SHOP_WALLET,
   // Empty so Zeke's Speak and Upload say "Not set up on this server" whatever
   // .env.local holds, and no test can reach OpenAI or Anthropic.

@@ -36,3 +36,6 @@ design/screenshots-calm/
 # Screenshot comparisons from UI review rounds. Process artefacts, not
 # design sources: nothing in the app or the build scripts reads them.
 design/round1/
+
+# The e2e build, kept apart from the demo's .next (14 Dec).
+.next-e2e/
