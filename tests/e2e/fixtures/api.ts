@@ -1,4 +1,4 @@
-import { test as base, expect, type Page, type Route } from "@playwright/test";
+import { test as base, expect, type APIRequestContext, type Page, type Route } from "@playwright/test";
 import { AISYAH_WALLET, DEVNET_USDC, E2E_WALLET } from "./addresses";
 
 // Browser-side fakes for the API routes whose answers come from outside
@@ -174,7 +174,45 @@ export async function signInWithCachedProof(page: Page, address = E2E_WALLET) {
   }, address);
 }
 
+// A request the server reset, sent once more.
+//
+// Four workers queue on one in-process PGlite database, so a keep-alive
+// socket can sit idle for a while between calls. Node closes an idle socket
+// after server.keepAliveTimeout, and Playwright can pick that very socket for
+// the next request: the write lands on a half-closed connection and comes
+// back as ECONNRESET with no response at all. That is the transport, not the
+// app, and it hit business.spec.ts once in a full run.
+//
+// Only a reset is retried, and only once, on a fresh connection. An assertion
+// never reaches here, a 4xx or 5xx is a real response and is returned as-is,
+// and a server that is genuinely down still fails on the second try.
+const RESET = /ECONNRESET|socket hang up|EPIPE|ECONNREFUSED/i;
+const RETRIED = ["get", "post", "put", "patch", "delete", "head", "fetch"];
+
+function retryOnReset(ctx: APIRequestContext): APIRequestContext {
+  return new Proxy(ctx, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop) as unknown;
+      if (typeof value !== "function") return value;
+      const call = value.bind(target) as (...a: unknown[]) => Promise<unknown>;
+      if (!RETRIED.includes(String(prop))) return call;
+      return async (...args: unknown[]) => {
+        try {
+          return await call(...args);
+        } catch (e) {
+          if (!RESET.test(String((e as Error)?.message ?? e))) throw e;
+          return await call(...args);
+        }
+      };
+    },
+  });
+}
 export const test = base.extend<{ api: void }>({
+  // Named `provide`, not `use`: Playwright passes it positionally, and the
+  // react-hooks lint rule reads a bare `use(...)` here as the React hook.
+  request: async ({ request }, provide) => {
+    await provide(retryOnReset(request));
+  },
   api: [
     async ({ page }, use) => {
       // Never reach real price or chain data from the browser, and never load
