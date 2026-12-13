@@ -11,7 +11,7 @@ test("welcome: three honest points, look around goes home", async ({ page }) => 
   await expect(dialog.getByText("Scan the table, order, pay")).toBeVisible();
   await expect(dialog.getByText("Digital dollars and ringgit")).toBeVisible();
   await expect(dialog.getByText("See what you earn each day")).toBeVisible();
-  await expect(dialog.getByText(/Splashz never holds your money/)).toBeVisible();
+  await expect(dialog).toContainText("Splashz never holds your money");
   await expect(dialog.getByText("Sign-in is unavailable right now.")).toBeVisible();
   await expect(dialog.locator("input")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Look around first" }).click();

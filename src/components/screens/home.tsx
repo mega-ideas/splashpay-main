@@ -18,12 +18,11 @@ import {
   Storefront,
 } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
-import { Orb, type OrbTone } from "@/components/glass/orb";
+import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";
-import { MoneyActionLink } from "@/components/motion/action-icons";
-import type { ActionKind } from "@/components/motion/action-motion";
+import { ActionTile, Eyebrow, PrismTitle, SectionHead } from "@/components/prism/tiles";
 import { NetworkChip } from "@/components/shell/judge-chip";
 import { ZekeButton } from "@/components/shell/zeke-button";
 import { ZekeFace } from "@/components/zeke/zeke-face";
@@ -43,6 +42,7 @@ import { greetName, initialsOf } from "@/lib/greet";
 import { shopSubtitle, type ShopsResponse } from "@/lib/shops";
 import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, WIDGETS, useWidgetPrefs, type WidgetId } from "@/components/home/widgets";
 import { AnimatedArt } from "@/components/blueprint/animated-art";
+import type { ArtName } from "@/lib/blueprint-assets";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -59,12 +59,14 @@ function useGreeting() {
   return useSyncExternalStore(noSubscribe, () => greeting(), () => "Hello");
 }
 
-// Each icon has its own small motion (components/motion/action-icons).
-const ACTIONS: Array<{ href: string; label: string; tone: OrbTone; kind: ActionKind }> = [
-  { href: "/add", label: "Add", tone: "gold", kind: "deposit" },
-  { href: "/receive", label: "Receive", tone: "green", kind: "receive" },
-  { href: "/send", label: "Send", tone: "blue", kind: "send" },
-  { href: "/more", label: "More", tone: "violet", kind: "more" },
+// Still the four of D49 - Add, Receive, Send, More, with Cash out inside More.
+// Only the container changed: a white card carrying the Blueprint illustration
+// instead of a tinted orb with a line glyph.
+const ACTIONS: Array<{ href: string; label: string; art: ArtName }> = [
+  { href: "/add", label: "Add", art: "add-money" },
+  { href: "/receive", label: "Receive", art: "receive" },
+  { href: "/send", label: "Send", art: "send" },
+  { href: "/more", label: "More", art: "swap" },
 ];
 
 function BalanceCard({ address }: { address: string }) {
@@ -78,8 +80,10 @@ function BalanceCard({ address }: { address: string }) {
 
   return (
     <>
-      {/* No card: the balance sits straight on the page glow. */}
-      <section aria-label="Total balance" className="px-0.5 pt-1.5">
+      {/* The painted balance card. It carries its own text tokens (globals
+          .balance-hero), so Amount, the unit switch and the links below all
+          read white without knowing they sit on a gradient. */}
+      <section aria-label="Total balance" className="balance-hero">
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-0.5 text-[14px] font-medium text-sub">
             Total balance
@@ -132,13 +136,13 @@ function BalanceCard({ address }: { address: string }) {
             <p className="text-[15px] text-sub">US$ view needs a CoinGecko rate.</p>
           )}
         </Link>
-        <p className="mt-1.5 text-[13px] text-sub">
+        <p className="mt-1 text-[13px] text-sub">
           {hidden ? "Balance hidden · " : null}
           {!hidden && unit === "MYR" && usdCents !== null ? `≈ US$${formatUnits(usdCents, 2)} · ` : null}
           {!hidden && unit === "USD" && totalSen !== null ? `≈ ${formatRinggit(totalSen)} · ` : null}
           rates by CoinGecko{data?.priceStale ? " (last good price)" : ""}
         </p>
-        <div className="mt-1 flex items-center justify-between">
+        <div className="mt-3 flex items-center justify-between border-t border-line pt-1">
           <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-sub">
             <ShieldCheck size={16} weight="fill" className="shrink-0 text-green" aria-hidden="true" />
             Your keys · Splashz never holds your money
@@ -362,10 +366,22 @@ function Widget({ id, address }: { id: WidgetId; address: string | null }) {
   switch (id) {
     case "zeke":
       return (
-        <div data-rise className="flex h-[54px] items-center gap-1.5 px-[5px]" style={{ borderRadius: 27, background: "var(--surface)", boxShadow: "var(--shadow)" }}>
+        <div
+          data-rise
+          className="flex items-center gap-1.5 p-[7px]"
+          style={{ borderRadius: 24, background: "var(--zeke-bar)", boxShadow: "var(--shadow)" }}
+        >
           <Link href="/zeke" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5 pl-1">
             <ZekeFace size="sm" />
-            <span className="truncate text-[14.5px] text-sub">Ask Zeke: &ldquo;pay Aisyah RM50&rdquo;</span>
+            <span className="min-w-0">
+              <span className="flex items-center gap-1.5">
+                <span className="text-[16px] font-bold tracking-[-0.02em]">Ask Zeke</span>
+                <span className="rounded-md px-1.5 py-px text-[10px] font-extrabold tracking-[0.08em]" style={{ background: "var(--chip-violet-bg)", color: "var(--violet-text)" }}>
+                  AI
+                </span>
+              </span>
+              <span className="block truncate text-[13px] text-sub">Make sense of your money.</span>
+            </span>
           </Link>
           <Link href="/zeke?mode=speak" aria-label="Speak to Zeke" className="btn-secondary press grid h-11 w-11 shrink-0 place-items-center rounded-full">
             <Microphone size={20} />
@@ -379,17 +395,9 @@ function Widget({ id, address }: { id: WidgetId; address: string | null }) {
       return <DiscoverWidget />;
     case "activity":
       return address ? (
-        <section data-rise aria-labelledby="recent-activity" className="flex flex-col gap-2">
-          <div className="flex items-center justify-between px-1">
-            <h2 id="recent-activity" className="text-[17px] font-semibold tracking-tight">
-              Recent activity
-            </h2>
-            {/* The widget shows the newest few; /history is all of them. */}
-            <Link href="/history" aria-label="All activity" className="press flex min-h-11 items-center gap-0.5 px-1 text-[13px] font-semibold text-accent">
-              See all
-              <CaretRight size={13} weight="bold" aria-hidden="true" />
-            </Link>
-          </div>
+        <section data-rise aria-labelledby="recent-activity" className="flex flex-col gap-2.5">
+          {/* The widget shows the newest few; /history is all of them. */}
+          <SectionHead id="recent-activity" title="Recent activity" href="/history" cta="All activity" />
           <Activity address={address} />
         </section>
       ) : null;
@@ -437,16 +445,30 @@ export function HomeScreen() {
           <ZekeButton />
         </header>
 
+        {/* The reference's masthead: a letterspaced label, then the heading
+            as a statement. The greeting moved up into the header row, so this
+            says where you are rather than repeating who you are. */}
+        <div data-rise className="px-0.5">
+          <Eyebrow className="text-sub">Personal wallet</Eyebrow>
+          <PrismTitle id="home-title" className="mt-1">
+            Your overview.
+          </PrismTitle>
+        </div>
+
         <div data-rise>
           {signedIn ? <BalanceCard address={wallet.address!} /> : <SignedOutCard configured={wallet.configured} onLogin={wallet.login} />}
         </div>
 
-        <nav data-rise aria-label="Money actions" className="mb-0.5 mt-1.5 grid grid-cols-4 gap-2">
-          {ACTIONS.map((action, index) => (
-            <MoneyActionLink key={action.href} {...action} index={index} />
+      </div>
+
+      <section data-rise aria-labelledby="move-money" className="flex flex-col gap-2.5">
+        <SectionHead id="move-money" title="Move money" href="/more" cta="All actions" />
+        <nav aria-label="Money actions" className="grid grid-cols-4 gap-2">
+          {ACTIONS.map((action) => (
+            <ActionTile key={action.href} {...action} />
           ))}
         </nav>
-      </div>
+      </section>
 
       {prefs
         .filter((p) => p.on && (!WIDGETS[p.id].signedInOnly || signedIn))

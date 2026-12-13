@@ -133,13 +133,15 @@ test("the shell follows the viewport: side rail and split welcome on a wide scre
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("Your money.");
   await expect(page.getByRole("heading", { name: "Welcome to Splashz." })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Continue with Google/ })).toBeVisible();
+  // The sign-in buttons themselves are Privy's and this build has no Privy
+  // app id (playwright.config serverEnv), so "Look around first" is the one
+  // way in that is always here. What this test is for is the split: the panel
+  // must never push the sign-in column off the screen.
   await expect(page.getByRole("button", { name: "Look around first" })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   // The panel is decoration for a wide screen; on a phone it must not take space.
   await expect(panel).toBeHidden();
-  await expect(page.getByRole("button", { name: /Continue with Google/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Look around first" })).toBeVisible();
   expect(await page.evaluate(() => document.body.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });

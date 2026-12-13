@@ -46,15 +46,15 @@ test("Perpetual and Collectibles are 404s, and the Trade nav has no Collect tab"
 
 test("Home widgets: Edit widgets hides one and keeps the choice; there is no P2P widget", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
   await page.getByRole("button", { name: "Edit widgets" }).click();
   const s = page.getByRole("dialog", { name: "Edit widgets" });
   await expect(s.getByRole("switch", { name: /P2P/ })).toHaveCount(0);
   await expect(s.getByText("Coming soon")).toHaveCount(0);
-  await s.getByRole("switch", { name: "Show Discover" }).click();
+  await s.getByRole("switch", { name: "Show Explore" }).click();
   await s.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("heading", { name: "Discover" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Explore" })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Discover" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Explore" })).toHaveCount(0);
   await expect(page.getByText("P2P market")).toHaveCount(0);
 });

@@ -29,7 +29,7 @@ test("Grow: Stake SOL is a live entry with its variable rate, not Coming soon", 
   await page.goto("/grow");
   const card = page.getByRole("link", { name: /Stake SOL/ });
   await expect(card).toHaveAttribute("href", "/grow/stake");
-  await expect(card.getByText("Earn on SOL as JupSOL · 5.14% a year, variable")).toBeVisible();
+  await expect(card.getByText("5.14% a year, variable")).toBeVisible();
   await expect(card.getByText("Coming soon")).toHaveCount(0);
 });
 

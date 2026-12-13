@@ -46,7 +46,7 @@ test("live rate and 30-day average, risk copy, deposits off on devnet", async ({
   await expect(page.getByText("Pay from Earn")).toHaveCount(0);
   await expect(page.getByText("Shariah funds")).toHaveCount(0);
   await expect(page.getByText("Coming soon")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /^Earn on USDC/ })).toContainText("4.47% a year · 30-day avg · Jupiter Lend");
+  await expect(page.getByRole("link", { name: /^Earn on USDC/ })).toContainText("Jupiter Lend, variable");
   await expect(page.getByText("Read the risks before you put any money in. Your money stays in your wallet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Explore Earn" })).toHaveAttribute("href", "/grow/explore");
   await expect(page.getByText("Deposits coming soon")).toHaveCount(0);

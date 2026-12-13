@@ -1,16 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, Plant } from "@/components/icons";
-import { ArtAtHeight } from "@/components/blueprint/blueprint-art";
 import type { ArtName } from "@/lib/blueprint-assets";
 import { GlassCard } from "@/components/glass/glass-card";
-import { Orb, type OrbTone } from "@/components/glass/orb";
+import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { Switch } from "@/components/me/switch";
 import { CoinBadge } from "@/components/market/coin-badge";
+import { PrismTile, SectionHead, type TileTone } from "@/components/prism/tiles";
 import { useJson } from "@/lib/client/hooks";
 import { formatBps } from "@/lib/earn";
 import { coinHref, formatPct, formatPrice, trendOf, type MarketListResponse } from "@/lib/market";
@@ -27,7 +27,7 @@ export type WidgetId = "zeke" | "discover" | "activity" | "shops" | "earn" | "co
 export const WIDGETS: Record<WidgetId, { title: string; note: string; on: boolean; signedInOnly?: boolean }> = {
   zeke: { title: "Ask Zeke", note: "Type, speak or upload", on: true },
   discover: {
-    title: "Discover",
+    title: "Explore",
     note: "Earn, Trade, Shops and Card",
     on: true,
   },
@@ -197,30 +197,36 @@ interface Slide {
   kicker: string;
   title: string;
   body: string;
-  bg: string;
-  tone: OrbTone;
+  tone: TileTone;
   art: ArtName;
 }
 
-/** Swipeable cards to the big parts of the app. Every one opens a real screen. */
+/**
+ * Explore: four numbered pastel tiles to the big parts of the app, in the
+ * reference's 2x2 grid. It replaced a swipeable carousel - on a grid all four
+ * are on screen at once, so nothing is hidden behind a gesture, and the
+ * illustration can bleed off the corner the way the reference draws it.
+ *
+ * Every tile opens a screen that exists.
+ */
 export function DiscoverWidget() {
-  const rate = useUsdcRate();
   const slides: Slide[] = [
     {
       href: "/grow",
-      kicker: "Earn",
-      title: "Grow your stablecoins",
-      body: rate.bps !== null ? `USDC today ${formatBps(rate.bps)} a year · variable · Jupiter Lend` : "Variable rate on USDC with Jupiter Lend",
-      bg: "var(--chip-teal-bg)",
-      tone: "teal",
+      kicker: "Grow",
+      title: "Earn & Invest",
+      // No figure here. A rate has to carry "variable" and its source
+      // (CLAUDE.md), and a tile this size cannot say all three - so the rate
+      // stays on the Earn screen, where it is stated in full.
+      body: "Put USDC to work",
+      tone: "lime",
       art: "earn",
     },
     {
       href: "/trade",
-      kicker: "Trade",
+      kicker: "Markets",
       title: publicConfig.perps ? "Spot or perpetual" : "Spot coins",
-      body: publicConfig.perps ? "Shariah-screened spot coins, or perpetuals for experienced traders" : "Shariah-screened coins, live prices by CoinGecko, buy on a regulated exchange",
-      bg: "var(--chip-violet-bg)",
+      body: "Live prices",
       tone: "violet",
       art: "spot",
     },
@@ -228,67 +234,25 @@ export function DiscoverWidget() {
       href: "/shops",
       kicker: "Pay",
       title: "Order at the table",
-      body: "Scan a café's table QR, order and pay in USDC or MYRC",
-      bg: "var(--chip-gold-bg)",
-      tone: "gold",
+      body: "Scan to pay",
+      tone: "peach",
       art: "orders",
     },
     {
       href: "/card",
-      kicker: "Card · concept",
+      kicker: "Concept",
       title: "Design your card",
-      body: "Pick a colour and join the waitlist. Sample data only",
-      bg: "var(--chip-pink-bg)",
-      tone: "pink",
+      body: "Concept only",
+      tone: "mint",
       art: "card",
     },
   ];
-  const strip = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState(0);
-  const onScroll = () => {
-    const el = strip.current;
-    if (!el) return;
-    setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth * 0.86)));
-  };
   return (
-    <section data-rise aria-labelledby="discover" className="flex flex-col gap-2">
-      <h2 id="discover" className="px-1 text-[17px] font-semibold tracking-tight">
-        Discover
-      </h2>
-      <div ref={strip} onScroll={onScroll} className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4">
-        {slides.map(({ href, kicker, title, body, bg, tone, art }) => (
-          <Link
-            key={href}
-            href={href}
-            className="press disc-card relative flex min-h-[168px] w-[86%] shrink-0 snap-center flex-col rounded-[26px] p-5"
-            style={{ background: bg, ["--tone" as string]: `var(--${tone}-text)` }}
-          >
-            <span className="text-[13px] font-semibold text-sub">{kicker}</span>
-            <span className="mt-1 max-w-[70%] text-[22px] font-bold leading-[1.15] tracking-tight">{title}</span>
-            <span className="mt-auto max-w-[72%] pt-3 text-[13px] text-sub">{body}</span>
-            {/* Decorative: the section's illustration on two tilted tiles. The
-                back one is tinted in the card's colour; the front is a plain
-                plate, because the art carries its own colour and would fight a
-                saturated tile. */}
-            <span className="disc-art pointer-events-none absolute bottom-5 right-5 h-[88px] w-[88px]" aria-hidden="true">
-              <span className="disc-art-back absolute inset-0 rounded-[26px]" />
-              <span className="disc-art-front disc-art-plate absolute inset-0 grid place-items-center rounded-[26px]">
-                <ArtAtHeight name={art} height={66} />
-              </span>
-            </span>
-          </Link>
-        ))}
-      </div>
-      <div className="flex justify-center gap-1.5" aria-hidden="true">
+    <section data-rise aria-labelledby="discover" className="flex flex-col gap-2.5">
+      <SectionHead id="discover" title="Explore" href="/more" cta="All features" />
+      <div className="grid grid-cols-2 gap-2.5">
         {slides.map((s, i) => (
-          <span
-            key={s.href}
-            className="h-1.5 rounded-full transition-all"
-            style={{
-              width: i === at ? 18 : 6,
-              background: i === at ? "var(--text)" : "var(--line)",
-            }}
-          />
+          <PrismTile key={s.href} n={i + 1} {...s} />
         ))}
       </div>
     </section>

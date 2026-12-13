@@ -14,7 +14,7 @@
 :root {
   color-scheme: light;
 
-  --bg-base: #f3f4f7;
+  --bg-base: #eef0fa;
   --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(96, 150, 255, 0.42), transparent 72%);
   --surface: #ffffff;
   --surface-2: #f4f5f8; /* inset rows, inputs, quiet panels */
@@ -63,6 +63,8 @@
 
   /* The one accent: links, the Zeke button, action icons, focus. */
   --accent: #2463eb;
+  --hero-card: #1d4fd0; /* Clean: the reference's blue, a shade down from --accent so the
+     dimmed line under the amount still clears 4.5:1. */
   /* The pop on "moves." in the Welcome brand panel. That panel is painted
      --accent, so the highlight has to read clear of blue; lime does, and it
      is the one place Clean borrows from the Lime theme. Same value in dark:
@@ -77,6 +79,22 @@
   --accent-soft: #eaf1ff;
 
   /* Floating nav pill and its sliding indicator. */
+  /* Prism tiles (the Explore / strategy grid). Four fixed pastels with one
+     fixed dark ink: in the reference they stay light in dark mode too, so the
+     block reads as a row of physical cards on a night screen rather than
+     dissolving into it. They are deliberately theme-independent - a tile that
+     restained itself per palette would fight the illustration sitting on it. */
+  /* The Ask Zeke bar: a lilac wash left to right, so the row reads as its
+     own thing between the white action cards and the pastel tiles. */
+  --zeke-bar: linear-gradient(100deg, #f1f0fe, #f7f2fb 54%, #fdf3f7);
+  --tile-lime: #e4f3c4;
+  --tile-violet: #e8e3fb;
+  --tile-peach: #fde3d1;
+  --tile-mint: #d3f0e2;
+  --tile-blue: #dbe7fd;
+  --tile-ink: #101828; /* 15.3:1 on the lightest of them */
+  --tile-sub: #46506a; /* 7.4:1 */
+
   --nav-bg: rgba(255, 255, 255, 0.88);
   --nav-ind: #f0f1f4;
 
@@ -148,6 +166,7 @@
   --text: #0c2f27;
   --text-sub: #5f6672;
   --accent: #0c2f27;
+  --hero-card: #103a30; /* Lime */
   --accent-text: #ffffff;
   --accent-soft: #e6f7cc;
   --btn-primary: #c6f36a;
@@ -169,6 +188,7 @@
   --text: #0e1013;
   --text-sub: #5f6672;
   --accent: #5b5bf7;
+  --hero-card: #3a3ad6; /* Midnight */
   --accent-text: #ffffff;
   --accent-soft: #eeeefe;
   --btn-primary: #0e1013;
@@ -192,6 +212,7 @@
   --text: #2b1e1a;
   --text-sub: #5f6672;
   --accent: #c93a2f;
+  --hero-card: #a32a21; /* Coral */
   --accent-text: #ffffff;
   --accent-soft: #ffedeb;
   /* White on coral is 3.08:1, so the button text is dark. */
@@ -224,6 +245,7 @@
   --text: #111520;
   --text-sub: #5a6070;
   --accent: #245bfa; /* 4.8:1 on the page */
+  --hero-card: #1b48cf; /* Blueprint */
   --accent-text: #ffffff; /* 5.3:1 on the accent */
   --accent-soft: #e3ebff;
   --btn-primary: #245bfa;
@@ -247,6 +269,7 @@
   --text: #102d2a;
   --text-sub: #566560;
   --accent: #007f67; /* 4.6:1 on the page */
+  --hero-card: #065f4d; /* Jade */
   --accent-text: #ffffff; /* 5.0:1 on the accent */
   --accent-soft: #dcf0e9;
   --btn-primary: #007f67;
@@ -270,6 +293,7 @@
   --text: #171821;
   --text-sub: #5c5f6b;
   --accent: #5b4bd6; /* lime is 1.1:1 here, so links take the violet: 5.5:1 */
+  --hero-card: #4435ad; /* Afterhours */
   --accent-text: #ffffff;
   --accent-soft: #eceaff;
   --btn-primary: #d8f744;
@@ -293,6 +317,7 @@
   --text: #252039;
   --text-sub: #625c77;
   --accent: #7756de; /* 4.7:1 on the page */
+  --hero-card: #5a3eb0; /* Playground */
   --accent-text: #ffffff; /* 5.0:1 on the accent */
   --accent-soft: #efe9ff;
   --btn-primary: #7756de;
@@ -327,6 +352,7 @@
   --text-sub: #8e8e96;
   --text-faint: rgba(255, 255, 255, 0.5); /* 5.3:1 */
   --line: #222227;
+  --zeke-bar: linear-gradient(100deg, #1b1a2b, #1f1b2a 54%, #241b22);
 
   --btn-primary: #2563eb; /* 5.2:1 with white text */
   --btn-primary-text: #ffffff;
@@ -350,6 +376,7 @@
   --chip-pink-bg: rgba(245, 156, 198, 0.12);
 
   --accent: #4c8dff;
+  --hero-card: #1b3a86; /* Clean, dark */
   --accent-text: #06122b; /* 5.8:1; white was 3.2:1 on this blue */
   --accent-soft: rgba(76, 141, 255, 0.16);
 
@@ -360,6 +387,7 @@
 /* Dark variants: base dark tokens, the theme's accent, button and glow. */
 [data-theme="dark"][data-palette="lime"] {
   --accent: #c6f36a;
+  --hero-card: #15402f; /* Lime, dark */
   --accent-text: #0c2f27;
   --accent-soft: rgba(198, 243, 106, 0.14);
   --btn-primary: #c6f36a;
@@ -369,6 +397,7 @@
 
 [data-theme="dark"][data-palette="midnight"] {
   --accent: #8b8bff;
+  --hero-card: #35358f; /* Midnight, dark */
   --accent-text: #0e1013;
   --accent-soft: rgba(139, 139, 255, 0.16);
   --btn-primary: #ffffff;
@@ -378,6 +407,7 @@
 
 [data-theme="dark"][data-palette="coral"] {
   --accent: #ff6b5e;
+  --hero-card: #8f2f28; /* Coral, dark */
   --accent-text: #2b1e1a;
   --accent-soft: rgba(255, 107, 94, 0.16);
   --btn-primary: #ff6b5e;
@@ -387,6 +417,7 @@
 
 [data-theme="dark"][data-palette="blueprint"] {
   --accent: #6e95ff; /* 7.2:1 on the dark page */
+  --hero-card: #1f3f91; /* Blueprint, dark */
   --accent-text: #10131c; /* 6.5:1 on the accent */
   --accent-soft: rgba(110, 149, 255, 0.16);
   --btn-primary: #3461f8; /* white on it is 5.0:1; #3f6dff was 4.3 and failed */
@@ -396,6 +427,7 @@
 
 [data-theme="dark"][data-palette="jade"] {
   --accent: #3fd9b4; /* 11.4:1 */
+  --hero-card: #0a5546; /* Jade, dark */
   --accent-text: #052c24;
   --accent-soft: rgba(63, 217, 180, 0.15);
   --btn-primary: #3fd9b4;
@@ -405,6 +437,7 @@
 
 [data-theme="dark"][data-palette="afterhours"] {
   --accent: #d8f744; /* 16.8:1 — the lime finally works as text, on near-black */
+  --hero-card: #3a4a16; /* Afterhours, dark */
   --accent-text: #171821;
   --accent-soft: rgba(216, 247, 68, 0.14);
   --btn-primary: #d8f744;
@@ -414,6 +447,7 @@
 
 [data-theme="dark"][data-palette="playground"] {
   --accent: #a98cff; /* 7.6:1 */
+  --hero-card: #453091; /* Playground, dark */
   --accent-text: #252039;
   --accent-soft: rgba(169, 140, 255, 0.16);
   --btn-primary: #a98cff;
@@ -448,6 +482,160 @@
 }
 [data-palette="midnight"] .hero .orb-round {
   background: rgba(255, 255, 255, 0.16);
+}
+
+/* ---------------------------------------------------------------------------
+   Prism surfaces (D45 restyle, 13 Dec). Three containers carry the whole look:
+   a painted balance card, a white action card, and a pastel tile with the
+   illustration bleeding off its corner.
+--------------------------------------------------------------------------- */
+
+/* The balance card.
+   It takes --hero-card, one flat colour per palette, rather than borrowing
+   --card-bg: the Card's gradient is pale in its top-right corner, which is
+   exactly where the unit switch sits, and white-on-pale-blue measured 1.6:1
+   there. Each --hero-card is its palette's own hue pushed dark enough that
+   white type clears 4.5:1, in all sixteen palette x theme combinations. It is
+   flat rather than a gradient or a color-mix() so the contrast test can read
+   it at all - a field whose contrast cannot be measured is one nobody checks.
+   The overlay is capped at 8% white so it cannot lift the field back out of
+   range.
+   Like the Midnight hero, it relocalises the text tokens, so Amount, the unit
+   switch and the links inside read white without any of them knowing they are
+   on a dark field. */
+.balance-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 18px;
+  border-radius: 28px;
+  background-color: var(--hero-card);
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, 0.16));
+  box-shadow: var(--card-shadow);
+  --text: #ffffff;
+  /* 0.84 is the floor: at 0.76 the lightest palette (dark Lime) measured
+     4.1:1 here, under the 4.5 the contrast test holds every theme to. */
+  --text-sub: rgba(255, 255, 255, 0.84);
+  --text-faint: rgba(255, 255, 255, 0.72);
+  --surface: rgba(255, 255, 255, 0.22);
+  --well-strong: rgba(255, 255, 255, 0.16);
+  --accent: #ffffff;
+  --line: rgba(255, 255, 255, 0.18);
+  --green-text: #d8f52a; /* the lime pop, the one colour the reference puts on the card */
+  color: #ffffff;
+}
+/* Midnight already paints the whole hero, so a second painted card inside it
+   would stack two gradients. There it becomes a quiet inset instead. */
+[data-palette="midnight"] .hero .balance-hero {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+/* The mark, oversized and bled off the top right, the way the reference
+   watermarks its hero. Purely decorative. */
+.balance-hero::after {
+  content: "";
+  position: absolute;
+  top: -42px;
+  right: -36px;
+  width: 190px;
+  height: 190px;
+  background: url("/splashz/blueprint/mark.svg") center / contain no-repeat;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+/* A pastel hero: the same field as a tile, at full width, with the
+   illustration standing on the right rather than bleeding off a corner.
+   It carries --text/--text-sub so the real figures inside it (Amount, the
+   rate line, the chips) read on the pastel without each knowing about it. */
+.prism-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: 26px;
+  background: var(--tile-bg, var(--tile-lime));
+  --text: var(--tile-ink);
+  --text-sub: var(--tile-sub);
+  --surface: rgba(255, 255, 255, 0.66);
+  --well-strong: rgba(255, 255, 255, 0.5);
+  --line: rgba(16, 24, 40, 0.1);
+  color: var(--tile-ink);
+  /* The field is pastel in both themes, so the chip inks have to be the light
+     theme's in both too: dark mode's --gold-text is a pale yellow that would
+     vanish on it, and the Shariah label is the one line that must not. */
+  --gold-text: #7a5409;
+  --green-text: #0f6b34;
+  --red-text: #b31f1f;
+  --teal-text: #0b5a66;
+  --violet-text: #4d34b8;
+  --chip-gold-bg: rgba(217, 164, 65, 0.28);
+  --chip-green-bg: rgba(21, 146, 95, 0.16);
+  --chip-neutral-bg: rgba(16, 24, 40, 0.07);
+}
+/* Everything in the hero sits over the illustration, never under it. */
+.prism-hero > * {
+  position: relative;
+  z-index: 1;
+}
+/* The art sits in a box exactly the hero's size, which clips the bleed. Without
+   it the image's negative offsets inflate the hero's scrollWidth and every
+   viewport test reads the panel as having content cut off. */
+.art-bleed {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.prism-hero .hero-art {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 112px;
+  height: auto;
+}
+
+/* A white action card: illustration above, bold label below. */
+.prism-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 104px;
+  padding: 10px 6px 12px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* A pastel tile: numbered eyebrow, title, one line of body, a round arrow
+   bottom left, and the illustration off the bottom-right corner. */
+.prism-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 170px;
+  padding: 14px 14px 12px;
+  border-radius: 22px;
+  color: var(--tile-ink);
+  background: var(--tile-bg, var(--tile-lime));
+}
+.prism-tile .tile-art {
+  position: absolute;
+  right: -12px;
+  bottom: -8px;
+  width: 96px;
+  height: auto;
+}
+.prism-tile .tile-go {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
 }
 
 /* Tailwind v4 theme bridge: utilities read the same tokens. */

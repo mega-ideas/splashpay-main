@@ -4,14 +4,16 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAnimate, useReducedMotion } from "motion/react";
-import { ArrowUpRight, CaretRight, Coins, Compass, Info } from "@/components/icons";
+import { CaretRight, Info } from "@/components/icons";
 import { Amount } from "@/components/glass/amount";
 import { GlassCard } from "@/components/glass/glass-card";
-import { Orb } from "@/components/glass/orb";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { TabHeader } from "@/components/shell/tab-header";
+import { Eyebrow, PrismTile, PrismTitle, SectionHead, type TileTone } from "@/components/prism/tiles";
+import { BLUEPRINT_ART } from "@/lib/blueprint-assets";
+import Image from "next/image";
 import { CoinBadge } from "@/components/market/coin-badge";
 import { EarnActions, useEarn, usdc } from "@/components/grow/earn-flow";
 import { Chip, MainnetChip, TrustLine } from "@/components/grow/bits";
@@ -57,23 +59,6 @@ function exampleDayText(bps: number): string {
   return `RM ${whole} would earn about ${formatRinggit(dailyEarnSen(EXAMPLE_PRINCIPAL_SEN, bps))} a day at today's rate`;
 }
 
-/** A soft pastel card in the Discover row. Every card opens something real (round 1). */
-function DiscoverCard({ href, tone, icon, title, body }: { href: string; tone: "violet" | "teal" | "gold" | "blue"; icon: React.ReactNode; title: string; body: React.ReactNode }) {
-  const style = { background: `color-mix(in srgb, var(--${tone}-text) 10%, var(--surface))` };
-  return (
-    <Link href={href} className="press flex min-h-[168px] w-[164px] shrink-0 snap-start flex-col rounded-[var(--radius-card)] border border-line p-4" style={style}>
-      <span className="flex items-start justify-between gap-2">
-        <Orb tone={tone} size="row">
-          {icon}
-        </Orb>
-        <ArrowUpRight size={18} weight="bold" className="mt-0.5 shrink-0 text-sub" aria-hidden="true" />
-      </span>
-      <span className="block pt-5 text-[16px] font-bold leading-snug">{title}</span>
-      <span className="mt-1 block text-[13px] leading-snug text-sub">{body}</span>
-    </Link>
-  );
-}
-
 export function GrowScreen() {
   const params = useSearchParams();
   const state = useEarn();
@@ -100,6 +85,27 @@ export function GrowScreen() {
     animate(cardRef.current, { scale: [0.97, 1.01, 1] }, { duration: 0.6, ease: EASE.signature });
   }
 
+  const strategies: Array<{ href: string; kicker: string; title: string; body: string; art: "earn" | "swap" | "spot" | "savings"; tone: TileTone }> = [
+    { href: "/grow/explore", kicker: "Yield", title: "Earn on USDC", body: "Jupiter Lend, variable", art: "earn", tone: "lime" },
+    { href: "/trade", kicker: "Exchange", title: "Spot coins", body: "Live prices", art: "spot", tone: "peach" },
+    { href: "/grow/jupiter-lend-usdc", kicker: "Vaults", title: "Where it goes", body: "Read the risks first", art: "savings", tone: "violet" },
+    // Stake SOL is behind D50's flag; without it the grid is a row of three.
+    ...(publicConfig.stakeSol
+      ? ([
+          {
+            href: "/grow/stake",
+            kicker: "Staking",
+            title: "Stake SOL",
+            // Every rate in the app says "variable" (CLAUDE.md). Without a
+            // rate there is no figure to qualify, so the body just names it.
+            body: stakeRate ? `${stakeRate} a year, variable` : "As JupSOL",
+            art: "swap",
+            tone: "mint",
+          },
+        ] as const)
+      : []),
+  ];
+
   return (
     <RiseIn className="flex flex-col gap-5">
       <TabHeader
@@ -112,11 +118,17 @@ export function GrowScreen() {
         }
       />
 
+      <div data-rise className="px-0.5">
+        <Eyebrow className="text-sub">Your investment space</Eyebrow>
+        <PrismTitle className="mt-1">Money with purpose.</PrismTitle>
+        <p className="mt-1.5 text-[14.5px] text-sub">Lending and savings over the money in your own wallet.</p>
+      </div>
+
       {/* Hero (round 1): your money leads. With a position: "Your Earn", the balance big,
           what it earned today, then one small rate line. Before a deposit: a plain ask
           with a one-day example. The percentage is never the largest text. */}
       <div data-rise>
-        <div ref={cardRef} className="px-1">
+        <div ref={cardRef} className="prism-hero">
           <div className="flex items-center justify-between gap-2">
             <p className={position > 0n ? "text-[14px] font-medium text-sub" : "text-[22px] font-bold tracking-tight"}>{position > 0n ? "Your Earn" : "Put your USDC to work"}</p>
             <Chip>Jupiter Lend</Chip>
@@ -141,19 +153,23 @@ export function GrowScreen() {
               <EarnedToday positionBase={position} rateBps={d.vault.rateBps} rate={rate} earnedLine={earnedLine} />
             </>
           ) : (
-            <p className="mt-2 text-[15px] leading-snug">{exampleDayText(d.avg30dBps ?? d.vault.rateBps)}</p>
+            <p className="mt-2 max-w-[64%] text-[15px] leading-snug">{exampleDayText(d.avg30dBps ?? d.vault.rateBps)}</p>
           )}
 
           {d ? (
             <>
-              <p className="mt-2 text-[13px] text-sub">
+              <p className="mt-2 max-w-[64%] text-[13px] text-sub">
                 {rates.big} a year · {rates.isAverage ? "30-day average" : "today's rate"} · variable · Jupiter Lend{rateDay ? ` · ${rateDay}` : ""}
               </p>
-              <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <div className="mt-2.5 flex max-w-[64%] flex-wrap gap-1.5">
                 <Chip tone="warn">{EARN_SHARIAH_LABEL}</Chip>
               </div>
             </>
           ) : null}
+          {/* Decorative: every figure above is already written out. */}
+          <span className="art-bleed" aria-hidden="true">
+            <Image src={BLUEPRINT_ART.earn.src} alt="" width={BLUEPRINT_ART.earn.w} height={BLUEPRINT_ART.earn.h} className="hero-art" />
+          </span>
         </div>
       </div>
 
@@ -195,22 +211,15 @@ export function GrowScreen() {
         </section>
       ) : null}
 
-      <section data-rise aria-labelledby="grow-discover">
-        <h2 id="grow-discover" className="mb-2.5 px-1 text-[17px] font-bold">
-          Discover
-        </h2>
-        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1">
-          <DiscoverCard
-            href="/grow/explore"
-            tone="violet"
-            icon={<Compass size={20} weight="fill" />}
-            title="Earn on USDC"
-            body={d ? `${rates.big} a year${rates.isAverage ? " · 30-day avg" : ""} · Jupiter Lend` : "Jupiter Lend · variable rate"}
-          />
-          {/* Stake SOL as JupSOL (D50): shown only when NEXT_PUBLIC_STAKE_SOL_ENABLED is on. */}
-          {publicConfig.stakeSol ? (
-            <DiscoverCard href="/grow/stake" tone="teal" icon={<Coins size={20} weight="fill" />} title="Stake SOL" body={stakeRate ? `Earn on SOL as JupSOL · ${stakeRate}` : "Earn on SOL as JupSOL"} />
-          ) : null}
+      {/* "Find your strategy": the reference's 2x2, every tile opening a
+          screen that exists today. There is no ETF tile and no Shariah fund
+          tile - neither product is real, and a tile is a promise. */}
+      <section data-rise aria-labelledby="grow-strategy" className="flex flex-col gap-2.5">
+        <SectionHead id="grow-strategy" title="Find your strategy" />
+        <div className="grid grid-cols-2 gap-2.5">
+          {strategies.map((t, i) => (
+            <PrismTile key={t.href} n={i + 1} {...t} />
+          ))}
         </div>
       </section>
 

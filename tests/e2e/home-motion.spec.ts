@@ -1,36 +1,21 @@
-import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures/api";
 
-// The Home "Money actions" icons move (Add drops, Receive assembles,
-// Send flies, More folds), and the More page's tiles settle in. Motion must
-// never get in the way: links keep their names and targets, touch targets
-// stay at least 44 px, and reduced motion means nothing moves at all.
+// The Home "Money actions" row and the More page's tiles. The Prism restyle
+// (13 Dec) swapped the four animated line glyphs for the Blueprint
+// illustrations, so the glyph-motion assertions went with them; what the
+// tests still hold the UI to is the part that matters either way - links keep
+// their names and targets, the pictures stay out of the accessibility tree,
+// touch targets stay at least 44 px, and reduced motion means nothing moves.
+//
+// The old glyphs are still in components/motion/action-icons.tsx if the
+// illustrated cards are ever reverted.
 
 const ACTIONS = [
-  ["Add", "/add", "deposit"],
-  ["Receive", "/receive", "receive"],
-  ["Send", "/send", "send"],
-  ["More", "/more", "more"],
+  ["Add", "/add"],
+  ["Receive", "/receive"],
+  ["Send", "/send"],
+  ["More", "/more"],
 ] as const;
-
-/**
- * Every moving part's transform as a matrix (identity when it rests), plus
- * any inline opacity or style transform GSAP left behind.
- */
-async function iconParts(page: Page) {
-  return page.locator('nav[aria-label="Money actions"] svg[data-action-icon] [data-part]').evaluateAll((els) =>
-    els.map((el) => {
-      const g = el as SVGGraphicsElement;
-      const m = g.transform.baseVal.consolidate()?.matrix;
-      return {
-        part: el.getAttribute("data-part"),
-        hasTransformAttr: el.hasAttribute("transform"),
-        matrix: m ? [m.a, m.b, m.c, m.d, m.e, m.f] : [1, 0, 0, 1, 0, 0],
-        opacity: getComputedStyle(el).opacity,
-      };
-    }),
-  );
-}
 
 /**
  * How long a motion is given to finish before the test calls it stuck.
@@ -46,9 +31,6 @@ async function iconParts(page: Page) {
  */
 const SETTLES = 10_000;
 
-const IDENTITY = [1, 0, 0, 1, 0, 0];
-const atRest = (matrix: number[]) => matrix.every((v, i) => Math.abs(v - (IDENTITY[i] ?? 0)) < 1e-3);
-
 test("each money action still opens its screen", async ({ page }) => {
   await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Money actions" });
@@ -59,15 +41,21 @@ test("each money action still opens its screen", async ({ page }) => {
   }
 });
 
-test("money actions: one inline icon each, hidden from screen readers, 44 px targets", async ({ page }) => {
+test("money actions: one decorative illustration each, hidden from screen readers, 44 px targets", async ({ page }) => {
   await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Money actions" });
-  for (const [label, href, kind] of ACTIONS) {
+  for (const [label, href] of ACTIONS) {
     const link = actions.getByRole("link", { name: label, exact: true });
     await expect(link).toHaveAttribute("href", href);
-    const icon = link.locator(`svg[data-action-icon="${kind}"]`);
-    await expect(icon).toHaveCount(1);
-    await expect(icon).toHaveAttribute("aria-hidden", "true");
+    // Exactly one picture, and it is decorative: the label beside it already
+    // says what the card is, so a screen reader must not hear it twice.
+    const art = link.locator("img");
+    await expect(art).toHaveCount(1);
+    await expect(art).toHaveAttribute("alt", "");
+    await expect(art).toHaveAttribute("aria-hidden", "true");
+    // It has to have actually loaded - a broken source would leave the card
+    // looking empty and nothing else here would notice.
+    expect(await art.evaluate((el) => (el as HTMLImageElement).naturalWidth), `${label} art loaded`).toBeGreaterThan(0);
     const box = await link.boundingBox();
     expect(box, label).not.toBeNull();
     expect(box!.width, `${label} width`).toBeGreaterThanOrEqual(44);
@@ -75,47 +63,39 @@ test("money actions: one inline icon each, hidden from screen readers, 44 px tar
   }
 });
 
-test("with motion on, the icons play and come back to rest", async ({ page }) => {
+test("with motion on, the action row settles and leaves nothing running", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Money actions" });
   await expect(actions).toBeVisible();
+  // An entrance that never ends would keep an animation in flight for ever.
   await expect
-    .poll(async () => (await iconParts(page)).every((p) => atRest(p.matrix) && p.opacity === "1"), { timeout: SETTLES })
-    .toBe(true);
-
-  // Hovering replays the motion, which again ends at rest.
-  await actions.getByRole("link", { name: "Send", exact: true }).hover();
-  await expect
-    .poll(async () => (await iconParts(page)).every((p) => atRest(p.matrix) && p.opacity === "1"), { timeout: SETTLES })
-    .toBe(true);
+    .poll(async () => actions.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length), { timeout: SETTLES })
+    .toBe(0);
+  await expect(actions.getByRole("link", { name: "Send", exact: true })).toBeVisible();
 });
 
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("icons stay still: no transforms, no fades, even on hover and focus", async ({ page }) => {
+  test("the action row is shown at once, with nothing moving", async ({ page }) => {
     await page.goto("/");
     const actions = page.getByRole("navigation", { name: "Money actions" });
     await expect(actions).toBeVisible();
-    // The row is shown at once, not faded in.
+    // Shown at once, not faded in.
     expect(await actions.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
 
     const check = async () => {
-      const parts = await iconParts(page);
-      expect(parts.length).toBeGreaterThanOrEqual(4);
-      for (const p of parts) {
-        expect(p.hasTransformAttr, `${p.part} transform`).toBe(false);
-        expect(p.opacity, `${p.part} opacity`).toBe("1");
-      }
-      // Nothing is left moving. Reduced motion does not remove animations,
-      // it makes them instantaneous (globals.css sets animation-duration to
-      // 0.01ms), so a single read can land inside that sliver and see one
-      // still "running" - which is why this polls instead. An animation that
-      // really does keep going never clears.
+      // Reduced motion does not remove animations, it makes them
+      // instantaneous (globals.css sets animation-duration to 0.01ms), so a
+      // single read can land inside that sliver and see one still "running" -
+      // which is why this polls. One that really keeps going never clears.
       await expect
         .poll(async () => actions.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length))
         .toBe(0);
+      for (const img of await actions.locator("img").all()) {
+        expect(await img.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+      }
     };
 
     await check();

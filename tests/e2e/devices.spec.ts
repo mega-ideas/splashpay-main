@@ -183,14 +183,30 @@ test("landscape iPhone 15 doesn't scroll sideways", async ({ page }, info) => {
   }
 });
 
-test("on a tablet or desktop the app stays phone-width and centred", async ({ page }, info) => {
+test("the frame is a centred phone column up to 1024px, and opens out above it", async ({ page }, info) => {
   test.skip(info.project.name === "dark", "layout is the same in both themes");
-  await page.setViewportSize({ width: 1280, height: 800 });
+  const frame = page.locator(".app-frame");
+
+  // Tablet: still the phone column, centred, with the floating nav.
+  await page.setViewportSize({ width: 900, height: 1000 });
   await page.goto("/");
-  const box = await page.locator(".app-frame").boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.width).toBeLessThanOrEqual(440);
-  expect(Math.abs(box!.x + box!.width / 2 - 640)).toBeLessThanOrEqual(2);
+  const narrow = await frame.boundingBox();
+  expect(narrow).not.toBeNull();
+  expect(narrow!.width).toBeLessThanOrEqual(440);
+  expect(Math.abs(narrow!.x + narrow!.width / 2 - 450)).toBeLessThanOrEqual(2);
+  await expect(page.locator(".bottom-nav")).toBeVisible();
+
+  // Laptop: the frame opens out and the side rail takes over (globals.css:
+  // 440px on a laptop left the app a strip in a field of empty page). It
+  // still stops well short of the viewport, so the page keeps its margins.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const wide = await frame.boundingBox();
+  expect(wide).not.toBeNull();
+  expect(wide!.width).toBeGreaterThan(440);
+  expect(wide!.width).toBeLessThanOrEqual(1180);
+  expect(Math.abs(wide!.x + wide!.width / 2 - 640)).toBeLessThanOrEqual(2);
+  await expect(page.locator(".side-rail")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 const INSTAGRAM_IOS =
