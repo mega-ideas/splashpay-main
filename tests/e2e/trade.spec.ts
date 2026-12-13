@@ -36,6 +36,9 @@ test("Market: no Spot/Perpetual switch and no futures question while perps are o
 
 test("Perpetual and Collectibles are 404s, and the Trade nav has no Collect tab", async ({ page }) => {
   expect((await page.goto("/trade/perps"))?.status()).toBe(404);
+  // The market-data route goes with the screen: with perps off there is no
+  // route to read Jupiter's open interest from either.
+  expect((await page.request.get("/api/perps?vs=usd")).status()).toBe(404);
   expect((await page.goto("/trade/collectibles"))?.status()).toBe(404);
   await page.goto("/trade");
   const nav = page.getByRole("navigation", { name: "Trade" });

@@ -87,15 +87,25 @@ test("home, signed in: balance from the wallet and both units", async ({ page })
   await expect(page.getByText("No payments yet. Scan a café's table QR to order.")).toBeVisible();
 });
 
-test("home greets by display name, else the short wallet", async ({ page }) => {
+test("home greets by display name, and never by wallet address", async ({ page }) => {
   await signIn(page);
   await fakeApi(page, { "/api/me": { handle: "sky", displayName: "Sky Firdaus" } });
   await page.goto("/");
   await expect(page.getByText("Sky Firdaus", { exact: true })).toBeVisible();
-  await expect(page.getByText("SF", { exact: true })).toBeVisible();
+  // Zeke is the face until someone sets a photo (decorative in the header,
+  // so there is nothing to name): two letters cut from a wallet address were
+  // never a portrait.
+  await expect(page.getByText("SF", { exact: true })).toHaveCount(0);
+
+  // With no name there is just the greeting. The address is in Settings, not
+  // over the top of Home: it is the one thing nobody needs at a glance and
+  // the one thing a shoulder-surfer would want.
   await fakeApi(page, { "/api/me": { handle: null } });
   await page.reload();
-  await expect(page.getByText(`${E2E_WALLET.slice(0, 4)}…${E2E_WALLET.slice(-4)}`)).toBeVisible();
+  const short = `${E2E_WALLET.slice(0, 4)}\u2026${E2E_WALLET.slice(-4)}`;
+  await expect(page.getByRole("region", { name: "Total balance" })).toBeVisible();
+  await expect(page.getByText(short)).toHaveCount(0);
+  await expect(page.getByText(E2E_WALLET)).toHaveCount(0);
 });
 
 test("bottom nav moves between the Pay tabs, and Trade switches mode", async ({ page }) => {

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { Cards, ChartLineUp, CreditCard, CurrencyDollar, House, Plant, QrCode, SquaresFour } from "@/components/icons";
+import { Cards, ChartLineUp, CreditCard, CurrencyDollar, House, Lightning, Plant, QrCode, SquaresFour } from "@/components/icons";
+import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
 import { SHEET_SPRING } from "@/lib/motion";
 
@@ -29,9 +30,18 @@ const PAY: Item[] = [
   { href: "/card", label: "Card", Icon: CreditCard, match: (p) => p.startsWith("/card") },
 ];
 
-/** Trade mode: Trade Home and Markets; Collect only with its flag. Pay sits apart on the left. */
+/**
+ * Trade mode: Perpetual and Markets; Collect only with its flag. Pay sits
+ * apart on the left.
+ *
+ * With PERPS_ENABLED the first tab IS Perpetual - "Home" was a lobby that only
+ * led somewhere else, and Spot already lives in Markets. With the flag off it
+ * stays the Trade home it has always been, so nothing changes in round 1.
+ */
 const TRADE: Item[] = [
-  { href: "/trade", label: "Home", Icon: SquaresFour, match: (p) => p === "/trade" || p.startsWith("/trade/perps") },
+  publicConfig.perps
+    ? { href: "/trade", label: "Perps", ariaLabel: "Perpetual markets", Icon: Lightning, match: (p) => p === "/trade" || p.startsWith("/trade/perps") }
+    : { href: "/trade", label: "Home", Icon: SquaresFour, match: (p) => p === "/trade" || p.startsWith("/trade/perps") },
   { href: "/market", label: "Markets", Icon: ChartLineUp, match: (p) => p.startsWith("/market") },
   { href: "/trade/collectibles", label: "Collect", Icon: Cards, match: (p) => p.startsWith("/trade/collectibles") },
 ];

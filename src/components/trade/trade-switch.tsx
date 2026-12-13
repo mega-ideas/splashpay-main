@@ -14,7 +14,7 @@ export function TradeSwitch({ active }: { active: "spot" | "perps" }) {
     { key: "spot", href: "/market", title: "Spot", sub: "Shariah screening" },
     {
       key: "perps",
-      href: "/trade/perps",
+      href: "/trade",
       title: "Perpetual",
       sub: "Not Shariah-compliant",
     },

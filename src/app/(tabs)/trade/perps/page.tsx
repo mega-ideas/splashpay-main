@@ -1,11 +1,11 @@
-import { notFound } from "next/navigation";
-import { PerpsScreen } from "@/components/trade/perps-screen";
+import { notFound, redirect } from "next/navigation";
 import { featureOn } from "@/server/flags";
 
 export const metadata = { title: "Perpetual" };
 
 export default function Page() {
-  // Round 1: a 404 until PERPS_ENABLED. Even then it's market data and a link out; Splashz places no trades.
+  // Perpetual moved to Trade's first tab. This route stays so older links and
+  // anything bookmarked still land on it rather than a 404.
   if (!featureOn("perps")) notFound();
-  return <PerpsScreen />;
+  redirect("/trade");
 }
