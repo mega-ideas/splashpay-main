@@ -367,12 +367,23 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
   .h-art { grid-area: art; margin: 0; align-self: center; }
   .h-lede { grid-area: lede; }
   .h-actions { grid-area: actions; }
+  /* The two buttons as a pair on one line. They wrapped because `.actions`
+     lets them keep their natural width; here they share the row instead. */
+  .hero .actions { flex-wrap: nowrap; gap: 10px; }
+  .hero .actions .btn { flex: 1 1 0; min-width: 0; justify-content: center;
+    padding-inline: 12px; font-size: 14px; white-space: nowrap; }
   .h-note { grid-area: note; }
   .h-proof { grid-area: proof; }
-  /* Smaller beside the heading, and its caption no longer centres under a
-     full-width picture. */
-  .hero-art { max-height: 186px; }
-  .art-note { text-align: left; margin-top: 6px; }
+  /* Bigger, and layered BEHIND the copy rather than squeezed beside it: the
+     art spills past the right edge and the heading sits over it, so the
+     picture can be large without pushing the words into a narrow column. */
+  .h-art { grid-column: 1 / -1; grid-row: 2; justify-self: end; z-index: 0; pointer-events: none; }
+  .h-title { position: relative; z-index: 1; }
+  .hero-art { max-height: 300px; width: auto; max-width: 74vw; }
+  /* The caption goes: on a phone it sat under a picture that is now behind
+     the heading, where it read as a stray line. The page already says the
+     figures are examples in the fine print. */
+  .art-note { display: none; }
   .hero h1 { font-size: clamp(34px, 9.4vw, 52px); -webkit-text-stroke-width: 1px; text-shadow: 2px 2px 0 var(--ink), 3px 3px 0 var(--ink); }
   .lede { max-width: none; font-size: 17px; margin: 18px 0 22px; }
   /* Three across on a phone too, as on desktop: they are three short labels,

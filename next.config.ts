@@ -11,6 +11,12 @@ const securityHeaders = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // Serving `next dev` through a tunnel so the phone can reach it: without
+  // the origin listed here Next refuses to boot its client runtime on a
+  // cross-origin host, so the page server-renders, never hydrates, and every
+  // button is dead - the screen looks fine and goes nowhere. Dev only; a
+  // production build does not consult this.
+  allowedDevOrigins: ["*.trycloudflare.com", "*.local", "192.168.*.*", "10.*.*.*"],
   poweredByHeader: false,
   images: {
     // Coin logos come from the CoinGecko API at runtime (D29).
