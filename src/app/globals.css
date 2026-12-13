@@ -550,6 +550,26 @@
    white on transparent (it is the mark Welcome uses), so it needs no colour of
    its own - only an opacity low enough to stay behind the figures. Purely
    decorative. */
+/* A soft light that follows your finger across the card. It is the one thing
+   on Home that answers a touch rather than a tap, so the card reads as a
+   surface rather than a picture of one. Nothing moves and nothing resizes:
+   a card that tilted would widen its own bounding box and push the page
+   sideways on a narrow phone. */
+.balance-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(260px circle at var(--mx, 76%) var(--my, 0%), rgba(255, 255, 255, 0.17), transparent 70%);
+  opacity: var(--lit, 0);
+  transition: opacity 260ms ease-out;
+  pointer-events: none;
+}
+.balance-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
 .balance-hero::after {
   content: "";
   position: absolute;
@@ -560,6 +580,8 @@
   background: url("/brand/splashz-swirl.webp") center / contain no-repeat;
   opacity: 0.13;
   pointer-events: none;
+  transform: translate3d(var(--swirl-x, 0px), var(--swirl-y, 0px), 0);
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 /* A pastel hero: the same field as a tile, at full width, with the
@@ -1188,4 +1210,68 @@ select:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   .zeke-face-blink { animation: none; }
+}
+
+/* ------------------------------------------------- icons that answer a press */
+
+/* A flat tile beside a row lifts when the row is hovered or held, so the row
+   reads as a thing you can press rather than a line of text. */
+.icon-live {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.group:hover .icon-live,
+.group:active .icon-live {
+  transform: translateY(-2px) scale(1.09) rotate(-5deg);
+}
+
+/* An illustration in an empty state breathes on its own, and answers a press.
+   The float and the press live on different elements so they do not fight
+   over the same transform. */
+.art-press {
+  display: inline-block;
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.art-press:hover,
+.art-press:active {
+  transform: translateY(-5px) scale(1.06);
+}
+.art-live {
+  animation: art-breathe 4.2s ease-in-out infinite;
+}
+@keyframes art-breathe {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.6deg);
+  }
+}
+
+/* The tile's own illustration leans out when you point at it. */
+.prism-tile .art-bleed {
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.prism-tile:hover .art-bleed,
+.prism-tile:active .art-bleed {
+  transform: translate3d(-4px, -6px, 0) scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The global guard above only makes these instant. The pointer parallax
+     is movement whether or not it is tweened, so it is switched off here. */
+  .balance-hero::after {
+    transform: none;
+  }
+  .art-live {
+    animation: none;
+  }
+  .art-press:hover,
+  .art-press:active,
+  .group:hover .icon-live,
+  .group:active .icon-live,
+  .prism-tile:hover .art-bleed,
+  .prism-tile:active .art-bleed {
+    transform: none;
+  }
 }

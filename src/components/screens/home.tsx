@@ -76,13 +76,14 @@ function BalanceCard({ address }: { address: string }) {
   const rate = data?.myrPerUsdc ? BigInt(data.myrPerUsdc) : null;
   // US cents = sen / rate (rate is MYR per USD, 1e8 fixed point).
   const usdCents = totalSen !== null && rate ? (totalSen * RATE_SCALE) / rate : null;
+  const spotlight = useSpotlight();
 
   return (
     <>
       {/* The painted balance card. It carries its own text tokens (globals
           .balance-hero), so Amount, the unit switch and the links below all
           read white without knowing they sit on a gradient. */}
-      <section aria-label="Total balance" className="balance-hero">
+      <section aria-label="Total balance" className="balance-hero" {...spotlight}>
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-0.5 text-[14px] font-medium text-sub">
             Total balance
@@ -157,13 +158,42 @@ function BalanceCard({ address }: { address: string }) {
   );
 }
 
+/**
+ * The balance card's light. A soft glow follows the pointer and the swirl
+ * drifts the other way, which is what makes the card feel like a surface you
+ * are touching rather than a picture. It writes CSS variables instead of
+ * React state: a re-render per pointer move would be the most expensive thing
+ * on the screen, and nothing else needs to know where the finger is.
+ */
+function useSpotlight() {
+  const move = (e: React.PointerEvent<HTMLElement>) => {
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    el.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+    el.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+    el.style.setProperty("--lit", "1");
+    el.style.setProperty("--swirl-x", `${((0.5 - x) * 14).toFixed(1)}px`);
+    el.style.setProperty("--swirl-y", `${((0.5 - y) * 10).toFixed(1)}px`);
+  };
+  const leave = (e: React.PointerEvent<HTMLElement>) => {
+    const el = e.currentTarget;
+    el.style.setProperty("--lit", "0");
+    el.style.setProperty("--swirl-x", "0px");
+    el.style.setProperty("--swirl-y", "0px");
+  };
+  return { onPointerMove: move, onPointerLeave: leave, onPointerCancel: leave };
+}
+
 function SignedOutCard({ configured, onLogin }: { configured: boolean; onLogin: () => void }) {
   // The same card a signed-in wallet gets, so the first thing you see and
   // the thing you end up with are one object. It used to be the dark stage
   // panel with a ruled grid and the Z; the grid read as graph paper behind the
   // money, and the mark is the swirl now (.balance-hero paints it).
+  const spotlight = useSpotlight();
   return (
-    <section className="balance-hero">
+    <section className="balance-hero" {...spotlight}>
       <p className="relative text-[15px] text-sub">Wallet balance</p>
       <p className="relative mt-3 max-w-[78%] text-[26px] font-semibold leading-tight tracking-tight">
         Pay cafés in stablecoins.
@@ -210,21 +240,27 @@ function Activity({ address }: { address: string }) {
         <div className="flex flex-col items-center gap-2 py-5 text-center">
           {/* Decorative: the paragraph carries the meaning. `once` would play
               on touch or focus, but the scan render that shipped on 12 Dec is
-              a still with no GIF beside it, so nothing is fetched and nothing
-              moves. Left as AnimatedArt so it comes back to life by itself if
-              an animated scan is ever added to the set. */}
-          <AnimatedArt name="scan" width={128} motion="once" />
+              a still with no GIF beside it, so nothing was fetched and nothing
+              moved - you could press the QR and it sat there. It breathes on
+              its own now and answers a press, in CSS, which costs no download
+              and stops under prefers-reduced-motion. Left as AnimatedArt so
+              the GIF takes over by itself if one is ever added to the set. */}
+          <span className="art-press">
+            <AnimatedArt name="scan" width={128} motion="once" className="art-live" />
+          </span>
           <p className="py-4 text-[14px] text-sub">No payments yet. Scan a café&apos;s table QR to order.</p>
         </div>
       ) : (
         <ul>
           {items.slice(0, 5).map((it, i) => {
-            const row = cn("flex items-center gap-3 py-[11px]", i > 0 && "border-t border-line");
+            // `group` so the row's own hover and press drive the icon tile
+            // beside it (.icon-live): the tile is not the target, the row is.
+            const row = cn("group flex items-center gap-3 py-[11px]", i > 0 && "border-t border-line");
             if (it.kind === "order") {
               const o = it.order;
               return (
                 <li key={o.id} className={row}>
-                  <Orb tone="gold" size="row">
+                  <Orb tone="gold" size="row" className="icon-live">
                     <Coffee size={20} weight="fill" />
                   </Orb>
                   {/* The shop's page, to order again; the amount opens the receipt. */}
@@ -249,7 +285,7 @@ function Activity({ address }: { address: string }) {
               const amount = it.sen !== null ? formatRinggit(BigInt(it.sen), { bare: true }) : `${formatUnits(BigInt(it.amountBase), it.decimals, 2)} ${it.symbol}`;
               return (
                 <li key={it.id} className={row}>
-                  <Orb tone={it.state === "rejected" ? "red" : checking ? "gold" : "green"} size="row">
+                  <Orb tone={it.state === "rejected" ? "red" : checking ? "gold" : "green"} size="row" className="icon-live">
                     <ArrowDown size={20} weight="bold" />
                   </Orb>
                   <Link href="/add" className="min-w-0 flex-1">
@@ -280,7 +316,7 @@ function Activity({ address }: { address: string }) {
             const amount = it.sen !== null ? formatRinggit(BigInt(it.sen), { bare: true }) : `${formatUnits(BigInt(it.amountBase), it.decimals, 2)} ${it.symbol}`;
             return (
               <li key={it.id} className={row}>
-                <Orb tone={it.kind === "cashout" ? "violet" : incoming ? "green" : "blue"} size="row">
+                <Orb tone={it.kind === "cashout" ? "violet" : incoming ? "green" : "blue"} size="row" className="icon-live">
                   {it.kind === "cashout" ? <Bank size={20} weight="fill" /> : <PaperPlaneTilt size={20} weight="fill" style={incoming ? { transform: "scaleX(-1)" } : undefined} />}
                 </Orb>
                 {it.kind !== "cashout" && isTransferId(it.id) ? (
