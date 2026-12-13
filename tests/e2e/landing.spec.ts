@@ -23,11 +23,14 @@ test("landing: the app links reach sign-in, the art loads, nothing is a stale pr
   await expect(page.getByText("Design preview", { exact: false })).toHaveCount(0);
 
   // A relative "blueprint/..." would resolve against /landing and 404, so
-  // every image has to be an absolute path or a data URI.
+  // every image has to be an absolute path or a data URI. The root is
+  // /splashz, not /splashz/blueprint: the hero is its own asset, kept out of
+  // the generated Blueprint folder so a rebuild of that set cannot touch it.
   const srcs = await page.locator("img[src]").evaluateAll((els) => els.map((e) => e.getAttribute("src") ?? ""));
   expect(srcs.length).toBeGreaterThan(10);
-  for (const s of srcs) expect(s.startsWith("data:") || s.startsWith("/splashz/blueprint/")).toBe(true);
-  const art = await request.get("/splashz/blueprint/hero.webp");
+  for (const s of srcs) expect(s.startsWith("data:") || s.startsWith("/splashz/")).toBe(true);
+  // The hero the page actually draws, not just some file in the set.
+  const art = await request.get("/splashz/hero-wallet.webp");
   expect(art.status()).toBe(200);
 
   // Nothing on a public page may overstate what Earn is or what the funds are.
@@ -64,4 +67,37 @@ test("landing: the theme previews switch, and reduced motion keeps every illustr
 test("landing: the sign-in screen itself (new and returning people alike)", async ({ page }) => {
   await page.goto("/welcome");
   await expect(page.getByRole("dialog", { name: "Your money, in your own wallet." })).toBeVisible();
+});
+
+// Earn & Invest: each card opens itself again, larger, with the description
+// that would not fit on the card. The copy is the point of the panel, so the
+// test reads it - a panel that opens empty would still 'work'.
+test("landing: an Earn & Invest card opens a panel carrying its own warning", async ({ page }) => {
+  await page.goto("/landing");
+  const panel = page.locator("#invest-detail");
+  await expect(panel).toBeHidden();
+
+  // What each card must say once opened. Screened funds and the ETF are not
+  // built; Earn is lending; Bitcoin is held in the user's own wallet.
+  const cards = [
+    { name: "USDC Earn", flag: "Live", says: "not Shariah-compliant in our assessment" },
+    { name: "Screened funds", flag: "Coming soon", says: "no ruling has been issued" },
+    { name: "ETF", flag: "Coming soon", says: "nothing can be bought" },
+    { name: "Bitcoin", flag: "Live", says: "never holds it and never takes custody" },
+  ];
+
+  for (const card of cards) {
+    await page.locator("#invest .tile", { hasText: card.name }).click();
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("heading", { name: card.name })).toBeVisible();
+    await expect(panel.locator(".flag")).toHaveText(card.flag);
+    await expect(panel.locator("p")).toContainText(card.says);
+    // The art comes from the card, so an empty panel cannot pass.
+    await expect(panel.locator("img")).toHaveAttribute("src", /^\/splashz\/blueprint\/.+\.webp$/);
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+  }
+
+  // Nothing in the section promises a product that does not exist.
+  await expect(page.locator("#invest")).not.toContainText("Shariah compliant");
 });
