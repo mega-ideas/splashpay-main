@@ -57,6 +57,10 @@ const serverEnv: Record<string, string> = {
   // about whoever's machine is running them.
   PERPS_ENABLED: "false",
   NEXT_PUBLIC_PERPS_ENABLED: "false",
+  // Save & Win off, whatever .env.local holds, for the same reason: the demo
+  // build turns it on and save-win.spec asserts the flag-off shape.
+  SAVE_WIN_ENABLED: "false",
+  NEXT_PUBLIC_SAVE_WIN_ENABLED: "false",
   // Empty so the webhook answers "not set up" whatever .env.local holds.
   HELIUS_WEBHOOK_SECRET: "",
   // A throwaway admin made for this run (fixtures/admin.ts): public address
