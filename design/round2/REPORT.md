@@ -121,14 +121,21 @@ Run on the current tree, 14 December:
 | `playwright test shell` | 108 passed |
 | `playwright test trade market coins shell` | 184 passed |
 | gitleaks over the changed files | no leaks |
-| Browser, 390×844, light and dark | Home, Earn, Funds, Save & Win, Trade, Markets, Zeke |
+| `playwright test` (full suite) | 760 passed, 68 skipped, 0 failed, 14.3 min |
+| `playwright test shell devices pills trade` (after the nav icons) | 134 passed |
+| Browser, 390×844, light and dark | Home, Earn, Funds, Save & Win, Trade, Markets, Zeke, and the nav in both modes |
+
+The full suite found exactly one real failure, and it was a leftover rather
+than a regression: `pills.spec` still looked for Market's segment `tablist`,
+which the picker replaced. The test was rewritten for the new shape — the
+trigger names the list and holds its label at 4.5:1, and the chosen row in the
+menu carries a background its neighbours do not. (It is held to that rather
+than to a contrast ratio because `--accent-soft` is a solid hex in light but
+16% alpha in dark, and compositing it against the glass behind would be
+guesswork.)
 
 **Not run, and it matters:**
 
-- **The full Playwright suite has not been run end to end on this tree.** The
-  subsets above were run, and they are the ones the day's changes touch, but
-  that is not the same thing. Round 1's report has a full run; this one does
-  not.
 - **No RM5 mainnet smoke test has been run on any P0 flow.** Café checkout,
   add money, send, cash out and Earn deposit have never moved real money. This
   is the real gate before anything is claimed as working, and it is still
@@ -143,15 +150,16 @@ Run on the current tree, 14 December:
 
 ## 6. Open, in the order it would be worth doing
 
-1. **Nav icons.** Eight glassmorphism PNGs for Home, Scan, Earn, Card, Trade,
-   Perpetual, Markets and Pay. The generation prompt is written
-   (`design/brand/NAV-ICON-PROMPT.md`); the files are not drawn. Until they
-   are, the nav runs on Phosphor icons, which is a coherent set and not a
-   placeholder — this is an upgrade, not a hole.
-2. **The full E2E run**, once, on this tree.
-3. **The RM5 mainnet smoke test**, which gates everything else.
-4. **Split the table** (D53) and **Pay from Earn** (D52), the two P1 items
+1. **The RM5 mainnet smoke test**, which gates everything else.
+2. **Split the table** (D53) and **Pay from Earn** (D52), the two P1 items
    marked must-ship.
+3. **The Scan hero**, if the drawn QR is ever wanted there. It is drawn and in
+   the repo; the hero is a solid accent circle, and glass on solid reads as a
+   blob. See `design/brand/NAV-ICON-PROMPT.md`.
+
+Done since this report was first written: the eight nav icons were drawn and
+seven are in the nav (five tabs and both mode buttons), and the full E2E suite
+has now been run.
 
 ---
 

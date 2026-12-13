@@ -121,13 +121,49 @@ content.
 
 ---
 
+## Landed, 14 December 2026
+
+All eight were drawn and are in `public/nav/`, normalised at build time: each
+one trimmed to its alpha bounds and re-padded so a house and a pair of candles
+end up the same optical size, 128x128 PNG with real transparency.
+
+Five are in the nav:
+
+| File | Where |
+|---|---|
+| `nav-home.png` | Pay tab |
+| `nav-earn.png` | Pay tab |
+| `nav-card.png` | Pay tab |
+| `nav-perps.png` | Trade tab, with PERPS_ENABLED |
+| `nav-markets.png` | Trade tab |
+| `nav-trade.png` | the round mode button, seen from Pay |
+| `nav-pay.png` | the round mode button, seen from Trade |
+
+The two mode buttons were drawn as button faces, with their own frame, so
+they **replace** the solid `mode-btn-tile` rather than sitting inside it. Put
+on the tile they read as a blue square with a speck of amber: a glass icon on
+a solid accent field has nothing to be translucent against.
+
+`nav-scan.png` is drawn and kept, but is **not** in the nav. Scan is the lit
+hero - a 36px solid accent circle with a white filled glyph - and it is the
+one solid, lit thing in the bar. The same mud problem applies, harder: the
+drawn QR is blue-violet glass on a blue circle. The hero keeps its white
+Phosphor glyph. If the hero ever stops being a filled circle, the art is
+already there.
+
+Collect has no drawn icon and keeps Phosphor; it is behind a flag and off.
+
+Because a drawn icon carries its own colour, an active tab is now marked by
+the indicator pill and the accent label alone, not by a heavier glyph. That is
+what `aria-current` says anyway, and what the pill already did.
+
+---
+
 ## After you have the eight files
 
 Name them `nav-home.png`, `nav-scan.png`, `nav-earn.png`, `nav-card.png`,
 `nav-trade.png`, `nav-perps.png`, `nav-markets.png`, `nav-pay.png`, and drop
-them in `public/nav/`. Tell me when they are there and I will wire them in,
-check them at 24 px in light and dark, and keep the Phosphor icons as the
-fallback until every one of the eight has landed.
+them in `public/nav/`. (Done - see above.)
 
 Two things to check before you accept a generation:
 - squint at it, or shrink the preview to about 5% — if the shape dissolves, the

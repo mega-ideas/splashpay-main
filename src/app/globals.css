@@ -1159,13 +1159,21 @@ select:focus-visible {
   transition: transform 320ms var(--ease-spring);
 }
 .nav-tab:active .nav-icon,
-.mode-btn:active .mode-btn-tile {
+/* The drawn Trade and Pay icons are themselves button faces, with their own
+   frame, so they stand in for the tile rather than sitting on it - a glass
+   icon on a solid accent field reads as a blue blob at 19px. Same motion. */
+.mode-btn-art {
+  transition: transform 320ms var(--ease-spring);
+}
+.mode-btn:active .mode-btn-tile,
+.mode-btn:active .mode-btn-art {
   transform: scale(0.86);
   transition-duration: 90ms;
 }
 @media (hover: hover) and (pointer: fine) {
   .nav-tab:hover .nav-icon { transform: translateY(-2px); }
-  .mode-btn:hover .mode-btn-tile { transform: translateY(-2px) rotate(-8deg); }
+  .mode-btn:hover .mode-btn-tile,
+  .mode-btn:hover .mode-btn-art { transform: translateY(-2px) rotate(-8deg); }
 }
 
 /* ---------------------------------------------------------------- discover */

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
-import { Cards, ChartLineUp, CreditCard, CurrencyDollar, House, Lightning, Plant, QrCode, SquaresFour } from "@/components/icons";
+import { Cards, ChartLineUp, CreditCard, House, Lightning, Plant, QrCode, SquaresFour } from "@/components/icons";
 import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
 import { SHEET_SPRING } from "@/lib/motion";
@@ -17,17 +18,32 @@ interface Item {
   /** Screen-reader name when the label alone is too short to say what it does. */
   ariaLabel?: string;
   Icon: Icon;
+  /**
+   * The drawn icon in `public/nav`, where one exists (14 Dec). Phosphor stays
+   * on `Icon` as the fallback for anything not drawn - Collect, and the
+   * flag-off Trade home - so the bar never has a hole in it.
+   */
+  img?: string;
   match: (p: string) => boolean;
   /** Scan: a filled accent circle instead of a bare icon (round 1). */
   hero?: boolean;
 }
 
+/**
+ * The drawn set is one visual language: frosted blue-violet glass with a
+ * single amber accent, each icon trimmed to the same optical size at build
+ * time. They carry their own colour, so an active tab is marked by the
+ * indicator pill and the accent label rather than by a heavier glyph - which
+ * is what `aria-current` says anyway, and what the pill already did.
+ */
+const NAV_ICON = 26;
+
 /** Pay mode: the four things people do most, with Scan lit. Trade sits apart on the right. */
 const PAY: Item[] = [
-  { href: "/", label: "Home", Icon: House, match: (p) => p === "/" },
+  { href: "/", label: "Home", Icon: House, img: "/nav/nav-home.png", match: (p) => p === "/" },
   { href: "/scan", label: "Scan", ariaLabel: "Scan to pay", Icon: QrCode, match: (p) => p.startsWith("/scan"), hero: true },
-  { href: "/grow", label: "Earn", Icon: Plant, match: (p) => p.startsWith("/grow") },
-  { href: "/card", label: "Card", Icon: CreditCard, match: (p) => p.startsWith("/card") },
+  { href: "/grow", label: "Earn", Icon: Plant, img: "/nav/nav-earn.png", match: (p) => p.startsWith("/grow") },
+  { href: "/card", label: "Card", Icon: CreditCard, img: "/nav/nav-card.png", match: (p) => p.startsWith("/card") },
 ];
 
 /**
@@ -40,9 +56,9 @@ const PAY: Item[] = [
  */
 const TRADE: Item[] = [
   publicConfig.perps
-    ? { href: "/trade", label: "Perps", ariaLabel: "Perpetual markets", Icon: Lightning, match: (p) => p === "/trade" || p.startsWith("/trade/perps") }
+    ? { href: "/trade", label: "Perps", ariaLabel: "Perpetual markets", Icon: Lightning, img: "/nav/nav-perps.png", match: (p) => p === "/trade" || p.startsWith("/trade/perps") }
     : { href: "/trade", label: "Home", Icon: SquaresFour, match: (p) => p === "/trade" || p.startsWith("/trade/perps") },
-  { href: "/market", label: "Markets", Icon: ChartLineUp, match: (p) => p.startsWith("/market") },
+  { href: "/market", label: "Markets", Icon: ChartLineUp, img: "/nav/nav-markets.png", match: (p) => p.startsWith("/market") },
   { href: "/trade/collectibles", label: "Collect", Icon: Cards, match: (p) => p.startsWith("/trade/collectibles") },
 ];
 
@@ -76,7 +92,7 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
       exit={reduce ? undefined : { opacity: 0, scale: 0.86, filter: "blur(6px)", transition: { duration: 0.12, ease: EASE } }}
       transition={{ duration: 0.28, ease: EASE, delay: reduce ? 0 : 0.1 }}
     >
-      {items.map(({ href, label, ariaLabel, Icon, match, hero }, k) => {
+      {items.map(({ href, label, ariaLabel, Icon, img, match, hero }, k) => {
         const active = match(pathname);
         return (
           <motion.li
@@ -106,6 +122,11 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
               ) : null}
               {hero ? (
                 // Scan: a 36 px accent circle with a white filled icon; on /scan a 3 px soft ring marks it active.
+                // Deliberately not a drawn icon. The hero is the one solid,
+                // lit thing in the bar, and the drawn set is blue-violet
+                // glass - on a solid accent circle it reads as a blue blob at
+                // 22 px. public/nav/nav-scan.png is drawn and kept, for if
+                // the hero ever stops being a filled circle.
                 <span
                   className="nav-icon relative grid h-9 w-9 place-items-center rounded-full"
                   style={{ background: "var(--accent)", color: "var(--btn-primary-text)", boxShadow: active ? "0 0 0 3px var(--accent-soft)" : undefined }}
@@ -114,7 +135,11 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
                   <Icon size={20} weight="fill" />
                 </span>
               ) : (
-                <Icon size={24} weight={active ? "fill" : "regular"} className="nav-icon relative" aria-hidden="true" />
+                img ? (
+                  <Image src={img} alt="" width={NAV_ICON} height={NAV_ICON} className="nav-icon relative h-[26px] w-[26px]" aria-hidden="true" />
+                ) : (
+                  <Icon size={24} weight={active ? "fill" : "regular"} className="nav-icon relative" aria-hidden="true" />
+                )
               )}
               <span className="relative max-w-full truncate px-0.5">{label}</span>
             </Link>
@@ -127,7 +152,7 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
 
 /** The round button that switches to the other mode. */
 function ModeButton({ to, onGo, reduce }: { to: Mode; onGo: () => void; reduce: boolean }) {
-  const Icon = to === "trade" ? ChartLineUp : CurrencyDollar;
+  const img = to === "trade" ? "/nav/nav-trade.png" : "/nav/nav-pay.png";
   return (
     <motion.div
       key="mode"
@@ -144,8 +169,8 @@ function ModeButton({ to, onGo, reduce }: { to: Mode; onGo: () => void; reduce: 
         className="press mode-btn flex h-full w-full flex-col items-center justify-center gap-[3px] rounded-full text-[10.5px] font-semibold text-ink"
         aria-label={to === "trade" ? "Switch to Trade" : "Switch to Pay"}
       >
-        <span className="mode-btn-tile grid h-7 w-7 place-items-center rounded-[9px]" aria-hidden="true">
-          <Icon size={17} weight="fill" />
+        <span className="mode-btn-art grid h-7 w-7 place-items-center" aria-hidden="true">
+          <Image src={img} alt="" width={NAV_ICON} height={NAV_ICON} className="h-7 w-7" />
         </span>
         <span>{to === "trade" ? "Trade" : "Pay"}</span>
       </Link>

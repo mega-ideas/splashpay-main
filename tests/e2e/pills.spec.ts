@@ -50,12 +50,49 @@ async function expectVisiblePill(selected: Locator, what: string) {
 
 const checkedRadio = (scope: Page | Locator, group: string) => scope.getByRole("radiogroup", { name: group }).getByRole("radio", { checked: true });
 
-test("Market: the selected segment pill shows", async ({ page }) => {
+/** A control the eye can find: visible, on a real background, label at 4.5:1. */
+async function expectReadable(el: Locator, what: string) {
+  await expect(el, what).toBeVisible();
+  const colours = await el.evaluate((n) => {
+    const cs = getComputedStyle(n as HTMLElement);
+    return { bg: cs.backgroundColor, fg: cs.color };
+  });
+  expect(colours.bg, `${what}: background`).not.toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
+  expect(contrast(colours.fg, colours.bg), `${what}: contrast ${colours.fg} on ${colours.bg}`).toBeGreaterThanOrEqual(4.5);
+}
+
+// Market dropped its segment tabs for a picker (14 Dec), so there is no
+// sliding pill left to collapse here. The same question still matters in the
+// new shape: can you see which list you are on, before and after opening the
+// menu. The trigger is a solid btn-secondary, so its label is held to 4.5:1.
+// The chosen row inside the menu is marked with --accent-soft, which is a
+// solid hex in light but 16% alpha in dark - compositing that against the
+// glass behind it would be guesswork, so the row is held to the thing that
+// actually breaks: it must carry a background, and one its neighbours do not.
+test("Market: the list you are on is visible, in the trigger and in the menu", async ({ page }) => {
   await page.goto("/market");
-  const tabs = page.getByRole("tablist", { name: "Market lists" });
-  await expectVisiblePill(tabs.getByRole("tab", { selected: true }), "Market segment (Coins)");
-  await tabs.getByRole("tab", { name: "Stablecoins" }).click();
-  await expectVisiblePill(tabs.getByRole("tab", { selected: true }), "Market segment (Stablecoins)");
+  const trigger = page.getByRole("button", { name: /^Which list:/ });
+  await expectReadable(trigger, "Market list trigger (All)");
+  await expect(trigger, "trigger names the list").toHaveAttribute("aria-label", "Which list: All");
+
+  await trigger.click();
+  const menu = page.getByRole("listbox", { name: "Which list" });
+  const chosen = menu.getByRole("option", { selected: true });
+  await expect(chosen, "chosen row").toBeVisible();
+  const rows = await menu.getByRole("option").evaluateAll((els) =>
+    els.map((el) => ({ on: el.getAttribute("aria-selected") === "true", bg: getComputedStyle(el).backgroundColor })),
+  );
+  const marked = rows.filter((r) => r.on);
+  expect(marked, "exactly one row is chosen").toHaveLength(1);
+  expect(marked[0]!.bg, "the chosen row carries a background").not.toMatch(/transparent|rgba\(0, 0, 0, 0\)/);
+  expect(
+    rows.filter((r) => !r.on).map((r) => r.bg),
+    "its neighbours do not",
+  ).not.toContain(marked[0]!.bg);
+
+  await menu.getByRole("option", { name: /Stable/ }).click();
+  await expect(trigger, "trigger follows the choice").toHaveAttribute("aria-label", "Which list: Stable");
+  await expectReadable(trigger, "Market list trigger (Stable)");
 });
 
 test("Coin detail: range and chart-type pills show, in the page and full screen", async ({ page }) => {
