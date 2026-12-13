@@ -33,7 +33,7 @@
    =========================================================================== */
 :root {
   --ink: #10131c;
-  --blue: #245bfa;
+  --blue: #2463eb;   /* the app's own Clean accent, so the landing and the app match */
   --blue-deep: #1733a8;
   --bone: #f5f4ef;
   --lav: #e7e0ff;
@@ -164,8 +164,16 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
 .tiles li { display: flex; min-width: 0; }
 .tiles li > .tile { flex: 1; }
 #product .tiles .lead { grid-row: span 2; }
-#product .t-wallet { justify-content: space-between; }
-#product .t-wallet img { flex: 1; height: auto; min-height: 230px; margin-bottom: 18px; }
+/* 377px is the art's own height, so it is never upscaled - the 1.27x blow-up
+   is what made this tile look broken. The height left over in a tile that
+   spans two rows is split evenly above and below the picture by the two auto
+   margins; dropping it all under the picture left a 195px hole instead. */
+#product .t-wallet h3 { margin-top: auto; }
+/* Capped, not stretched. `flex: 1` let the picture swallow all the slack in
+   a tile that spans two rows: 377px of art was being drawn at 477px, a 1.27x
+   upscale that went soft and read as broken. It now sits at its own size and
+   `space-between` hands the leftover height to the gaps instead. */
+#product .t-wallet img { flex: 0 1 auto; height: auto; max-height: 377px; margin: auto 0 18px; }
 /* In the tall lead tile the PICTURE absorbs the spare height, not the copy.
    `.tile p` grows by default, which is right in a short tile - it pushes the
    arrow to the bottom. Here it competed with the image for the slack and the
@@ -507,7 +515,7 @@ h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.
           data-flag="Live"
           data-more="Lend USDC through Jupiter Lend, straight from the wallet you own. The rate is variable: it is shown with its source and the time it was read, never as a promise. This is lending, so it is interest-based and not Shariah-compliant in our assessment. Your capital is at risk, and Splashz never holds your money.">
           <img src="__ART__/stablecoin-earn.webp" alt="" data-still="__ART__/stablecoin-earn.webp" data-gif="__ART__/stablecoin-earn.gif" data-motion="once" width="384" height="384">
-          <h3>USDC Earn</h3>
+          <h3>Earn</h3>
           <p>Lend USDC through Jupiter Lend. The rate is variable, and shown with its source.</p>
           <span class="flag">Live</span>
           <span class="arrow" aria-hidden="true">+</span>

@@ -80,7 +80,7 @@ test("landing: an Earn & Invest card opens a panel carrying its own warning", as
   // What each card must say once opened. Screened funds and the ETF are not
   // built; Earn is lending; Bitcoin is held in the user's own wallet.
   const cards = [
-    { name: "USDC Earn", flag: "Live", says: "not Shariah-compliant in our assessment" },
+    { name: "Earn", flag: "Live", says: "not Shariah-compliant in our assessment" },
     { name: "Screened funds", flag: "Coming soon", says: "no ruling has been issued" },
     { name: "ETF", flag: "Coming soon", says: "nothing can be bought" },
     { name: "Bitcoin", flag: "Live", says: "never holds it and never takes custody" },
