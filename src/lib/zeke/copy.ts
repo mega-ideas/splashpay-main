@@ -8,26 +8,79 @@
 
 import { fold } from "@/lib/zeke/injection";
 
-export type Lang = "en" | "ms";
+export type Lang = "en" | "ms" | "id";
 
-export const LANGS: readonly Lang[] = ["en", "ms"];
+export const LANGS: readonly Lang[] = ["en", "ms", "id"];
+
+/** What each language is called, in itself. */
+export const LANG_NAME: Record<Lang, string> = {
+  en: "English",
+  ms: "Bahasa Melayu",
+  id: "Bahasa Indonesia",
+};
+
+/** The short badge each language wears where there is no room for its name. */
+export const LANG_TAG: Record<Lang, string> = { en: "EN", ms: "BM", id: "BI" };
+
+/** The two-letter tag each language is asked for and spoken in. */
+export const LANG_LOCALE: Record<Lang, string> = { en: "en-MY", ms: "ms-MY", id: "id-ID" };
 
 const EN_VERBS = new Set(["pay", "send", "transfer", "give"]);
-/** The Malay verbs the parser understands (parse.ts VERBS). */
-export const MS_VERBS = new Set(["bayar", "bayarkan", "hantar", "hantarkan", "kirim", "pindah", "pindahkan", "beri", "bagi"]);
-// Without a verb (a refusal like "berapa?"), a few common Malay words decide.
-const MS_HINTS = new Set(["tolong", "sila", "boleh", "kepada", "kpd", "untuk", "utk", "sebab", "abaikan", "arahan", "saya", "aku", "duit", "wang", "berapa", "semua", "terima", "kasih"]);
+/** The Malay verbs the parser understands (parse.ts VERBS). Indonesian shares nearly all of them. */
+export const MS_VERBS = new Set(["bayar", "bayarkan", "hantar", "hantarkan", "kirim", "kirimkan", "pindah", "pindahkan", "beri", "bagi"]);
+// Without a verb (a refusal like "berapa?", or a question about spending),
+// a few common Malay words decide.
+const MS_HINTS = new Set(["tolong", "sila", "boleh", "kepada", "kpd", "untuk", "utk", "sebab", "abaikan", "arahan", "saya", "aku", "duit", "wang", "berapa", "semua", "terima", "kasih", "belanja", "perbelanjaan", "minggu"]);
 
-/** Which language a request was written in: the first payment verb decides. */
+/**
+ * Words an Indonesian speaker uses that a Malaysian one does not. Malay and
+ * Indonesian share almost every payment verb - "bayar" and "kirim" are the
+ * same word in both - so the verb can never tell them apart, and only
+ * vocabulary that genuinely differs is listed here. Anything used in both
+ * ("duit", "tolong", "untuk", "ke") is deliberately left out: a word that
+ * appears in both would make the guess worse, not better.
+ */
+const ID_ONLY = new Set([
+  "bisa",
+  "uang",
+  "kamu",
+  "nggak",
+  "gak",
+  "aja",
+  "dong",
+  "banget",
+  "udah",
+  "sudahkah",
+  "silakan",
+  "rekening",
+  "toko",
+  "struk",
+  "gratis",
+  "saldo",
+  "tagihan",
+  "pengeluaran",
+  "mbak",
+  "mas",
+  "kak",
+  "ribu",
+]);
+
+/**
+ * Which language a request was written in. English is decided by its verb;
+ * Malay and Indonesian are separated by vocabulary, and a request that could
+ * be either is read as Malay, because that is where Splashz is used.
+ */
 export function detectLang(text: string): Lang {
   const words = fold(text ?? "").split(/[^a-z]+/).filter(Boolean);
   const verb = words.find((w) => EN_VERBS.has(w) || MS_VERBS.has(w));
-  if (verb) return MS_VERBS.has(verb) ? "ms" : "en";
-  return words.some((w) => MS_HINTS.has(w)) ? "ms" : "en";
+  if (verb !== undefined && EN_VERBS.has(verb)) return "en";
+  const malayish = verb !== undefined || words.some((w) => MS_HINTS.has(w) || ID_ONLY.has(w));
+  if (!malayish) return "en";
+  return words.some((w) => ID_ONLY.has(w)) ? "id" : "ms";
 }
 
 export function asLang(value: unknown): Lang {
-  return value === "ms" ? "ms" : "en";
+  return value === "ms" ? "ms" : value === "id" ? "id" : "en";
 }
 
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -105,6 +158,7 @@ const en = {
   uploadOff: "Reading photos isn't set up on this deployment. Type your request instead.",
   example: "Example",
   listening: "Listening…",
+  thinking: "Zeke is working on it…",
   // History.
   clearChat: "Clear chat",
   clearAsk: "Clear the chat on this account? Your drafts and payments stay.",
@@ -181,13 +235,94 @@ const ms: typeof en = {
   uploadOff: "Membaca gambar belum disediakan pada pelayan ini. Taip permintaan anda.",
   example: "Contoh",
   listening: "Sedang mendengar…",
+  thinking: "Zeke sedang mengusahakannya…",
   clearChat: "Kosongkan sembang",
   clearAsk: "Kosongkan sembang pada akaun ini? Draf dan bayaran anda kekal.",
   clearKeep: "Simpan",
   cleared: "Sembang dikosongkan.",
 };
 
-export const ZEKE_TEXT: Record<Lang, typeof en> = { en, ms };
+// Indonesian (14 Dec 2026). Written line for line against the English, the
+// same way the Malay was, and deliberately not a copy of it: "wang" is
+// "uang", "boleh" is "bisa", "hantar" is "kirim", "resit" is "struk", "baki"
+// is "saldo", "kedai" is "toko". Amounts stay in ringgit, because that is
+// what Splashz pays in wherever the person is writing from.
+const id: typeof en = {
+  how: "Coba tulis seperti “Bayar Aisyah RM50” atau “Kirim RM10 ke @aisyah”.",
+  empty: () => `Beri tahu Zeke siapa yang harus dibayar dan berapa. ${id.how}`,
+  tooLong: () => `Tulis satu permintaan singkat saja. ${id.how}`,
+  hidden: "Permintaan itu mengandung karakter tersembunyi, jadi Zeke tidak membuat draf.",
+  instruction: "Itu terbaca seperti perintah untuk Zeke, bukan pembayaran. Zeke hanya membuat draf pembayaran sederhana, dan Anda menyetujui setiap satu.",
+  address: "Zeke tidak pernah membayar ke alamat dompet langsung. Pakai Send dengan @handle mereka, atau bayar orang yang pernah Anda kirimi.",
+  currency: "Zeke hanya membuat draf dalam ringgit. Sebutkan jumlahnya seperti RM50.",
+  negative: "Jumlah itu tidak valid. Pakai jumlah positif seperti RM50.",
+  note: () => `Buat catatannya singkat, seperti “untuk makan malam”. ${id.how}`,
+  multiple: () => `Zeke membuat draf satu pembayaran dalam satu waktu. ${id.how}`,
+  howMuch: () => `Berapa jumlahnya? ${id.how}`,
+  unknown: () => `Zeke tidak bisa membaca itu sebagai pembayaran. ${id.how}`,
+  who: () => `Siapa yang harus menerimanya? ${id.how}`,
+  badHandle: (h: string) => `@${h} bukan @handle yang valid. Pakai huruf, angka dan _ saja.`,
+  unclearWho: () => `Zeke tidak bisa memastikan siapa yang harus dibayar. ${id.how}`,
+  badAmount: () => `Jumlah itu tidak valid. ${id.how}`,
+  zero: "Jumlahnya harus lebih dari RM 0.",
+  overLimit: (cap: string) => `Zeke bisa membuat draf hingga ${cap} sekali jalan. Untuk lebih besar, pakai Send.`,
+  self: "Itu Anda sendiri.",
+  uploadNotSaved: (h: string) => `Dari foto atau berkas, Zeke hanya membayar orang yang pernah Anda kirimi. Untuk membayar @${h}, ketik @handle mereka.`,
+  notSaved: (name: string) =>
+    `${titleCase(name)} belum pernah Anda kirimi uang. Ketik @handle mereka untuk membayar orang baru; Anda akan memeriksa dompetnya sebelum ada yang berpindah.`,
+  unknownHandle: (h: string) => `Tidak ada pengguna Splashz dengan @${h}.`,
+  pickPerson: "Pilih seseorang dari daftar tersimpan Anda.",
+  pickAmount: "Pilih jumlahnya.",
+  expired: "Draf itu sudah kedaluwarsa. Minta lagi dan saya siapkan yang baru.",
+  couldntDraft: "Zeke tidak bisa membuat draf itu.",
+  couldntPrepare: "Tidak bisa menyiapkan pembayaran itu.",
+  handleMoved: (h: string) => `@${h} sekarang mengarah ke dompet yang berbeda dari saat Zeke membuat draf ini. Konfirmasi dengan mereka, lalu pakai Send.`,
+  payVerb: "Bayar",
+  phaseOpen: "Siap Anda setujui",
+  phaseSending: "Sedang dikirim…",
+  phasePaid: "Dibayar",
+  phaseCancelled: "Dibatalkan",
+  phaseExpired: "Kedaluwarsa",
+  paysIn: (symbol: string) => `Dibayar dengan ${symbol}`,
+  free: "Gratis",
+  expires: (time: string) => `berakhir ${time}`,
+  withinLimit: (cap: string) => `Masih dalam batas ${cap} untuk tiap draf Zeke`,
+  lowBalance: (amount: string) => `Saldo Anda tidak cukup untuk ${amount}.`,
+  addMoney: "Tambah uang",
+  sendingNote: "Sedang dikirim… akan kami tampilkan di sini begitu Solana mengonfirmasi.",
+  sendingStale: "Solana masih belum melihat pembayaran ini. Kalau Solscan juga tidak menampilkannya, tidak ada yang berpindah dan Anda bisa membatalkan drafnya.",
+  viewSolscan: "Lihat di Solscan",
+  seeReceipt: "Lihat struk",
+  shareText: (amount: string, handle: string) => `${amount} dibayar ke @${handle} dengan Splashz`,
+  copied: "Tautan struk disalin",
+  paidResult: (amount: string, handle: string, token: string | null) => `${amount} dibayar ke @${handle}${token ? ` · ${token}` : ""}`,
+  cancelledResult: (amount: string, handle: string) => `Draf ${amount} ke @${handle} dibatalkan. Tidak ada yang berpindah.`,
+  expiredResult: (amount: string, handle: string) => `Draf ${amount} ke @${handle} sudah kedaluwarsa. Tidak ada yang berpindah.`,
+  failedResult: "Pembayaran itu tidak berhasil di Solana. Cek Solscan sebelum mencoba lagi.",
+  readBill: "Baca foto tagihan",
+  spendingChip: "Pengeluaran minggu ini",
+  spendingNone: "Anda belum mengirim atau membayar apa pun minggu ini.",
+  spendingTotal: (total: string, sent: string, paid: string) => `Minggu ini Anda mengeluarkan ${total}: ${sent} dikirim ke orang dan ${paid} dibayar di toko.`,
+  spendingTop: "Terbesar minggu ini",
+  spendingPartial: "Dari aktivitas terbaru Anda. Pembayaran tanpa harga ringgit tidak dihitung.",
+  spendingError: "Zeke tidak bisa memuat aktivitas Anda. Coba lagi sebentar.",
+  earnTitle: "Pindahkan USDC menganggur ke Earn",
+  earnBody: (usdc: string, rate: string | null) =>
+    `Anda punya ${usdc} USDC.${rate ? ` Jupiter Lend sekarang membayar ${rate} per tahun.` : ""} Bisa Anda tarik kapan saja.`,
+  earnMove: "Pindahkan USDC",
+  earnCompare: "Bandingkan vault",
+  voiceOff: "Suara belum disiapkan di server ini. Ketik permintaan Anda saja.",
+  uploadOff: "Membaca foto belum disiapkan di server ini. Ketik permintaan Anda saja.",
+  example: "Contoh",
+  listening: "Sedang mendengarkan…",
+  thinking: "Zeke sedang mengerjakannya…",
+  clearChat: "Bersihkan obrolan",
+  clearAsk: "Bersihkan obrolan di akun ini? Draf dan pembayaran Anda tetap ada.",
+  clearKeep: "Simpan saja",
+  cleared: "Obrolan dibersihkan.",
+};
+
+export const ZEKE_TEXT: Record<Lang, typeof en> = { en, ms, id };
 
 export const zekeText = (lang: Lang) => ZEKE_TEXT[lang];
 
@@ -198,8 +333,16 @@ export const zekeText = (lang: Lang) => ZEKE_TEXT[lang];
 export function starterExamples(name = "Aisyah") {
   const n = titleCase(name);
   return {
-    type: { en: `Pay ${n} RM50`, ms: `Bayar ${n} RM50` },
-    say: { en: `Pay ${n} fifty ringgit for dinner`, ms: `Bayar ${n} lima puluh ringgit untuk makan` },
-    upload: { en: "A photo of a bill or receipt", ms: "Gambar bil atau resit" },
+    // The Indonesian examples carry a word Malay does not use ("uang"), so
+    // tapping the BI card gives an Indonesian reply. A sentence that is
+    // identical in both languages is read as Malay, which is right here but
+    // would make the card a liar.
+    type: { en: `Pay ${n} RM50`, ms: `Bayar ${n} RM50`, id: `Kirim uang RM50 ke ${n}` },
+    say: {
+      en: `Pay ${n} fifty ringgit for dinner`,
+      ms: `Bayar ${n} lima puluh ringgit untuk makan`,
+      id: `Kirim uang lima puluh ringgit ke ${n} untuk makan`,
+    },
+    upload: { en: "A photo of a bill or receipt", ms: "Gambar bil atau resit", id: "Foto tagihan atau struk" },
   };
 }

@@ -184,7 +184,7 @@ describe("providers (fetch mocked; fake key values)", () => {
     expect(v.zekeCaps().voice).toBe("off");
   });
 
-  it("transcribes with gpt-transcribe in English and Malay", async () => {
+  it("transcribes with gpt-transcribe in English, Malay and Indonesian", async () => {
     const s = await freshServer({ OPENAI_API_KEY: "test-not-a-key" });
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ text: " Pay Aisyah fifty ringgit for dinner " }), { status: 200 }));
     expect(await s.transcribe(new Blob([new Uint8Array(2000)], { type: "audio/webm;codecs=opus" }))).toBe("Pay Aisyah fifty ringgit for dinner");
@@ -192,7 +192,9 @@ describe("providers (fetch mocked; fake key values)", () => {
     expect(url).toBe("https://api.openai.com/v1/audio/transcriptions");
     const form = init.body as FormData;
     expect(form.get("model")).toBe("gpt-transcribe");
-    expect(form.getAll("languages[]")).toEqual(["en", "ms"]);
+    // Malay and Indonesian are close enough that the model labels one as
+    // the other unless both are offered.
+    expect(form.getAll("languages[]")).toEqual(["en", "ms", "id"]);
     expect((form.get("file") as File).name).toBe("zeke.webm");
   });
 

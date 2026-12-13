@@ -10,7 +10,7 @@ const Body = z.discriminatedUnion("source", [
   z.object({ source: z.enum(["typed", "voice"]), text: z.string().min(1).max(500) }).strict(),
   // Fields the person picked from an uploaded bill (never the model's choice).
   // `lang` is the language the person last wrote in, for Zeke's reply.
-  z.object({ source: z.literal("upload"), to: z.string().regex(HANDLE_RE), amountSen: z.string().regex(/^\d{1,9}$/), lang: z.enum(["en", "ms"]).optional() }).strict(),
+  z.object({ source: z.literal("upload"), to: z.string().regex(HANDLE_RE), amountSen: z.string().regex(/^\d{1,9}$/), lang: z.enum(["en", "ms", "id"]).optional() }).strict(),
 ]);
 
 // Turn a request into a draft (or a refusal with the reason). Drafts only:

@@ -4,7 +4,8 @@ import { serverEnv } from "@/server/env";
 import { ApiError } from "@/server/errors";
 import { NOT_SET_UP, zekeCaps } from "@/server/zeke/config";
 
-// Speech to text for Zeke (spec 5.7d), English and Malay. The transcript is
+// Speech to text for Zeke (spec 5.7d), English, Malay and Indonesian. The
+// transcript is
 // only ever text: it goes through the same rule-based parser as typing, and a
 // draft still needs the person to approve and sign.
 //
@@ -52,10 +53,14 @@ export async function transcribe(audio: Blob): Promise<string> {
   const form = new FormData();
   form.append("file", audio, `zeke.${ext}`);
   form.append("model", TRANSCRIBE_MODEL);
+  // Malay and Indonesian are close enough that the model will otherwise
+  // label one as the other; listing both lets it pick, and the transcript is
+  // read by the same parser either way.
   form.append("languages[]", "en");
   form.append("languages[]", "ms");
-  form.append("prompt", "Someone in Malaysia asking to pay or send money in ringgit, in English, Bahasa Melayu or a mix.");
-  for (const k of ["RM", "ringgit", "sen", "bayar", "hantar", "kepada", "Zeke"]) form.append("keywords[]", k);
+  form.append("languages[]", "id");
+  form.append("prompt", "Someone in Malaysia or Indonesia asking to pay or send money in ringgit, in English, Bahasa Melayu, Bahasa Indonesia or a mix.");
+  for (const k of ["RM", "ringgit", "sen", "bayar", "hantar", "kirim", "kepada", "uang", "Zeke"]) form.append("keywords[]", k);
 
   let r: Response;
   try {

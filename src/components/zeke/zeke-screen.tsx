@@ -87,6 +87,7 @@ type ExtractReply = ({ status: "ok" } & ReadResult) | { status: "refused" | "unr
 type RecordReply = { status: "sent"; transferId?: string } | { status: "rejected"; reason?: string } | { status: "pending" };
 
 const uid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()));
+
 const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
 const UPLOAD_PREFIX = "From an upload: ";
 /** Signed, but not confirmed from here yet. */
@@ -404,7 +405,12 @@ function ZekeChat({ caps, address, suggestion, mode }: { caps: ClientCaps; addre
   /** "Spending this week": read-only, from the activity feed. Not a draft. */
   async function showSpending(asked?: string) {
     if (thinking) return;
-    const l = asked ? (/(?:belanja|perbelanjaan|minggu)/i.test(asked) ? "ms" : detectLang(asked)) : lang;
+    // A spending question carries no payment verb, so detectLang falls back
+    // to the words themselves - "perbelanjaan" is Malay, "pengeluaran" is
+    // Indonesian, and both live in its tables. The screen used to patch the
+    // guess here with a regex whose word boundaries were literal backspace
+    // bytes, so it never fired; the knowledge belongs in one place anyway.
+    const l = asked ? detectLang(asked) : lang;
     if (asked) setLang(l);
     push({ id: uid(), kind: "me", text: asked ?? zekeText(l).spendingChip, via: "typed" });
     setThinking(true);
@@ -758,8 +764,9 @@ function ZekeChat({ caps, address, suggestion, mode }: { caps: ClientCaps; addre
         })}
         {thinking ? (
           <p className="flex items-center gap-2 px-1 text-[13px] text-sub">
-            <span className="dot-breathe h-2 w-2 rounded-full" style={{ background: "var(--violet-text)" }} aria-hidden="true" />
-            Zeke is working on it…
+            {/* Zeke himself does the waiting, rather than a dot standing in for him. */}
+            <ZekeFace size="sm" mood="thinking" />
+            {zekeText(lang).thinking}
           </p>
         ) : null}
         <p className="flex items-center gap-1.5 px-1 text-[12px] text-sub">

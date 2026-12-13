@@ -1208,8 +1208,31 @@ select:focus-visible {
   93%, 96% { opacity: 1; }
   97%, 100% { opacity: 0; }
 }
+/* Alive while you wait (14 Dec). Listening leans in and breathes with the mic
+   open; thinking rocks slowly while a draft is worked out. Both animate the
+   same drawing, so there is nothing extra to load, and the transform origin
+   sits at the chin so the head tilts rather than slides. */
+.zeke-face[data-zeke-face="listening"],
+.zeke-face[data-zeke-face="thinking"] {
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+.zeke-face[data-zeke-face="listening"] { animation: zeke-listen 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@keyframes zeke-listen {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.07) translateY(-1px); }
+}
+.zeke-face[data-zeke-face="thinking"] { animation: zeke-ponder 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@keyframes zeke-ponder {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  28% { transform: translateY(-2px) rotate(-4deg); }
+  62% { transform: translateY(1px) rotate(3deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .zeke-face-blink { animation: none; }
+  .zeke-face[data-zeke-face="listening"],
+  .zeke-face[data-zeke-face="thinking"] { animation: none; transform: none; }
 }
 
 /* ------------------------------------------------- icons that answer a press */

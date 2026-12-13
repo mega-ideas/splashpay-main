@@ -8,7 +8,8 @@ import { Orb } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { CLEAR_CHAT_EVENT, pickRecorderType, type ClientCaps } from "@/components/zeke/zeke-client";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
-import { zekeText, type Lang } from "@/lib/zeke/copy";
+import { LANGS, LANG_TAG, starterExamples, zekeText, type Lang } from "@/lib/zeke/copy";
+import { ZekeFace } from "@/components/zeke/zeke-face";
 import { BAR_COUNT, QUIET, levelsFrom } from "@/lib/zeke/wave";
 import { cn } from "@/lib/cn";
 
@@ -203,17 +204,21 @@ export function VoiceSheet({
           : "Tap the mic to talk";
   return (
     <Sheet open={open} onClose={onClose} title="Speak to Zeke" dismissible={!sending}>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[20px] font-bold tracking-tight" aria-live="polite">
+      <div className="flex items-center gap-3">
+        {/* Zeke leans in while the mic is open, so the sheet has someone in it
+            and not just a waveform. */}
+        <ZekeFace size="md" mood={rec.state === "recording" ? "listening" : "calm"} />
+        <span className="min-w-0 flex-1 text-[20px] font-bold tracking-tight" aria-live="polite">
           {heading}
         </span>
-        <span className="flex gap-1.5 text-[12px] font-semibold">
-          <span className="rounded-full px-2.5 py-1" style={{ background: "var(--chip-violet-bg)", color: "var(--violet-text)" }}>
-            English
-          </span>
-          <span className="rounded-full px-2.5 py-1" style={{ background: "var(--chip-violet-bg)", color: "var(--violet-text)" }}>
-            Bahasa Melayu
-          </span>
+        {/* Three names would not fit a 390px header, so the badges are short
+            and the full list is on the line below and in the label. */}
+        <span className="flex shrink-0 gap-1 text-[12px] font-semibold" role="img" aria-label="Zeke listens in English, Bahasa Melayu and Bahasa Indonesia">
+          {LANGS.map((l) => (
+            <span key={l} className="rounded-full px-2 py-1" style={{ background: "var(--chip-violet-bg)", color: "var(--violet-text)" }}>
+              {LANG_TAG[l]}
+            </span>
+          ))}
         </span>
       </div>
 
@@ -223,13 +228,13 @@ export function VoiceSheet({
         </div>
       ) : (
         <>
-          <p className="mt-3 text-[15px] text-sub">Say who to pay and how much.</p>
+          <p className="mt-3 text-[15px] text-sub">Say who to pay and how much — in English, Bahasa Melayu or Bahasa Indonesia.</p>
           {/* A fixed example, labelled as one, so it never reads as a live transcript. */}
           <p className="mt-2 flex items-center gap-2 text-[14px]" lang={lang}>
             <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide" style={{ background: "var(--chip-violet-bg)", color: "var(--violet-text)" }}>
               {say.example}
             </span>
-            <span className="text-sub">{lang === "ms" ? "“Bayar Aisyah lima puluh ringgit untuk makan”" : "“Pay Aisyah fifty ringgit for dinner”"}</span>
+            <span className="text-sub">“{starterExamples().say[lang]}”</span>
           </p>
           <div className="mt-4">
             <Wave live={rec.state === "recording"} analyser={rec.analyser} />

@@ -26,7 +26,7 @@ import { HANDLE_RE } from "@/lib/handles";
 import { EASE } from "@/lib/motion";
 import { publicConfig, solscanTx } from "@/lib/config";
 import { SENDING_STALE_MS, draftPhase, msUntilExpiry, sendingIsStale, type DraftPhase, type ZekeDraft } from "@/lib/zeke/draft";
-import { starterExamples, zekeText, type Lang } from "@/lib/zeke/copy";
+import { LANGS, LANG_LOCALE, LANG_TAG, starterExamples, zekeText, type Lang } from "@/lib/zeke/copy";
 import type { WeekSpending } from "@/lib/zeke/insights";
 import type { ClientCaps } from "@/components/zeke/zeke-client";
 import { cn } from "@/lib/cn";
@@ -60,10 +60,9 @@ export function MessageIn({ children }: { children: React.ReactNode }) {
   );
 }
 
-const LANG_TAG: Record<Lang, string> = { en: "EN", ms: "BM" };
-
 /**
- * First run: the ways to ask Zeke, each with an English and a Malay example.
+ * First run: the ways to ask Zeke, each with an English, Malay and
+ * Indonesian example.
  * Say and Upload only show when this server has them set up.
  */
 export function StarterCards({
@@ -115,7 +114,7 @@ export function StarterCards({
               </span>
             </div>
             <div className="mt-2.5 flex flex-col gap-2">
-              {(["en", "ms"] as const).map((l) => (
+              {LANGS.map((l) => (
                 <button
                   key={l}
                   type="button"
@@ -391,7 +390,7 @@ export function ResultBubble({ text, receipt, solscan, tone, lang }: { text: str
   );
 }
 
-const dayOf = (iso: string, lang: Lang) => new Date(iso).toLocaleDateString(lang === "ms" ? "ms-MY" : "en-MY", { weekday: "short", day: "numeric", month: "short" });
+const dayOf = (iso: string, lang: Lang) => new Date(iso).toLocaleDateString(LANG_LOCALE[lang], { weekday: "short", day: "numeric", month: "short" });
 
 /** "Spending this week": a read-only answer from the activity feed, not a draft. */
 export function SpendingAnswer({ data, lang }: { data: WeekSpending; lang: Lang }) {

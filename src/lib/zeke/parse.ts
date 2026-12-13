@@ -145,8 +145,13 @@ export function numberWordsToDigits(text: string): string {
 
 // ---------------------------------------------------------------- grammar
 
-const VERBS = "pay|send|transfer|give|bayar|bayarkan|hantar|hantarkan|kirim|pindah|pindahkan|beri|bagi";
+const VERBS = "pay|send|transfer|give|bayar|bayarkan|hantar|hantarkan|kirim|kirimkan|pindah|pindahkan|beri|bagi";
 const TO = "to|kepada|kpd|pada|ke|kat";
+// An optional word for the money itself: "kirim uang RM50 ke Aisyah",
+// "hantar wang RM5 kepada ali". It carries nothing the amount does not
+// already say, and all three words are in NOT_PEOPLE, so skipping it can
+// never turn the money into the recipient.
+const CASH = "duit|wang|uang";
 const NUM = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?`;
 const AMOUNT =
   String.raw`(?:rm\s?(?<a>${NUM})(?:\s?ringgit)?` +
@@ -156,8 +161,8 @@ const AMOUNT =
 const WHO = String.raw`(?<who>@?[a-z][a-z0-9_]{1,24})`;
 
 const PATTERNS = [
-  new RegExp(String.raw`^(?:${VERBS})\s(?:(?:${TO})\s)?${WHO}\s${AMOUNT}$`),
-  new RegExp(String.raw`^(?:${VERBS})\s${AMOUNT}\s(?:${TO})\s${WHO}$`),
+  new RegExp(String.raw`^(?:${VERBS})\s(?:(?:${CASH})\s)?(?:(?:${TO})\s)?${WHO}\s${AMOUNT}$`),
+  new RegExp(String.raw`^(?:${VERBS})\s(?:(?:${CASH})\s)?${AMOUNT}\s(?:${TO})\s${WHO}$`),
 ];
 
 const NOT_PEOPLE = new Set([
@@ -167,8 +172,10 @@ const NOT_PEOPLE = new Set([
   "rm", "ringgit", "sen", "money", "duit", "wang", "zeke", "it", "them", "him", "her", "dia", "mereka",
 ]);
 
-const LEAD = /^(?:(?:hi|hey|hello|ok|okay|ya)\s)?(?:zeke[,:]?\s)?(?:(?:please|pls|plz|can you|could you|tolong|sila|boleh)\s)*/;
-const TRAIL = /(?:\s(?:please|pls|plz|thanks|thank you|terima kasih|tq|ya|now|sekarang))+$/;
+// Politeness in three languages. "bisa", "silakan", "coba" and "minta" are
+// the Indonesian side of "boleh", "sila" and "tolong".
+const LEAD = /^(?:(?:hi|hey|hello|ok|okay|ya)\s)?(?:zeke[,:]?\s)?(?:(?:please|pls|plz|can you|could you|tolong|sila|boleh|bisa|bisakah|silakan|coba|minta)\s)*/;
+const TRAIL = /(?:\s(?:please|pls|plz|thanks|thank you|terima kasih|makasih|tq|ya|dong|aja|now|sekarang))+$/;
 
 function cleanNote(raw: string): string | null | "bad" {
   const n = raw.trim().replace(/^(?:the|my)\s/, "");

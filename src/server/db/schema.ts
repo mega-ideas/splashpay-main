@@ -245,7 +245,7 @@ export const zekeMessages = pgTable(
     kind: text("kind", { enum: ["text", "draft", "result", "error"] }).notNull().default("text"),
     text: text("text").notNull().default(""),
     draftId: text("draft_id"),
-    lang: text("lang", { enum: ["en", "ms"] }).notNull().default("en"),
+    lang: text("lang", { enum: ["en", "ms", "id"] }).notNull().default("en"),
     createdAt: createdAt(),
   },
   (t) => [index("zeke_messages_user").on(t.userId, t.createdAt)],

@@ -38,7 +38,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <HowZekeWorks chat={caps.enabled} />
       </header>
       {caps.enabled ? (
-        <div data-rise>
+        // Deliberately not data-rise. The chat's composer is position: fixed
+        // above the nav pill, and a [data-rise] ancestor carries a transform
+        // while it rises - which makes a fixed descendant resolve against
+        // that ancestor instead of the viewport. For those few hundred
+        // milliseconds the composer sat ~65px lower, with the mic underneath
+        // the nav, so a tap meant for the microphone opened Card instead.
+        // The screen animates its own messages; it does not need this.
+        <div>
           <ZekeScreen caps={{ voice: caps.voice, upload: caps.upload, capSen: caps.capSen }} suggestion={suggestion} mode={mode} />
         </div>
       ) : (
