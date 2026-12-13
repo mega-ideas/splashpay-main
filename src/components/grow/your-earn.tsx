@@ -27,7 +27,7 @@ export function YourEarnScreen() {
           <Orb tone="green" size="md">
             <Plant size={20} weight="fill" />
           </Orb>
-          <p className="flex-1 text-[17px] font-bold">USDC Earn</p>
+          <p className="flex-1 text-[17px] font-bold">Earn</p>
           {live && d ? <TagChip tone="green">Live</TagChip> : d ? <MainnetChip /> : null}
         </div>
 
