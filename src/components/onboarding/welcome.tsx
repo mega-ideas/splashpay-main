@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
-import { Coffee, EnvelopeSimple, Fingerprint, PaperPlaneTilt, PiggyBank, Plant, ShieldCheck, UserCircle, Wallet } from "@/components/icons";
+import Image from "next/image";
+import { useTheme } from "next-themes";
+import { Coffee, EnvelopeSimple, Fingerprint, Moon, PaperPlaneTilt, PiggyBank, Plant, ShieldCheck, Sun, UserCircle, Wallet } from "@/components/icons";
+import { useHydrated } from "@/lib/client/storage";
 import { Orb, type OrbTone } from "@/components/glass/orb";
 import { PillButton } from "@/components/glass/pill-button";
 import { publicConfig } from "@/lib/config";
@@ -201,6 +204,33 @@ function Stage() {
 }
 
 /**
+ * Light or dark, from the sign-in screen itself: someone who has not signed
+ * in yet cannot reach Profile to change it, and the first screen is exactly
+ * where a dark-room user wants the switch.
+ *
+ * It flips between light and dark only. "System" stays available in Profile -
+ * offering three states behind one button would make the next tap a guess.
+ * Before hydration it renders the frame with no icon, because which icon is
+ * right is not known on the server and a wrong one would flicker.
+ */
+function AppearanceToggle() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useHydrated();
+  const dark = resolvedTheme === "dark";
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      aria-label={mounted ? (dark ? "Switch to light" : "Switch to dark") : "Switch appearance"}
+      className="press fixed right-4 top-[calc(14px+env(safe-area-inset-top))] z-10 grid h-11 w-11 place-items-center rounded-full lg:right-6 lg:top-6"
+      style={{ background: "var(--surface)", border: "1px solid var(--line)", boxShadow: "var(--shadow)" }}
+    >
+      {mounted ? dark ? <Sun size={20} weight="fill" /> : <Moon size={20} weight="fill" /> : null}
+    </button>
+  );
+}
+
+/**
  * The first screen for someone who isn't signed in: the brand stage, what
  * Splashz is, then sign in with Google, email or a passkey (new and
  * returning people alike), or "Look around first". Sending stablecoins never
@@ -223,13 +253,16 @@ export function Welcome({ configured, onStart, onBrowse }: { configured: boolean
           the left and the right column carries only the sign-in. Below that
           it is one column and the panel is not rendered at all, so a phone
           never pays for it. */}
+      <AppearanceToggle />
       <div className="min-h-dvh lg:grid lg:grid-cols-[1.18fr_1fr]">
         <aside
           className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12"
           style={{ background: "var(--welcome-panel)", color: "var(--welcome-panel-text)" }}
         >
           <div className="flex items-center gap-3">
-            <SplashzMark size={34} />
+            {/* The real Splashz mark, white on the panel. The inline Z is a
+                different mark and does not belong on sign-in. */}
+            <Image src="/brand/splashz-swirl.webp" alt="" width={34} height={34} priority />
             <span className="text-[25px] font-bold tracking-[-0.03em]">Splashz</span>
           </div>
 
@@ -251,7 +284,7 @@ export function Welcome({ configured, onStart, onBrowse }: { configured: boolean
           {/* The mark again, oversized and bled off the corner as a watermark.
               aria-hidden: the wordmark above already names the brand. */}
           <div className="pointer-events-none absolute -bottom-24 -right-24 opacity-20" aria-hidden="true">
-            <SplashzMark size={460} />
+            <Image src="/brand/splashz-swirl.webp" alt="" width={460} height={460} />
           </div>
 
           <p className="relative z-10 text-[13px] font-semibold opacity-80">Built for everyday money · Southeast Asia</p>

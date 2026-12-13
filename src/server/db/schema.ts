@@ -284,6 +284,26 @@ export const userPrefs = pgTable("user_prefs", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Savings goals (a name and a target over the Earn position the user already
+// has). No money is held here and none is moved: the balance stays in Jupiter
+// Lend in the user's own wallet, and a goal is a label on it plus a number to
+// aim at. Targets are sen, as integers, like every other amount in this file.
+export const savingsGoals = pgTable(
+  "savings_goals",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    name: text("name").notNull(),
+    targetSen: bigint("target_sen", { mode: "bigint" }).notNull(),
+    /** Set the first time the Earn balance covers the target; never unset. */
+    reachedAt: timestamp("reached_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("savings_goals_user").on(t.userId)],
+);
+
 export type Shop = typeof shops.$inferSelect;
 export type MenuItem = typeof menuItems.$inferSelect;
 export type Order = typeof orders.$inferSelect;

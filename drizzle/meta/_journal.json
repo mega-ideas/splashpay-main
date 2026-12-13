@@ -50,6 +50,13 @@
       "when": 1796554699306,
       "tag": "0006_user_prefs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796641099306,
+      "tag": "0007_savings_goals",
+      "breakpoints": true
     }
   ]
 }
