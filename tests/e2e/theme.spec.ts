@@ -205,7 +205,9 @@ for (const p of PALETTES) {
       [".hero section[aria-label='Total balance'] p.text-sub", 4.5],
       [".hero [aria-label='RM 104.75'] > span", 3],
       [".hero a[href='/assets']", 4.5],
-      ["nav[aria-label='Money actions'] a span.text-\\[13px\\]", 4.5],
+      // The label is the last span in the link: pinning its font-size class
+      // here meant every type tweak broke the contrast suite.
+      ["nav[aria-label='Money actions'] a > span:last-child", 4.5],
       ["#recent-activity", 4.5],
       [".glass p.text-sub, .glass p.text-\\[14px\\]", 4.5],
       // The required "Price data by CoinGecko" credit at the foot of Home.

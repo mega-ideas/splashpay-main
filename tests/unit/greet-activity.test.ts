@@ -8,8 +8,10 @@ describe("Home greeting", () => {
   it("display name, then @handle, then the short wallet", () => {
     expect(greetName({ displayName: " Sky ", handle: "sky_f" }, ADDR)).toBe("Sky");
     expect(greetName({ displayName: "", handle: "sky_f" }, ADDR)).toBe("@sky_f");
-    expect(greetName({ handle: null }, ADDR)).toBe("7GkF…pQ2x");
-    expect(greetName(null, ADDR)).toBe("7GkF…pQ2x");
+    // No name and no handle means no name on Home: the wallet address is not
+    // a greeting, and it now lives only in Me.
+    expect(greetName({ handle: null }, ADDR)).toBeNull();
+    expect(greetName(null, ADDR)).toBeNull();
     // Read defensively: a wrong type is ignored.
     expect(greetName({ displayName: 42, handle: "sky" }, ADDR)).toBe("@sky");
   });

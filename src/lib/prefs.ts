@@ -20,6 +20,8 @@ export type CardColor = (typeof CARD_COLORS)[number];
 
 /** localStorage key the boot script reads before paint. */
 export const PALETTE_KEY = "splashz-theme";
+/** localStorage key for the chosen card colour, read before paint like the theme. */
+export const CARD_KEY = "splashz-card";
 export const DEFAULT_PALETTE: Palette = "clean";
 
 export const isPalette = (v: unknown): v is Palette => typeof v === "string" && (PALETTES as readonly string[]).includes(v);

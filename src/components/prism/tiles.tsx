@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "@/components/icons";
 import { BLUEPRINT_ART, type ArtName } from "@/lib/blueprint-assets";
 import { cn } from "@/lib/cn";
+import { motion, useReducedMotion } from "motion/react";
 
 /**
  * The Prism container set (D45 restyle, 13 Dec 2026).
@@ -114,12 +117,40 @@ export function PrismTile({
 }
 
 /** A white money-action card: illustration above, bold label below. */
-export function ActionTile({ href, art, label, className }: { href: string; art: ArtName; label: string; className?: string }) {
+const FLOAT = [
+  { dur: 3.4, delay: 0, lift: 5 },
+  { dur: 4.3, delay: 0.5, lift: 4 },
+  { dur: 3.9, delay: 0.2, lift: 6 },
+  { dur: 4.7, delay: 0.8, lift: 4.5 },
+];
+
+/**
+ * The art never stops moving. The four periods above are deliberately uneven,
+ * so the row drifts out of step within a few seconds and never pulses as a
+ * block - the "randomly moving" read. Hovering or holding one lifts it clear
+ * of that drift and sets it down again on release.
+ *
+ * There is no GIF behind this. The Blueprint set is stills, so the motion is
+ * the transform: nothing extra to download, sharp at any size, and it stops
+ * dead under prefers-reduced-motion, which a GIF could not do.
+ */
+export function ActionTile({ href, art, label, i = 0, className }: { href: string; art: ArtName; label: string; i?: number; className?: string }) {
   const a = BLUEPRINT_ART[art];
+  const reduce = useReducedMotion();
+  const f = FLOAT[i % FLOAT.length]!;
   return (
-    <Link href={href} className={cn("press prism-action", className)}>
-      <Image src={a.src} alt="" width={a.w} height={a.h} className="h-[52px] w-auto" aria-hidden="true" />
-      <span className="text-[13px] font-bold tracking-[-0.01em]">{label}</span>
-    </Link>
+    <motion.div whileTap={reduce ? undefined : { scale: 0.94 }} transition={{ type: "spring", stiffness: 520, damping: 30 }}>
+      <Link href={href} className={cn("press prism-action", className)}>
+        <motion.span
+          className="block"
+          animate={reduce ? undefined : { y: [0, -f.lift, 0], rotate: [0, i % 2 === 0 ? 2.2 : -2.2, 0] }}
+          transition={reduce ? undefined : { duration: f.dur, delay: f.delay, repeat: Infinity, ease: "easeInOut" }}
+          whileHover={reduce ? undefined : { y: -9, scale: 1.1, transition: { type: "spring", stiffness: 420, damping: 18 } }}
+        >
+          <Image src={a.src} alt="" width={a.w} height={a.h} className="h-[46px] w-auto" aria-hidden="true" />
+        </motion.span>
+        <span className="text-[12.5px] font-bold tracking-[-0.01em]">{label}</span>
+      </Link>
+    </motion.div>
   );
 }

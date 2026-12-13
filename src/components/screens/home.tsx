@@ -38,7 +38,7 @@ import { cn } from "@/lib/cn";
 import { depositTitle, type ActivityItem } from "@/lib/activity";
 import { solscanTx } from "@/lib/config";
 import { isTransferId, receiptPath } from "@/lib/transfers/receipt";
-import { greetName, initialsOf } from "@/lib/greet";
+import { greetName } from "@/lib/greet";
 import { shopSubtitle, type ShopsResponse } from "@/lib/shops";
 import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, WIDGETS, useWidgetPrefs, type WidgetId } from "@/components/home/widgets";
 import { AnimatedArt } from "@/components/blueprint/animated-art";
@@ -417,7 +417,6 @@ export function HomeScreen() {
   // displayName comes from /api/me once the Me screen adds it; read it defensively.
   const me = useJson<{ handle?: string | null; displayName?: string | null }>(signedIn ? `/api/me?wallet=${wallet.address}` : null);
   const name = signedIn ? greetName(me.data, wallet.address!) : "Welcome";
-  const initials = signedIn ? initialsOf(me.data, wallet.address!) : "SP";
   const prefs = useWidgetPrefs();
   const [editing, setEditing] = useState(false);
 
@@ -429,16 +428,24 @@ export function HomeScreen() {
       <div className="hero">
         <header data-rise className="flex min-h-[52px] items-center gap-2">
           <Link href="/me" aria-label="Me and settings" className="press flex min-h-11 min-w-0 flex-1 items-center gap-2.5">
+            {/* Zeke is the default face: nobody has a photo yet, and two
+                letters cut from a wallet address were never a portrait. */}
             <span
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-bold"
-              style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
+              className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full"
+              style={{ background: "var(--accent-soft)" }}
               aria-hidden="true"
             >
-              {initials}
+              <ZekeFace size="sm" />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[12.5px] text-sub">{greet}</span>
-              <span className="block truncate text-[16px] font-semibold tracking-tight">{name}</span>
+              {name ? (
+                <>
+                  <span className="block truncate text-[12.5px] text-sub">{greet}</span>
+                  <span className="block truncate text-[16px] font-semibold tracking-tight">{name}</span>
+                </>
+              ) : (
+                <span className="block truncate text-[16px] font-semibold tracking-tight">{greet}</span>
+              )}
             </span>
           </Link>
           <NetworkChip />
@@ -464,8 +471,8 @@ export function HomeScreen() {
       <section data-rise aria-labelledby="move-money" className="flex flex-col gap-2.5">
         <SectionHead id="move-money" title="Move money" href="/more" cta="All actions" />
         <nav aria-label="Money actions" className="grid grid-cols-4 gap-2">
-          {ACTIONS.map((action) => (
-            <ActionTile key={action.href} {...action} />
+          {ACTIONS.map((action, i) => (
+            <ActionTile key={action.href} i={i} {...action} />
           ))}
         </nav>
       </section>

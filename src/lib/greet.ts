@@ -5,13 +5,20 @@ type Me = { displayName?: unknown; handle?: unknown } | null | undefined;
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
-/** Display name, else @handle, else the short wallet ("7GkF…pQ2x"). */
-export function greetName(me: Me, address: string): string {
+/**
+ * Display name, else @handle, else null.
+ *
+ * It used to fall back to the short wallet, which put an address on Home for
+ * everyone who had not set a name - the first thing a stranger reading over
+ * your shoulder could copy. The address now lives in Me, where you go looking
+ * for it, and Home greets a nameless wallet with the greeting alone.
+ */
+export function greetName(me: Me, _address: string): string | null {
   const name = text(me?.displayName);
   if (name) return name;
   const handle = text(me?.handle);
   if (handle) return `@${handle}`;
-  return `${address.slice(0, 4)}…${address.slice(-4)}`;
+  return null;
 }
 
 /** Two letters from the display name or handle, else from the wallet. */

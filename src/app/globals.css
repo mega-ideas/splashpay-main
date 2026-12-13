@@ -65,6 +65,17 @@
   --accent: #2463eb;
   --hero-card: #1d4fd0; /* Clean: the reference's blue, a shade down from --accent so the
      dimmed line under the amount still clears 4.5:1. */
+
+  /* Design your card (D57): when the user has picked a colour, Home's balance
+     card wears it, so the money and the card read as the same object. Each is
+     that card's own hue at a depth white type survives - the card art's bright
+     top-right radial is deliberately not carried over, because that corner is
+     where the currency switch sits. */
+  --hero-card-clean: #1d4fd0;
+  --hero-card-electric: #4a24dd;
+  --hero-card-lime: #123b31;
+  --hero-card-midnight: #23253a;
+  --hero-card-coral: #b32f3f;
   /* The pop on "moves." in the Welcome brand panel. That panel is painted
      --accent, so the highlight has to read clear of blue; lime does, and it
      is the one place Clean borrows from the Lime theme. Same value in dark:
@@ -523,23 +534,31 @@
   --green-text: #d8f52a; /* the lime pop, the one colour the reference puts on the card */
   color: #ffffff;
 }
+[data-card="clean"] .balance-hero { background-color: var(--hero-card-clean); }
+[data-card="electric"] .balance-hero { background-color: var(--hero-card-electric); }
+[data-card="lime"] .balance-hero { background-color: var(--hero-card-lime); }
+[data-card="midnight"] .balance-hero { background-color: var(--hero-card-midnight); }
+[data-card="coral"] .balance-hero { background-color: var(--hero-card-coral); }
+
 /* Midnight already paints the whole hero, so a second painted card inside it
    would stack two gradients. There it becomes a quiet inset instead. */
 [data-palette="midnight"] .hero .balance-hero {
   background: rgba(255, 255, 255, 0.08);
   box-shadow: none;
 }
-/* The mark, oversized and bled off the top right, the way the reference
-   watermarks its hero. Purely decorative. */
+/* The white splash swirl, oversized and bled off the top right. It is already
+   white on transparent (it is the mark Welcome uses), so it needs no colour of
+   its own - only an opacity low enough to stay behind the figures. Purely
+   decorative. */
 .balance-hero::after {
   content: "";
   position: absolute;
-  top: -42px;
-  right: -36px;
-  width: 190px;
-  height: 190px;
-  background: url("/splashz/blueprint/mark.svg") center / contain no-repeat;
-  opacity: 0.1;
+  top: -56px;
+  right: -52px;
+  width: 232px;
+  height: 232px;
+  background: url("/brand/splashz-swirl.webp") center / contain no-repeat;
+  opacity: 0.13;
   pointer-events: none;
 }
 
@@ -602,8 +621,8 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: 104px;
-  padding: 10px 6px 12px;
+  min-height: 94px;
+  padding: 9px 6px 11px;
   border-radius: 20px;
   background: var(--surface);
   box-shadow: var(--shadow);

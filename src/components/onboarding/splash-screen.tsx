@@ -1,4 +1,4 @@
-import { SplashzMark } from "./splashz-mark";
+import Image from "next/image";
 
 /**
  * Shown while sign-in starts up, so the first thing on screen is Splashz and
@@ -20,7 +20,7 @@ export function SplashScreen() {
           />
         ))}
         <div className="splash-breathe relative">
-          <SplashzMark size={92} />
+          <Image src="/brand/splashz-swirl.webp" alt="" width={92} height={92} priority draggable={false} />
         </div>
       </div>
       <p className="relative mt-1 text-[28px] font-bold tracking-[-0.03em]" style={{ color: "var(--stage-ink)" }}>

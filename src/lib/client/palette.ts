@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_PALETTE, PALETTE_KEY, isPalette, type Palette, type Prefs } from "@/lib/prefs";
+import { CARD_KEY, DEFAULT_PALETTE, PALETTE_KEY, isCardColor, isPalette, type CardColor, type Palette, type Prefs } from "@/lib/prefs";
 import { cachedProofHeaders } from "@/lib/client/wallet-proof";
 
 /** The theme on <html> right now (the boot script set it before paint). */
@@ -28,6 +28,31 @@ export function applyPalette(p: Palette, opts: { animate?: boolean } = {}): void
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (opts.animate && !reduce && typeof doc.startViewTransition === "function") doc.startViewTransition(set);
   else set();
+}
+
+/** The card colour on <html> right now, or null while the card follows the theme. */
+export function currentCardColor(): CardColor | null {
+  if (typeof document === "undefined") return null;
+  const c = document.documentElement.dataset.card;
+  return isCardColor(c) ? c : null;
+}
+
+/**
+ * Puts the chosen card colour on <html> and saves it on this device, so Home's
+ * balance card can wear it on the next load without fetching prefs - which
+ * would need a wallet proof, and a colour is not worth a signing prompt.
+ * Passing null puts the card back to following the theme.
+ */
+export function applyCardColor(c: CardColor | null): void {
+  if (typeof document === "undefined") return;
+  try {
+    if (c) localStorage.setItem(CARD_KEY, c);
+    else localStorage.removeItem(CARD_KEY);
+  } catch {
+    /* private mode: the colour still applies for this visit */
+  }
+  if (c) document.documentElement.setAttribute("data-card", c);
+  else document.documentElement.removeAttribute("data-card");
 }
 
 /**

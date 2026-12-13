@@ -63,15 +63,26 @@ test("money actions: one decorative illustration each, hidden from screen reader
   }
 });
 
-test("with motion on, the action row settles and leaves nothing running", async ({ page }) => {
+test("with motion on, every action keeps drifting, each on its own timing", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Money actions" });
   await expect(actions).toBeVisible();
-  // An entrance that never ends would keep an animation in flight for ever.
+  // The four illustrations float for as long as the screen is open: that is
+  // the point of the row, not an entrance that forgot to stop. One per action.
   await expect
     .poll(async () => actions.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length), { timeout: SETTLES })
-    .toBe(0);
+    .toBe(4);
+
+  // Four different periods, so the row never pulses as a block.
+  const periods = await actions.evaluate((el) =>
+    el
+      .getAnimations({ subtree: true })
+      .filter((a) => a.playState === "running")
+      .map((a) => Math.round(Number((a.effect?.getComputedTiming().duration as number) ?? 0)))
+  );
+  expect(new Set(periods).size, `periods ${periods.join()}`).toBe(4);
+
   await expect(actions.getByRole("link", { name: "Send", exact: true })).toBeVisible();
 });
 

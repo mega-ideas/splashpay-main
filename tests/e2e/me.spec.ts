@@ -118,7 +118,7 @@ test("change photo: downscaled and kept on the device, never uploaded", async ({
   });
   await page.goto("/me/photo");
   await expect(page.getByText(/never uploaded to Splashz or anyone else/)).toBeVisible();
-  await expect(page.getByRole("img", { name: "Your initials" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Zeke, your default picture" })).toBeVisible();
 
   await page.getByLabel("Choose from library").setInputFiles({ name: "me.txt", mimeType: "text/plain", buffer: Buffer.from("hi") });
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Choose a photo");

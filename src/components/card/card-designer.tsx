@@ -6,7 +6,7 @@ import { CardArt } from "@/components/card/card-art";
 import { PillButton } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
-import { fetchPrefs, patchPrefs } from "@/lib/client/palette";
+import { applyCardColor, fetchPrefs, patchPrefs } from "@/lib/client/palette";
 import { cachedProofHeaders, cachedWalletProof, proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { NFT_HINT, NFT_LEFT_WALLET, type CardNft } from "@/lib/card-nfts";
 import { CARD_COLORS, type CardColor } from "@/lib/prefs";
@@ -50,6 +50,7 @@ export function CardDesigner({ frozen = false }: { frozen?: boolean }) {
       const prefs = await fetchPrefs(address);
       if (!live || !prefs) return;
       setColor(prefs.cardColor);
+      applyCardColor(prefs.cardColor); // Home's balance card wears it too.
       setNft(prefs.cardNftAssetId && prefs.cardNftImageUrl ? { id: prefs.cardNftAssetId, imageUrl: prefs.cardNftImageUrl } : null);
       if (!prefs.cardNftAssetId) return;
       try {
@@ -105,6 +106,7 @@ export function CardDesigner({ frozen = false }: { frozen?: boolean }) {
       );
       if (!saved) throw new Error("not saved");
       setColor(saved.cardColor);
+      applyCardColor(saved.cardColor);
       setNft(saved.cardNftAssetId && saved.cardNftImageUrl ? { id: saved.cardNftAssetId, imageUrl: saved.cardNftImageUrl } : null);
       setNotice("Design saved. You're on the waitlist.");
       setOpen(false);
