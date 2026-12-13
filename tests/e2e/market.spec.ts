@@ -152,7 +152,7 @@ test("market lists: top coins in RM, attribution, segments from CoinGecko catego
   const asked = await fakeMarket(page);
   await page.goto("/market");
   await expect(page.getByRole("heading", { name: "Trade", exact: true })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Which list: All" })).toBeVisible();
   const sol = page.getByRole("link", { name: /Solana/ });
   await expect(sol).toContainText("RM 275.41");
   await expect(sol).toContainText("−0.4%");
@@ -160,10 +160,13 @@ test("market lists: top coins in RM, attribution, segments from CoinGecko catego
   expect(asked[0]).toBe("segment=top&vs=myr");
 
   // Two tabs: Coins, Stablecoins. Stocks waits for STOCKS_ENABLED (round 1); old links open Coins.
-  await expect(page.getByRole("tab")).toHaveText(["Coins", "Stablecoins"]);
+  await page.getByRole("button", { name: /^Which list:/ }).click();
+  await expect(page.getByRole("option")).toHaveCount(3); // All, Shariah, Stable
+  await page.keyboard.press("Escape");
   await expect(page.getByText(/Tokenized US stocks/)).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Stablecoins" }).click();
+  await page.getByRole("button", { name: /^Which list:/ }).click();
+  await page.getByRole("option", { name: /^Stable/ }).click();
   await expect(page.getByText(/^Peg checks run before every Splashz payment/)).toBeVisible();
   // MYRC stays in RM: its peg is RM 1.
   await expect(page.getByRole("link", { name: /MYRC/ })).toContainText("RM 0.9980");

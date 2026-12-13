@@ -749,6 +749,10 @@ body {
      would shove them right against nothing. */
   .app-frame { max-width: 1180px; }
   .with-rail { padding-left: var(--rail-w, 232px); padding-bottom: 48px; }
+  /* The screens are phone layouts. Let the frame be wide and keep the
+     content a column inside it, rather than stretching a balance card to
+     fill a laptop. */
+  .tab-column { max-width: 720px; margin-inline: auto; }
   .side-rail { display: flex; }
   .bottom-nav { display: none; }
 }

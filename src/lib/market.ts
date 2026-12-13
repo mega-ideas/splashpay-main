@@ -34,7 +34,7 @@ export const SEGMENT_INFO: Record<Segment, SegmentInfo> = {
   stable: { label: "Stablecoins", category: "stablecoins" },
 };
 
-/** The Coins list's filter: coins with an SC Shariah ruling (the default), or everything on Hata and Luno. */
+/** The Coins list's filter: everything on Hata and Luno (the default), or only coins with an SC Shariah ruling. */
 export const COIN_FILTERS = ["shariah", "all"] as const;
 export type CoinFilter = (typeof COIN_FILTERS)[number];
 
@@ -103,7 +103,7 @@ export function coinHref(id: string, vs: Vs, range: Range = "7D"): string {
 export function marketListHref(segment: Segment, vs: Vs, filter: CoinFilter): string {
   const q = new URLSearchParams();
   if (segment !== "top") q.set("segment", segment);
-  else if (filter !== "shariah") q.set("filter", filter);
+  else if (filter !== "all") q.set("filter", filter); // "all" is the default, so it stays out of the address.
   if (vs !== "myr") q.set("vs", vs);
   const s = q.toString();
   return `/market${s ? `?${s}` : ""}`;
@@ -161,9 +161,14 @@ export function parseSegment(v: string | string[] | null | undefined): Segment {
   return r.success ? r.data : "top";
 }
 
+/**
+ * The Coins list opens unfiltered. It used to open on Shariah, which quietly
+ * hid most of the market from anyone who had not asked it to: the screening is
+ * something you choose, not the shape of the market.
+ */
 export function parseCoinFilter(v: string | string[] | null | undefined): CoinFilter {
   const r = z.enum(COIN_FILTERS).safeParse(param(v));
-  return r.success ? r.data : "shariah";
+  return r.success ? r.data : "all";
 }
 
 export function parseVs(v: string | string[] | null | undefined): Vs {

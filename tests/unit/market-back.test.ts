@@ -6,8 +6,10 @@ import { marketBackHref, marketListHref } from "@/lib/market";
 
 describe("marketListHref", () => {
   it("leaves defaults out of the address", () => {
-    expect(marketListHref("top", "myr", "shariah")).toBe("/market");
-    expect(marketListHref("top", "usd", "all")).toBe("/market?filter=all&vs=usd");
+    // All is the default now, so it is the one that stays out of the address.
+    expect(marketListHref("top", "myr", "all")).toBe("/market");
+    expect(marketListHref("top", "myr", "shariah")).toBe("/market?filter=shariah");
+    expect(marketListHref("top", "usd", "shariah")).toBe("/market?filter=shariah&vs=usd");
     expect(marketListHref("stocks", "idr", "all")).toBe("/market?segment=stocks&vs=idr");
   });
 });
@@ -15,7 +17,7 @@ describe("marketListHref", () => {
 describe("marketBackHref", () => {
   it("keeps the saved list and filter, with the coin page's unit", () => {
     expect(marketBackHref("?segment=stable&vs=usd", "myr")).toBe("/market?segment=stable");
-    expect(marketBackHref("?filter=all", "sgd")).toBe("/market?filter=all&vs=sgd");
+    expect(marketBackHref("?filter=shariah", "sgd")).toBe("/market?filter=shariah&vs=sgd");
   });
 
   it("falls back to the default list for nothing saved or junk", () => {

@@ -76,27 +76,38 @@ async function fakeCoins(page: import("@playwright/test").Page, asked: string[] 
   return asked;
 }
 
-test("Coins tab: Shariah-compliant by default, with a Shariah chip on each row and the SC source", async ({ page }) => {
+
+/**
+ * The one picker above the list. It replaced a row of segment tabs and a row
+ * of Shariah chips, so these two helpers stand in for both.
+ */
+async function pickList(page: import("@playwright/test").Page, label: string) {
+  await page.getByRole("button", { name: /^Which list:/ }).click();
+  await page.getByRole("option", { name: new RegExp(`^${label}`) }).click();
+}
+
+/** Search is a floating button on a phone: it has to be opened before it is a field. */
+async function openSearch(page: import("@playwright/test").Page, label = "Search coins") {
+  await page.getByRole("button", { name: label, exact: true }).click();
+  return page.getByRole("searchbox", { name: label });
+}
+
+test("Coins: everything by default, Shariah chips on the ruled ones, and the SC source", async ({ page }) => {
   const asked = await fakeCoins(page);
   await page.goto("/market");
-  await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tab", { name: "Top coins" })).toHaveCount(0);
+  // The list opens unfiltered: screening is a choice, not the shape of the market.
+  await expect(page.getByRole("button", { name: "Which list: All" })).toBeVisible();
   expect(asked[0]).toBe("segment=top&vs=myr");
 
-  const filters = page.getByRole("radiogroup", { name: "Which coins" });
-  await expect(filters.getByRole("radio", { name: "Shariah-compliant" })).toHaveAttribute("aria-checked", "true");
-  await expect(filters.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "false");
-
-  // Only coins with an SC ruling, by market cap.
-  const rows = page.getByRole("tabpanel").getByRole("listitem");
-  await expect(rows).toHaveCount(3);
+  const rows = page.getByRole("region", { name: "Coin list" }).getByRole("listitem");
+  await expect(rows).toHaveCount(6);
   await expect(rows.nth(0)).toContainText("Bitcoin");
-  await expect(rows.nth(1)).toContainText("Solana");
-  await expect(rows.nth(2)).toContainText("POL (ex-MATIC)");
   for (const name of [/Bitcoin/, /Solana/, /POL/]) {
     await expect(page.getByRole("link", { name }).getByText("Shariah", { exact: true })).toBeVisible();
   }
-  await expect(page.getByRole("link", { name: /Dogecoin/ })).toHaveCount(0);
+  // A coin with no ruling is listed, and simply carries no chip.
+  await expect(page.getByRole("link", { name: /Dogecoin/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Dogecoin/ }).getByText("Shariah", { exact: true })).toHaveCount(0);
 
   await expect(page.getByText("Coins you can buy with ringgit on Hata or Luno Malaysia, both registered with the Securities Commission Malaysia.")).toBeVisible();
   const source = page.getByText(/^Shariah status: SC Shariah Advisory Council · Lists from Hata and Luno, checked 5 Dec 2026$/);
@@ -108,42 +119,41 @@ test("Coins tab: Shariah-compliant by default, with a Shariah chip on each row a
   await expect(page.getByText(/halal|haram|not compliant|non-compliant/i)).toHaveCount(0);
 });
 
-test("All: every coin, chips only on ruled ones, choice kept in the address", async ({ page }) => {
+test("Shariah: only ruled coins, and the choice is kept in the address", async ({ page }) => {
   const asked = await fakeCoins(page);
   await page.goto("/market");
-  await page.getByRole("radio", { name: "All" }).click();
-  await expect(page.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
-  await expect(page).toHaveURL(/\/market\?filter=all$/);
+  await pickList(page, "Shariah");
+  await expect(page.getByRole("button", { name: "Which list: Shariah" })).toBeVisible();
+  await expect(page).toHaveURL(/\/market\?filter=shariah$/);
   // Filtering is local: no second CoinGecko list call.
   expect(asked.filter((q) => q.startsWith("segment=top"))).toHaveLength(1);
 
-  const rows = page.getByRole("tabpanel").getByRole("listitem");
-  await expect(rows).toHaveCount(6);
-  await expect(page.getByRole("link", { name: /Dogecoin/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Dogecoin/ }).getByText("Shariah", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Bittensor/ }).getByText("Shariah", { exact: true })).toHaveCount(0);
+  const rows = page.getByRole("region", { name: "Coin list" }).getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  await expect(page.getByRole("link", { name: /Dogecoin/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Bitcoin/ }).getByText("Shariah", { exact: true })).toBeVisible();
 
-  // The filter survives a reload, and switching back clears it from the address.
+  // It survives a reload, and going back to All clears it from the address.
   await page.reload();
-  await expect(page.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
-  await page.getByRole("radio", { name: "Shariah-compliant" }).click();
+  await expect(page.getByRole("button", { name: "Which list: Shariah" })).toBeVisible();
+  await pickList(page, "All");
   await expect(page).toHaveURL(/\/market$/);
-  await expect(page.getByRole("link", { name: /Dogecoin/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Dogecoin/ })).toBeVisible();
 });
 
-test("old ?segment=top and ?segment=stocks links open Coins; Stablecoins has no Shariah filter", async ({ page }) => {
+test("old ?segment links open the right list, and Stablecoins carries no Shariah source", async ({ page }) => {
   await fakeCoins(page);
   await page.goto("/market?segment=top");
-  await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Which list: All" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Solana/ })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Solana" })).toHaveCount(0);
-  // Stocks waits for STOCKS_ENABLED (round 1): no tab, and an old link lands on Coins.
-  await expect(page.getByRole("tab", { name: "Stocks" })).toHaveCount(0);
+  // Stocks waits for STOCKS_ENABLED (round 1): not in the picker, and an old
+  // link lands on the coins list rather than an empty one.
   await page.goto("/market?segment=stocks");
-  await expect(page.getByRole("tab", { name: "Coins", exact: true })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "Stablecoins" }).click();
-  await expect(page.getByRole("radiogroup", { name: "Which coins" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Which list: All" })).toBeVisible();
+  await page.getByRole("button", { name: /^Which list:/ }).click();
+  await expect(page.getByRole("option", { name: /^Stocks/ })).toHaveCount(0);
+  await page.getByRole("option", { name: /^Stable/ }).click();
+  await expect(page.getByRole("button", { name: "Which list: Stable" })).toBeVisible();
   await expect(page.getByText(/^Shariah status:/)).toHaveCount(0);
 });
 
@@ -253,10 +263,10 @@ for (const path of ["/market", "/market?filter=all", "/market/solana", "/market/
 test("Search coins narrows the list, clears back, and says so when nothing matches", async ({ page }) => {
   const asked = await fakeCoins(page);
   await page.goto("/market?filter=all");
-  const rows = page.getByRole("tabpanel").getByRole("listitem");
+  const rows = page.getByRole("region", { name: "Coin list" }).getByRole("listitem");
   await expect(rows).toHaveCount(6);
 
-  const search = page.getByRole("searchbox", { name: "Search coins" });
+  const search = await openSearch(page);
   await expect(search).toBeVisible();
   // Mobile-first: the field is a real target, not a hairline.
   const box = await search.boundingBox();
@@ -289,7 +299,7 @@ test("Search coins narrows the list, clears back, and says so when nothing match
 test("the search is a glance, not a place: it stays out of the URL", async ({ page }) => {
   await fakeCoins(page);
   await page.goto("/market?filter=all");
-  await page.getByRole("searchbox", { name: "Search coins" }).fill("btc");
-  await expect(page.getByRole("tabpanel").getByRole("listitem")).toHaveCount(1);
+  await (await openSearch(page)).fill("btc");
+  await expect(page.getByRole("region", { name: "Coin list" }).getByRole("listitem")).toHaveCount(1);
   await expect(page).toHaveURL(/\/market\?filter=all$/);
 });

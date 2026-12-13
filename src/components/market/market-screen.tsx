@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
-import { ArrowClockwise, Check, MagnifyingGlass, WarningCircle } from "@/components/icons";
+import { ArrowClockwise, MagnifyingGlass, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";
@@ -11,15 +10,13 @@ import { CoinBadge } from "@/components/market/coin-badge";
 import { PriceSource } from "@/components/market/price-source";
 import { Sparkline } from "@/components/market/sparkline";
 import { UnitToggle } from "@/components/market/unit-toggle";
+import { FloatingSearch, ListPicker, viewOf, views, type ListView } from "@/components/market/list-controls";
 import { TabHeader } from "@/components/shell/tab-header";
 import { LevelGate } from "@/components/trade/level-gate";
 import { TradeSwitch } from "@/components/trade/trade-switch";
 import { useJson } from "@/lib/client/hooks";
 import { LISTINGS_CHECKED, SC_DIGITAL_ASSETS_URL, hasShariahRuling } from "@/lib/coin-listings";
 import {
-  COIN_FILTERS,
-  COIN_FILTER_LABEL,
-  SEGMENTS,
   SEGMENT_INFO,
   MARKET_LIST_KEY,
   coinHref,
@@ -34,7 +31,6 @@ import {
   type Segment,
   type Vs,
 } from "@/lib/market";
-import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { BlueprintArt } from "@/components/blueprint/blueprint-art";
 
@@ -63,7 +59,7 @@ function saveListAddress(href: string) {
 export function MarketScreen({
   initialSegment,
   initialVs,
-  initialFilter = "shariah",
+  initialFilter = "all",
   shariahEnabled = true,
   stocksEnabled = false,
   perpsEnabled = false,
@@ -91,75 +87,57 @@ export function MarketScreen({
   // The hook keeps the last answer while a new one loads: only show it if it's for this list.
   const data = list.data && list.data.segment === segment && list.data.vs === vs ? list.data : null;
 
-  const pick = (s: Segment) => {
-    setSegment(s);
-    remember(s, vs, filter);
+  // One picker now sets both: which market, and for Coins which coins.
+  const pickView = (v: ListView) => {
+    setSegment(v.segment);
+    setFilter(v.filter);
+    remember(v.segment, vs, v.filter);
   };
   const pickVs = (v: Vs) => {
     setVs(v);
     remember(segment, v, filter);
-  };
-  const pickFilter = (f: CoinFilter) => {
-    setFilter(f);
-    remember(segment, vs, f);
   };
   const coins = segment === "top";
   const listed = data ? (coins && filter === "shariah" ? data.rows.filter((r) => hasShariahRuling(r.id)) : data.rows) : null;
   // Search narrows what the chips already chose, so the two read as one list.
   const rows = listed ? matchCoins(listed, query) : null;
   const searching = query.trim().length > 0;
-  const segments = SEGMENTS.filter((s) => s !== "stocks" || stocksEnabled);
+  const options = views({ stocks: stocksEnabled, shariah: shariahEnabled });
+  const view = viewOf(options, segment, filter);
+  const searchLabel = `Search ${SEGMENT_INFO[segment].label.toLowerCase()}`;
 
   return (
     <RiseIn className="flex flex-col gap-4">
       {perpsEnabled ? <LevelGate /> : null}
-      <TabHeader title="Trade" actions={<UnitToggle value={vs} onChange={pickVs} />} />
+      <TabHeader
+        title="Trade"
+        actions={
+          <>
+            <ListPicker value={view} options={options} onChange={pickView} />
+            <UnitToggle value={vs} onChange={pickVs} />
+          </>
+        }
+      />
       {perpsEnabled ? <TradeSwitch active="spot" /> : null}
-      <p data-rise className="-mt-1 px-1 text-[13px] text-sub">
-        No leverage · prices by CoinGecko · buy on a regulated exchange like Hata
+      <p data-rise className="-mt-2 px-1 text-[13px] text-sub">
+        No leverage · prices by CoinGecko
       </p>
 
-      <div data-rise role="tablist" aria-label="Market lists" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
-        {segments.map((s) => {
-          const on = s === segment;
-          return (
-            <button
-              key={s}
-              type="button"
-              role="tab"
-              id={`market-tab-${s}`}
-              aria-selected={on}
-              aria-controls="market-panel"
-              onClick={() => pick(s)}
-              className={cn(
-                "press relative min-h-11 shrink-0 rounded-full px-3.5 text-[14px] font-semibold",
-                on ? "text-[var(--btn-primary-text)]" : "text-ink",
-              )}
-              style={on ? undefined : { background: "var(--chip-neutral-bg)" }}
-            >
-              {on ? <motion.span layoutId="market-seg-pill" className="btn-primary absolute inset-0 rounded-full" transition={SHEET_SPRING} /> : null}
-              <span className="relative">{SEGMENT_INFO[s].label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div id="market-panel" role="tabpanel" aria-labelledby={`market-tab-${segment}`} className="flex flex-col gap-3">
-        <label className="glass flex items-center gap-2 px-4" style={{ borderRadius: 999 }}>
+      <section id="market-panel" aria-label="Coin list" className="flex flex-col gap-3">
+        {/* A phone gets the floating button; a laptop has room for the field. */}
+        <FloatingSearch value={query} onChange={setQuery} label={searchLabel} />
+        <label className="glass hidden items-center gap-2 px-4 lg:flex" style={{ borderRadius: 999 }}>
           <MagnifyingGlass size={20} className="text-sub" aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ${SEGMENT_INFO[segment].label.toLowerCase()}`}
-            aria-label={`Search ${SEGMENT_INFO[segment].label.toLowerCase()}`}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
             autoComplete="off"
             className="min-h-12 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-sub"
           />
         </label>
-        {coins && shariahEnabled ? <CoinFilterChips value={filter} onChange={pickFilter} /> : null}
-        {NOTES[segment] ? <p className="px-1 text-[13px] text-sub">{NOTES[segment]}</p> : null}
-
         {rows ? (
           <MarketList rows={rows} segment={segment} vs={vs} shariah={coins && shariahEnabled} query={searching ? query.trim() : null} />
         ) : list.error ? (
@@ -179,42 +157,14 @@ export function MarketScreen({
           <ListSkeleton />
         )}
 
+        {NOTES[segment] ? <p className="px-1 text-[13px] text-sub">{NOTES[segment]}</p> : null}
         {coins ? <ListingsSource shariah={shariahEnabled} /> : null}
         <PriceSource asOf={data?.asOf ?? null} stale={Boolean(data?.stale)} />
-      </div>
+      </section>
     </RiseIn>
   );
 }
 
-/** "Shariah-compliant" (coins with an SC Shariah ruling) or All (everything on Hata and Luno). */
-function CoinFilterChips({ value, onChange }: { value: CoinFilter; onChange: (f: CoinFilter) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Which coins" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
-      {COIN_FILTERS.map((f) => {
-        const on = value === f;
-        return (
-          <button
-            key={f}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(f)}
-            className={cn(
-              "press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold",
-              on ? "border-ink text-ink" : "border-line text-sub",
-            )}
-            style={{ background: on ? "var(--surface)" : "transparent" }}
-          >
-            {on ? <Check size={14} weight="bold" aria-hidden="true" /> : null}
-            {COIN_FILTER_LABEL[f]}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Where the Coins list and its Shariah status come from. */
 function ListingsSource({ shariah }: { shariah: boolean }) {
   return (
     <p className="px-1 text-[12px] text-sub">

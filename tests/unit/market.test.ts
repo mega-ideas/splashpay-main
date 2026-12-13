@@ -67,11 +67,11 @@ describe("segments", () => {
     expect(marketsPath("stocks", "usd")).toMatch(/&category=xstocks-ecosystem$/);
   });
 
-  it("Coins filter: Shariah-compliant by default, or All", () => {
-    expect(parseCoinFilter(undefined)).toBe("shariah");
+  it("Coins filter: everything by default, or only coins with an SC ruling", () => {
+    expect(parseCoinFilter(undefined)).toBe("all");
     expect(parseCoinFilter("all")).toBe("all");
     expect(parseCoinFilter(["all", "shariah"])).toBe("all");
-    expect(parseCoinFilter("halal")).toBe("shariah");
+    expect(parseCoinFilter("halal")).toBe("all");
     expect(COIN_FILTER_LABEL).toEqual({ shariah: "Shariah-compliant", all: "All" });
   });
 
