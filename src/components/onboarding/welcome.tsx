@@ -1,12 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useTheme } from "next-themes";
-import { EnvelopeSimple, Fingerprint, Moon, ShieldCheck, Sun, UserCircle } from "@/components/icons";
+import { Moon, ShieldCheck, Sun } from "@/components/icons";
 import { useHydrated } from "@/lib/client/storage";
-import { PillButton } from "@/components/glass/pill-button";
-import { publicConfig } from "@/lib/config";
+import { SignInFlow } from "./sign-in-flow";
 
 const EASE = [0.2, 0, 0, 1] as const;
 
@@ -91,8 +91,11 @@ function AppearanceToggle() {
  * returning people alike), or exploring without one. Sending stablecoins never
  * needs an ID check; bank QRs, the card and bank cash-out will.
  */
-export function Welcome({ configured, onStart, onBrowse }: { configured: boolean; onStart: (method?: unknown) => void; onBrowse: () => void }) {
+export function Welcome({ configured, onBrowse }: { configured: boolean; onBrowse: () => void }) {
   const reduce = useReducedMotion();
+  // Which step the sign-in column is on. Past "methods" it carries its own
+  // heading and counter, so this one would be a second header above it.
+  const [at, setAt] = useState<"methods" | "email" | "code">("methods");
   const rise = (k: number) =>
     reduce ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.5, ease: EASE, delay: 0.25 + k * 0.06 } };
 
@@ -102,7 +105,10 @@ export function Welcome({ configured, onStart, onBrowse }: { configured: boolean
       style={{ background: "var(--bg-base)" }}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="welcome-title"
+      // A fixed name rather than aria-labelledby: the visible heading is
+      // replaced by the sign-in step's own, and a label that points at a
+      // hidden element names the dialog nothing.
+      aria-label="Welcome to Splashz."
     >
       {/* From 1024px the screen splits: the pitch moves into a brand panel on
           the left and the right column carries only the sign-in. Below that
@@ -138,6 +144,8 @@ export function Welcome({ configured, onStart, onBrowse }: { configured: boolean
               column introduces itself rather than repeating it. Step 1 of 2
               is honest for all three methods: you pick one here, then Google,
               the emailed code or the passkey prompt finishes it. */}
+          {at === "methods" ? (
+            <>
           <motion.p {...rise(0)} className="flex items-baseline justify-between text-[11.5px] font-bold uppercase tracking-[0.16em] text-sub">
             <span>Get started</span>
             <span className="tabular tracking-[0.1em]" aria-label="Step 1 of 2">
@@ -150,49 +158,30 @@ export function Welcome({ configured, onStart, onBrowse }: { configured: boolean
           <motion.p {...rise(2)} className="mt-2 text-[15.5px] text-sub">
             Create an account or sign in to continue.
           </motion.p>
+            </>
+          ) : null}
 
-          <motion.div {...rise(3)} className="mt-6 flex flex-col gap-2.5 lg:mt-7">
+          <motion.div {...rise(3)} className={at === "methods" ? "mt-6 flex flex-col gap-2.5 lg:mt-7" : "flex flex-col gap-2.5"}>
+            {/* Our own screens, on Privy's whitelabel hooks. They may only
+                mount when Privy is configured: with no app id the provider
+                renders outside PrivyProvider and those hooks throw. */}
             {configured ? (
-              <>
-                <PillButton size="lg" onClick={() => onStart("google")}>
-                  <UserCircle size={20} weight="fill" aria-hidden="true" />
-                  Continue with Google
-                </PillButton>
-                {publicConfig.privyApple ? (
-                  <PillButton variant="secondary" size="lg" onClick={() => onStart("apple")}>
-                    <UserCircle size={20} aria-hidden="true" />
-                    Continue with Apple
-                  </PillButton>
-                ) : null}
-                <p className="my-1 flex items-center gap-3 text-[12.5px] text-sub">
-                  <span className="h-px flex-1" style={{ background: "var(--line)" }} aria-hidden="true" />
-                  or continue with
-                  <span className="h-px flex-1" style={{ background: "var(--line)" }} aria-hidden="true" />
-                </p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <PillButton variant="secondary" size="lg" onClick={() => onStart("email")}>
-                    <EnvelopeSimple size={20} aria-hidden="true" />
-                    Email
-                  </PillButton>
-                  <PillButton variant="secondary" size="lg" onClick={() => onStart("passkey")}>
-                    <Fingerprint size={20} aria-hidden="true" />
-                    Passkey
-                  </PillButton>
-                </div>
-              </>
+              <SignInFlow onBrowse={onBrowse} onStep={setAt} />
             ) : (
-              <p className="rounded-2xl px-3 py-2 text-center text-[13px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
-                Sign-in is unavailable right now.
-              </p>
+              <>
+                <p className="rounded-2xl px-3 py-2 text-center text-[13px]" style={{ background: "var(--chip-gold-bg)", color: "var(--gold-text)" }}>
+                  Sign-in is unavailable right now.
+                </p>
+                <button
+                  type="button"
+                  onClick={onBrowse}
+                  className="press min-h-12 rounded-full text-[15.5px] font-semibold"
+                  style={{ color: "var(--accent)" }}
+                >
+                  Explore without an account <span aria-hidden="true">&#8599;</span>
+                </button>
+              </>
             )}
-            <button
-              type="button"
-              onClick={onBrowse}
-              className="press min-h-12 rounded-full text-[15.5px] font-semibold"
-              style={{ color: "var(--accent)" }}
-            >
-              Explore without an account <span aria-hidden="true">&#8599;</span>
-            </button>
 
             <span className="mt-3 h-px w-full" style={{ background: "var(--line)" }} aria-hidden="true" />
 

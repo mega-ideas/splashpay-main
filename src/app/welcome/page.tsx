@@ -17,7 +17,6 @@ export default function WelcomePage() {
   return (
     <Welcome
       configured={wallet.configured}
-      onStart={wallet.login}
       onBrowse={() => {
         rememberBrowsing();
         router.push("/");

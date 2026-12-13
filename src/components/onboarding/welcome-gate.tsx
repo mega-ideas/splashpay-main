@@ -32,7 +32,6 @@ export function WelcomeGate() {
   return (
     <Welcome
       configured
-      onStart={wallet.login}
       onBrowse={() => {
         rememberBrowsing();
         setBrowsing(true);
