@@ -50,6 +50,13 @@ const serverEnv: Record<string, string> = {
   COINGECKO_API_PLAN: "demo",
   // SC Shariah rulings on, whatever .env.local holds.
   SHARIAH_SCREENING_ENABLED: "true",
+  // Perpetuals off, whatever .env.local holds. The demo build turns them on,
+  // and the suite asserts the flag-off shape - that /trade is the Trade home,
+  // that Perpetual and /api/perps are 404s, that no coin offers a perps
+  // button. Pinning it here keeps those tests about the code rather than
+  // about whoever's machine is running them.
+  PERPS_ENABLED: "false",
+  NEXT_PUBLIC_PERPS_ENABLED: "false",
   // Empty so the webhook answers "not set up" whatever .env.local holds.
   HELIUS_WEBHOOK_SECRET: "",
   // A throwaway admin made for this run (fixtures/admin.ts): public address
