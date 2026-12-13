@@ -97,7 +97,11 @@ test("Coins: everything by default, Shariah chips on the ruled ones, and the SC 
   await page.goto("/market");
   // The list opens unfiltered: screening is a choice, not the shape of the market.
   await expect(page.getByRole("button", { name: "Which list: All" })).toBeVisible();
-  expect(asked[0]).toBe("segment=top&vs=myr");
+  // Poll rather than read once: the picker can paint before the fetch it
+  // triggered has been recorded, and did on a dark run once the nav started
+  // loading its own icons. What matters is the query the list asks for, not
+  // whether it had landed by the time the button appeared.
+  await expect.poll(() => asked[0], { message: "first coins query" }).toBe("segment=top&vs=myr");
 
   const rows = page.getByRole("region", { name: "Coin list" }).getByRole("listitem");
   await expect(rows).toHaveCount(6);

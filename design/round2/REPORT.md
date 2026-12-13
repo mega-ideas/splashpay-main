@@ -153,13 +153,18 @@ guesswork.)
 1. **The RM5 mainnet smoke test**, which gates everything else.
 2. **Split the table** (D53) and **Pay from Earn** (D52), the two P1 items
    marked must-ship.
-3. **The Scan hero**, if the drawn QR is ever wanted there. It is drawn and in
-   the repo; the hero is a solid accent circle, and glass on solid reads as a
-   blob. See `design/brand/NAV-ICON-PROMPT.md`.
-
 Done since this report was first written: the eight nav icons were drawn and
-seven are in the nav (five tabs and both mode buttons), and the full E2E suite
-has now been run.
+all eight are in the nav - five tabs, both mode buttons, and the Scan hero -
+and the full E2E suite has now been run twice.
+
+The icons forced one token decision worth recording. A drawn icon carries its
+own colour, so it cannot sit on a solid field of that same colour: on
+`--accent` the blue-violet glass loses its brackets. The mode buttons dropped
+`mode-btn-tile` and became the button face themselves; the Scan hero kept its
+chip but changed the fill to `--accent-soft`, with a solid `--accent` active
+ring. Five fills were compared on the real nav surface in both schemes -
+`design/round2/scan-hero-options.png`. The cost is that Scan is no longer the
+one block of solid accent in the bar, so the hero is quieter than it was.
 
 ---
 

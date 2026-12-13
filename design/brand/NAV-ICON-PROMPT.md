@@ -125,15 +125,15 @@ content.
 
 All eight were drawn and are in `public/nav/`, normalised at build time: each
 one trimmed to its alpha bounds and re-padded so a house and a pair of candles
-end up the same optical size, 128x128 PNG with real transparency.
-
-Five are in the nav:
+end up the same optical size, 128x128 PNG with real transparency. All eight
+are in the nav.
 
 | File | Where |
 |---|---|
 | `nav-home.png` | Pay tab |
 | `nav-earn.png` | Pay tab |
 | `nav-card.png` | Pay tab |
+| `nav-scan.png` | the hero chip |
 | `nav-perps.png` | Trade tab, with PERPS_ENABLED |
 | `nav-markets.png` | Trade tab |
 | `nav-trade.png` | the round mode button, seen from Pay |
@@ -144,12 +144,22 @@ they **replace** the solid `mode-btn-tile` rather than sitting inside it. Put
 on the tile they read as a blue square with a speck of amber: a glass icon on
 a solid accent field has nothing to be translucent against.
 
-`nav-scan.png` is drawn and kept, but is **not** in the nav. Scan is the lit
-hero - a 36px solid accent circle with a white filled glyph - and it is the
-one solid, lit thing in the bar. The same mud problem applies, harder: the
-drawn QR is blue-violet glass on a blue circle. The hero keeps its white
-Phosphor glyph. If the hero ever stops being a filled circle, the art is
-already there.
+Scan took the same lesson a step further. It is the hero - a 36px chip, the
+one raised thing in the bar - and on a solid `--accent` fill the drawn QR's
+brackets vanished into the blue, leaving only the amber bar. Five fills were
+compared on the real nav surface in both schemes
+(`design/round2/scan-hero-options.png`): solid accent with the old white
+glyph; solid accent with the art; `--accent-soft` with the art; `--surface`
+with the art; and the bare art with no chip.
+
+`--accent-soft` won. It gives the glass something to read against and keeps
+Scan in the accent family in both schemes - pale blue in light, deep navy in
+dark - without inventing a colour. The active ring goes solid `--accent`,
+because a soft ring on a soft chip is no ring at all.
+
+The honest cost: Scan is no longer the one block of solid accent in the bar.
+Its prominence now comes from the chip and from the icon's own colour rather
+than from a field of blue, so the hero is quieter than it was.
 
 Collect has no drawn icon and keeps Phosphor; it is behind a flag and off.
 

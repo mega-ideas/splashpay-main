@@ -41,7 +41,7 @@ const NAV_ICON = 26;
 /** Pay mode: the four things people do most, with Scan lit. Trade sits apart on the right. */
 const PAY: Item[] = [
   { href: "/", label: "Home", Icon: House, img: "/nav/nav-home.png", match: (p) => p === "/" },
-  { href: "/scan", label: "Scan", ariaLabel: "Scan to pay", Icon: QrCode, match: (p) => p.startsWith("/scan"), hero: true },
+  { href: "/scan", label: "Scan", ariaLabel: "Scan to pay", Icon: QrCode, img: "/nav/nav-scan.png", match: (p) => p.startsWith("/scan"), hero: true },
   { href: "/grow", label: "Earn", Icon: Plant, img: "/nav/nav-earn.png", match: (p) => p.startsWith("/grow") },
   { href: "/card", label: "Card", Icon: CreditCard, img: "/nav/nav-card.png", match: (p) => p.startsWith("/card") },
 ];
@@ -121,18 +121,24 @@ function Tabs({ items, pathname, mode, reduce }: { items: Item[]; pathname: stri
                 />
               ) : null}
               {hero ? (
-                // Scan: a 36 px accent circle with a white filled icon; on /scan a 3 px soft ring marks it active.
-                // Deliberately not a drawn icon. The hero is the one solid,
-                // lit thing in the bar, and the drawn set is blue-violet
-                // glass - on a solid accent circle it reads as a blue blob at
-                // 22 px. public/nav/nav-scan.png is drawn and kept, for if
-                // the hero ever stops being a filled circle.
+                // Scan: a 36 px chip, still the one raised thing in the bar;
+                // on /scan a 3 px ring marks it active.
+                //
+                // The fill is --accent-soft, not solid --accent, because the
+                // drawn icon is blue-violet glass: on a solid accent circle
+                // the brackets disappear into the blue and only the amber bar
+                // survives. Soft accent gives the glass something to read
+                // against and keeps Scan in the accent family in both schemes
+                // - pale blue in light, deep navy in dark. The active ring
+                // goes solid for the same reason: a soft ring on a soft chip
+                // is no ring at all. Five fills were compared on the real nav
+                // surface; design/round2/scan-hero-options.png is that sheet.
                 <span
                   className="nav-icon relative grid h-9 w-9 place-items-center rounded-full"
-                  style={{ background: "var(--accent)", color: "var(--btn-primary-text)", boxShadow: active ? "0 0 0 3px var(--accent-soft)" : undefined }}
+                  style={{ background: "var(--accent-soft)", boxShadow: active ? "0 0 0 3px var(--accent)" : undefined }}
                   aria-hidden="true"
                 >
-                  <Icon size={20} weight="fill" />
+                  {img ? <Image src={img} alt="" width={NAV_ICON} height={NAV_ICON} className="h-6 w-6" /> : <Icon size={20} weight="fill" />}
                 </span>
               ) : (
                 img ? (
