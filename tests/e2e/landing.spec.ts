@@ -101,3 +101,45 @@ test("landing: an Earn & Invest card opens a panel carrying its own warning", as
   // Nothing in the section promises a product that does not exist.
   await expect(page.locator("#invest")).not.toContainText("Shariah compliant");
 });
+
+// The app follows the screen it is opened on. Below 1024px it is the phone
+// layout it has always been: floating bottom nav, and Welcome stacked under
+// its stage. From 1024px up the side rail replaces the bottom nav and Welcome
+// splits into a brand panel plus a sign-in column. Both navigations stay in
+// the DOM and CSS picks one, so no destination can exist on a laptop and go
+// missing on a phone - that is what the link comparison below checks.
+test("the shell follows the viewport: side rail and split welcome on a wide screen", async ({ page }) => {
+  // --- phone ---
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/grow");
+  await expect(page.locator(".bottom-nav")).toBeVisible();
+  await expect(page.locator(".side-rail")).toBeHidden();
+  const phoneNav = await page.locator(".bottom-nav a").evaluateAll((a) => a.map((e) => e.getAttribute("href")).sort());
+
+  // --- desktop ---
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.locator(".side-rail")).toBeVisible();
+  await expect(page.locator(".bottom-nav")).toBeHidden();
+  // The rail marks where you are, so it is navigation and not a list of links.
+  await expect(page.locator('.side-rail a[aria-current="page"]')).toHaveText("Earn");
+  const railNav = await page.locator(".side-rail a").evaluateAll((a) => a.map((e) => e.getAttribute("href")).sort());
+  // The rail may add Markets-section entries the phone reaches elsewhere, but
+  // it must never drop one the bottom nav offers.
+  for (const href of phoneNav) expect(railNav).toContain(href);
+
+  // --- Welcome splits, and keeps every way in ---
+  await page.goto("/welcome");
+  const panel = page.locator("aside");
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText("Your money.");
+  await expect(page.getByRole("heading", { name: "Welcome to Splashz." })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Continue with Google/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Look around first" })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  // The panel is decoration for a wide screen; on a phone it must not take space.
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("button", { name: /Continue with Google/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Look around first" })).toBeVisible();
+  expect(await page.evaluate(() => document.body.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});

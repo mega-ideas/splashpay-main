@@ -219,18 +219,62 @@ export function Welcome({ configured, onStart, onBrowse }: { configured: boolean
       aria-modal="true"
       aria-labelledby="welcome-title"
     >
-      <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col pb-[calc(20px+env(safe-area-inset-bottom))]">
-        <Stage />
+      {/* From 1024px the screen splits: the pitch moves into a brand panel on
+          the left and the right column carries only the sign-in. Below that
+          it is one column and the panel is not rendered at all, so a phone
+          never pays for it. */}
+      <div className="min-h-dvh lg:grid lg:grid-cols-[1.18fr_1fr]">
+        <aside
+          className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12"
+          style={{ background: "var(--welcome-panel)", color: "var(--welcome-panel-text)" }}
+        >
+          <div className="flex items-center gap-3">
+            <SplashzMark size={34} />
+            <span className="text-[25px] font-bold tracking-[-0.03em]">Splashz</span>
+          </div>
 
-        <div className="flex flex-1 flex-col px-5">
-          <motion.h1 {...rise(0)} id="welcome-title" className="mt-6 text-[32px] font-bold leading-[1.05] tracking-[-0.035em]">
-            Your money, in your own wallet.
+          <div className="relative z-10 max-w-[600px]">
+            <p className="flex items-center gap-2.5 text-[12.5px] font-bold uppercase tracking-[0.16em]">
+              <span className="h-2 w-2 rounded-full" style={{ background: "var(--welcome-pop)" }} aria-hidden="true" />
+              A wallet for real life
+            </p>
+            <p className="mt-5 text-[clamp(44px,4.4vw,68px)] font-bold leading-[0.98] tracking-[-0.045em]">
+              Your money.
+              <br />
+              Your <span style={{ color: "var(--welcome-pop)" }}>moves.</span>
+            </p>
+            <p className="mt-6 max-w-[27ch] text-[17px] leading-relaxed opacity-90">
+              Pay, send and grow your money. All in the wallet you own.
+            </p>
+          </div>
+
+          {/* The mark again, oversized and bled off the corner as a watermark.
+              aria-hidden: the wordmark above already names the brand. */}
+          <div className="pointer-events-none absolute -bottom-24 -right-24 opacity-20" aria-hidden="true">
+            <SplashzMark size={460} />
+          </div>
+
+          <p className="relative z-10 text-[13px] font-semibold opacity-80">Built for everyday money · Southeast Asia</p>
+        </aside>
+
+        <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col pb-[calc(20px+env(safe-area-inset-bottom))] lg:justify-center lg:px-10">
+          <div className="lg:hidden">
+            <Stage />
+          </div>
+
+        <div className="flex flex-1 flex-col px-5 lg:flex-none">
+          {/* The brand panel carries the pitch on a wide screen, so the right
+              column introduces itself instead of repeating it. */}
+          <motion.h1 {...rise(0)} id="welcome-title" className="mt-6 text-[32px] font-bold leading-[1.05] tracking-[-0.035em] lg:mt-0">
+            <span className="lg:hidden">Your money, in your own wallet.</span>
+            <span className="hidden lg:inline">Welcome to Splashz.</span>
           </motion.h1>
           <motion.p {...rise(1)} className="mt-2 text-[15.5px] text-sub">
-            Pay, send and grow with stablecoins on Solana. Splashz never holds your money.
+            <span className="lg:hidden">Pay, send and grow with stablecoins on Solana. Splashz never holds your money.</span>
+            <span className="hidden lg:inline">Create an account or sign in to continue. Splashz never holds your money.</span>
           </motion.p>
 
-          <motion.ul {...rise(2)} className="no-scrollbar -mx-5 mt-4 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
+          <motion.ul {...rise(2)} className="no-scrollbar -mx-5 mt-4 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1 lg:hidden">
             {POINTS.map((p) => (
               <li
                 key={p.title}
@@ -248,7 +292,7 @@ export function Welcome({ configured, onStart, onBrowse }: { configured: boolean
             ))}
           </motion.ul>
 
-          <motion.div {...rise(3)} className="mt-auto flex flex-col gap-2.5 pt-6">
+          <motion.div {...rise(3)} className="mt-auto flex flex-col gap-2.5 pt-6 lg:mt-7 lg:pt-0">
             {configured ? (
               <>
                 <PillButton size="lg" onClick={() => onStart("google")}>
@@ -261,6 +305,11 @@ export function Welcome({ configured, onStart, onBrowse }: { configured: boolean
                     Continue with Apple
                   </PillButton>
                 ) : null}
+                <p className="my-1 flex items-center gap-3 text-[12.5px] text-sub">
+                  <span className="h-px flex-1" style={{ background: "var(--line)" }} aria-hidden="true" />
+                  or continue with
+                  <span className="h-px flex-1" style={{ background: "var(--line)" }} aria-hidden="true" />
+                </p>
                 <div className="grid grid-cols-2 gap-2.5">
                   <PillButton variant="secondary" size="lg" onClick={() => onStart("email")}>
                     <EnvelopeSimple size={20} aria-hidden="true" />
@@ -285,6 +334,7 @@ export function Welcome({ configured, onStart, onBrowse }: { configured: boolean
               New or returning, it&apos;s the same sign-in. No ID needed to start.
             </p>
           </motion.div>
+        </div>
         </div>
       </div>
     </div>

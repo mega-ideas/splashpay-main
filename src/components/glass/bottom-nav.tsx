@@ -188,7 +188,7 @@ export function BottomNav({ collect = false }: { collect?: boolean }) {
   return (
     <nav
       aria-label={mode === "trade" ? "Trade" : "Main"}
-      className="fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[440px] px-[14px]"
+      className="bottom-nav fixed inset-x-0 bottom-[calc(22px+env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[440px] px-[14px]"
     >
       {/* A fade behind the nav, so page text never shows between the pill and the round button.
           It's positioned with a z-index, so the pills need one too (z-10) or the fade paints over

@@ -63,6 +63,16 @@
 
   /* The one accent: links, the Zeke button, action icons, focus. */
   --accent: #2463eb;
+  /* The pop on "moves." in the Welcome brand panel. That panel is painted
+     --accent, so the highlight has to read clear of blue; lime does, and it
+     is the one place Clean borrows from the Lime theme. Same value in dark:
+     the panel stays blue in both, so the contrast behind it never moves. */
+  --welcome-pop: #d8f52a;
+  /* The Welcome brand panel paints itself, rather than borrowing --accent:
+     --accent-text flips to near-black in dark, which stripped the white type
+     off the panel and left it unreadable. These two move together. */
+  --welcome-panel: #2463eb;
+  --welcome-panel-text: #ffffff;
   --accent-text: #ffffff;
   --accent-soft: #eaf1ff;
 
@@ -294,6 +304,11 @@
 }
 
 [data-theme="dark"] {
+  /* Deep teal in dark, so the panel stops being the brightest thing on a
+     night screen. The type stays white: the panel is dark in both.
+     --welcome-pop does not change - lime reads on both. */
+  --welcome-panel: #101c24;
+  --welcome-panel-text: #ffffff;
   color-scheme: dark;
 
   --bg-base: #050507;
@@ -486,6 +501,52 @@ body {
   max-width: 440px;
   min-height: 100dvh;
 }
+
+/* Desktop. The phone column is the design, but pinning every screen to
+   440px on a laptop left the app as a narrow strip in a field of empty
+   page. From 1024px up the frame opens out and the side rail replaces the
+   floating bottom nav; below that nothing changes, so the phone layout is
+   untouched. `--frame-pad` is what the rail reserves on the left. */
+/* The side rail itself: fixed to the viewport, scrolls with nothing. */
+.side-rail {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: max(0px, calc((100vw - 1180px) / 2));
+  z-index: 40;
+  width: var(--rail-w, 232px);
+  height: 100dvh;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px 14px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+.side-rail a {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 44px; padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 15px; font-weight: 600; color: var(--text);
+}
+.side-rail a[aria-current="page"] { background: var(--accent); color: var(--accent-text); }
+.side-rail a:not([aria-current="page"]):hover { background: var(--accent-soft); }
+.side-rail .rail-label {
+  margin: 18px 0 6px 12px; font-size: 10.5px; font-weight: 800;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--sub);
+}
+
+@media (min-width: 1024px) {
+  /* Only the frame widens here. The rail's own space is reserved by
+     `.with-rail` on the tab screens, never on the frame: Welcome and the
+     cafe table flow share this frame and have no rail, and padding it here
+     would shove them right against nothing. */
+  .app-frame { max-width: 1180px; }
+  .with-rail { padding-left: var(--rail-w, 232px); padding-bottom: 48px; }
+  .side-rail { display: flex; }
+  .bottom-nav { display: none; }
+}
+
+
 
 /* -------------------------------------------------------------- surfaces */
 
