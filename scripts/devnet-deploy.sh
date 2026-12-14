@@ -73,17 +73,24 @@ deployer="$(in_docker 'solana-keygen pubkey .keys/deployer.json' | tr -d '\r\n')
 # A program this size costs a few SOL of rent to deploy. The faucet hands out
 # small amounts and rate-limits hard, so ask repeatedly and stop as soon as
 # there is enough.
+# An upgradeable program reserves twice its own size, so a 429 KB build needs
+# about 2.21 SOL of rent plus fees and the temporary buffer account. 2.6 gives
+# headroom without asking the faucet for more than one grant's worth - the
+# whole reason the first version wanted 4 and then could not get it.
 say "2/7  Devnet SOL for the deployer"
 in_docker '
   set -e
   solana config set --url devnet >/dev/null
-  need=4
-  for i in $(seq 1 10); do
+  need=2.6
+  for i in $(seq 1 6); do
     bal=$(solana balance .keys/deployer.json --url devnet 2>/dev/null | cut -d" " -f1 || echo 0)
     ok=$(awk -v b="$bal" -v n="$need" "BEGIN{print (b+0>=n)?1:0}")
     if [ "$ok" = "1" ]; then echo "  balance: $bal SOL - enough"; exit 0; fi
     echo "  balance: $bal SOL, asking the faucet (try $i)"
-    solana airdrop 2 --keypair .keys/deployer.json --url devnet >/dev/null 2>&1 || true
+    # Show what the faucet says. Hiding this cost a diagnostic round once:
+    # ten identical "balance: 0" lines look like bad luck, where
+    # "rate limit reached" tells you to stop retrying and go to the web one.
+    solana airdrop 2 --keypair .keys/deployer.json --url devnet 2>&1 | sed "s/^/        /" || true
     sleep 3
   done
   bal=$(solana balance .keys/deployer.json --url devnet 2>/dev/null | cut -d" " -f1 || echo 0)
@@ -91,8 +98,11 @@ in_docker '
   if [ "$ok" != "1" ]; then
     echo ""
     echo "  The faucet would not give enough (have $bal SOL, need about $need)."
-    echo "  It rate-limits by IP. Either wait a few minutes and run this again,"
-    echo "  or paste this address into https://faucet.solana.com :"
+    echo "  The RPC faucet rate-limits by IP and does not recover quickly."
+    echo "  Fastest fix: the web faucet, which asks for a captcha, so a person"
+    echo "  has to do it. Paste this address into https://faucet.solana.com"
+    echo "  (pick devnet, ask for 5 SOL), then run this script again - it"
+    echo "  picks up exactly where it stopped:"
     echo ""
     echo "    DEPLOYER_ADDRESS_PLACEHOLDER"
     echo ""
