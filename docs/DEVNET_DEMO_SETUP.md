@@ -1,0 +1,113 @@
+# Devnet demo setup
+
+Who: Sebastian, with his own keys. Nothing here asks anyone to paste a key into a chat, an issue or this repo. Every on-chain step comes out of `pnpm mainnet:setup` as an **unsigned** transaction you check and sign in your own wallet. The script reads no keypair, signs nothing and sends nothing.
+
+Why: the hackathon demo needs a customer to scan a table QR and actually pay. Everything up to the chain works today. The chain leg does not, because the program isn't deployed.
+
+This is the devnet counterpart to [MAINNET_RUNBOOK.md](MAINNET_RUNBOOK.md). Same steps, smaller stakes, no real money. Read the runbook for mainnet; read this to get the demo moving.
+
+Status, 14 Dec 2026: **off-chain is done and verified; the chain leg is not started.**
+
+## What already works
+
+Checked on this machine today, not assumed:
+
+- **Kopi Corner is live** in the local database, settlement wallet `8S4Dm4xcu7TEuw4mRuETWEcZwGy8nrjXGsciFoUj2UCC`. The table QR opens the menu and the "isn't taking payments" banner is gone.
+- **Pricing works end to end.** `POST /api/orders/quote` for a RM 5.50 bill returns `ok`, priced at **1.317956 devnet USDC** from a live CoinGecko rate, not stale.
+- **No swap is in the path.** On devnet the settlement token is USDC and the pay token is USDC, so Jupiter isn't called. `settlementToken()` in `src/lib/solana/tokens.ts`. MYRC correctly reports "Not on devnet".
+- `ADMIN_WALLETS` holds two addresses, so Sky can approve shops at `http://localhost:3000/admin`. Admin 404s on any non-local host in a production build, by design (`src/proxy.ts`).
+- `FALLBACK_RPC_URL` is set to the public devnet endpoint so the setup script can read the chain. Replace it with a Helius devnet URL if the public one rate-limits you.
+
+## What blocks payment
+
+One thing, and it cascades. `NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID` is empty, so `programId()` in `src/server/orders.ts` throws before a transaction is built, and `checkShopWallet` reports:
+
+```
+shopWallet: { ok: false, detail: "Payments aren't switched on here yet" }
+```
+
+The setup script says the same thing when you run the check:
+
+```
+Set NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID (after `anchor keys sync` and deploy).
+```
+
+## Before you start
+
+- A **devnet** wallet with a few SOL for the deploy and rent. `solana airdrop` or the faucet.
+- Decide the **upgrade authority**. It signs `initialize` and is the program admin until `propose_admin` / `accept_admin` moves it.
+- Decide the **fee recipient**. The fee is 0 bps (`SPLASH_FEE_BPS` in `src/lib/shops.ts`), but `initialize` still needs an address you own.
+- Generate the **intent signer** offline: 32 random bytes, base64, for `SPLASH_INTENT_SIGNER_SECRET`. It holds no funds and can't move any — a customer still signs and pays. Keep it in your password manager and the server env only.
+
+## 1. Build and deploy
+
+1. Generate the program keypair **outside** `target/deploy/`. `scripts/anchor.sh` deletes keypairs in that folder after every build, on purpose.
+2. `anchor keys sync` with that keypair, so `declare_id!` in `programs/splash-pay/src/lib.rs` and `Anchor.toml` carry the real program ID. `Anchor.toml` currently holds the placeholder `SPLASHpay1111111111111111111111111111111111`, which has no known private key. Commit only the public ID.
+3. `pnpm program:build`, then `pnpm program:test`. Both run in `solanafoundation/anchor:v1.0.2` under Docker, so no local Solana toolchain is needed.
+4. Deploy to devnet with the upgrade authority.
+
+## 2. Environment
+
+In `.env.local` on the demo machine, and in Vercel if the demo is hosted:
+
+| Name | Value |
+|---|---|
+| `NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID` | the program ID from step 1 |
+| `SPLASH_INTENT_SIGNER_SECRET` | 32 bytes, base64, from above |
+| `NEXT_PUBLIC_SOLANA_CLUSTER` | `devnet` (already set) |
+| `FALLBACK_RPC_URL` | already set to the public devnet RPC; a Helius devnet URL is better |
+
+`NEXT_PUBLIC_*` values are fixed at build time. Rebuild and restart after changing one, or the old value stays baked in.
+
+## 3. On-chain setup
+
+Each command prints an unsigned transaction. Review it, sign it in your own wallet, send it. Run the check between steps.
+
+```
+pnpm mainnet:setup check --shop kopi-corner
+```
+
+The script reads `NEXT_PUBLIC_SOLANA_CLUSTER` and works on devnet; it only warns that the cluster isn't mainnet.
+
+**initialize** — once, by the upgrade authority. Needs `SPLASH_INTENT_SIGNER_SECRET` set, so the matching public key goes on-chain. The secret itself is never printed.
+
+```
+pnpm mainnet:setup tx initialize --admin <UPGRADE_AUTHORITY> --fee-recipient <ADDRESS>
+```
+
+**register_mint** — allowlist devnet USDC. On devnet the settlement token is USDC, so pass `--symbol USDC`, not MYRC.
+
+```
+pnpm mainnet:setup tx register-mint --admin <ADMIN> --symbol USDC
+```
+
+The devnet USDC mint `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` is a classic SPL Token mint, 6 decimals, and **has a freeze authority** (`CJtyoKSLrktozQzjERTiK3btQtiTK3nN4QrqGHLidyCT`, checked 14 Dec). The script already sends the `FREEZE_AUTHORITY` acknowledgement, so this needs no extra flag.
+
+**register_shop** — for the demo shop. This one transaction also opens ledger page 0.
+
+```
+pnpm mainnet:setup tx register-shop --admin <ADMIN> --shop kopi-corner \
+  --wallet 8S4Dm4xcu7TEuw4mRuETWEcZwGy8nrjXGsciFoUj2UCC --demo true
+```
+
+**shop-account** — the shop wallet needs a USDC token account before it can be paid. About 0.002 SOL rent, from whichever funded address you name as payer.
+
+```
+pnpm mainnet:setup tx shop-account --payer <ANY_FUNDED_ADDRESS> \
+  --wallet 8S4Dm4xcu7TEuw4mRuETWEcZwGy8nrjXGsciFoUj2UCC
+```
+
+## 4. Hand back
+
+Run `pnpm mainnet:setup check --shop kopi-corner` once more. Every line should pass except the cluster warning.
+
+After that, Sky needs no CLI:
+
+- shops created through `/business` are approved at `/admin` on localhost;
+- taking one **live** builds its `register_shop` transaction server-side, which the admin signs in their own wallet (`/api/admin/shops/[id]/onchain`). The server signs nothing.
+
+The payer wallet also needs devnet SOL and devnet USDC: `pnpm devnet:topup`, with `DEVNET_TOPUP_ADDRESSES` set. The USDC faucet needs a captcha, so that part is by hand.
+
+## What this does not cover
+
+Mainnet. None of this counts toward the RM5 mainnet smoke test, which no P0 flow has passed. Devnet proves the plumbing; it proves nothing about real money.
