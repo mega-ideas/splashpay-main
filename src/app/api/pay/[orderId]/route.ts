@@ -53,11 +53,20 @@ export async function OPTIONS() {
 export async function GET(req: Request, ctx: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await ctx.params;
   if (!ORDER_ID.test(orderId)) return say({ message: "Order not found." }, 404);
-  // The icon has to be an absolute URL the wallet can fetch, and this server
-  // answers on whatever host the QR was made for - localhost, a tunnel, the
-  // real domain - so take the origin from the request rather than a constant
-  // that would be wrong on two of those three.
-  const icon = new URL("/brand/splashz-swirl.webp", req.url).toString();
+  // The icon has to be an absolute URL the WALLET can fetch, on whatever host
+  // the QR was made for - a tunnel today, a real domain later.
+  //
+  // req.url is no good here: behind a proxy it carries the origin server's own
+  // URL, so through a tunnel it reads https://localhost:3000 and the wallet
+  // fetches a host that doesn't exist. The forwarded headers carry the public
+  // one. They come from the proxy and could be spoofed by a direct caller, but
+  // the worst that buys anyone is a wrong icon on their own screen - nothing
+  // here reads them to decide what gets paid.
+  const h = req.headers;
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  const origin = host ? `${proto}://${host}` : new URL(req.url).origin;
+  const icon = new URL("/brand/splashz-swirl.webp", origin).toString();
   // Deliberately flat: the label is the same for every order, so this answers
   // without a database read and gives a scanner nothing to enumerate.
   return say({ label: "Splashz", icon });

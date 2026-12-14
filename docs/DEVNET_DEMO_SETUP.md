@@ -17,6 +17,8 @@ Checked on this machine today, not assumed:
 - **No swap is in the path.** On devnet the settlement token is USDC and the pay token is USDC, so Jupiter isn't called. `settlementToken()` in `src/lib/solana/tokens.ts`. MYRC correctly reports "Not on devnet".
 - `ADMIN_WALLETS` holds two addresses, so Sky can approve shops at `http://localhost:3000/admin`. Admin 404s on any non-local host in a production build, by design (`src/proxy.ts`).
 - `FALLBACK_RPC_URL` is set to the public devnet endpoint so the setup script can read the chain. Replace it with a Helius devnet URL if the public one rate-limits you.
+- **Every command in section 3 runs.** Walked on 14 Dec with the placeholder program ID: `register-mint`, `register-shop` and `shop-account` each printed a real unsigned transaction, and `initialize` stopped on the missing intent signer with the message it should. Only the deploy itself is untried, because it needs your key.
+- **A bill can be paid two ways** (commit `5bbc438`): on the customer's own phone, or by a payment QR any wallet can scan. Both settle through the same program, the same intent and the same ledger bit. Section 5 has the one thing the QR needs that the rest doesn't.
 
 ## What blocks payment
 
@@ -69,6 +71,11 @@ pnpm mainnet:setup check --shop kopi-corner
 
 The script reads `NEXT_PUBLIC_SOLANA_CLUSTER` and works on devnet; it only warns that the cluster isn't mainnet.
 
+Two things worth knowing before you start pasting addresses:
+
+- **A shell value beats `.env.local`.** `NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID=<id> pnpm mainnet:setup check` works, so you can try the whole sequence before you commit anything to a file.
+- **Each `tx` is simulated and the result printed** as `Test run:`. `FAILED "InvalidAccountForFee"` just means the address you named as payer holds no devnet SOL — fund it and re-run. The transaction also carries a blockhash that dies in about 60–90 seconds, so sign it when you print it, not later.
+
 **initialize** — once, by the upgrade authority. Needs `SPLASH_INTENT_SIGNER_SECRET` set, so the matching public key goes on-chain. The secret itself is never printed.
 
 ```
@@ -107,6 +114,17 @@ After that, Sky needs no CLI:
 - taking one **live** builds its `register_shop` transaction server-side, which the admin signs in their own wallet (`/api/admin/shops/[id]/onchain`). The server signs nothing.
 
 The payer wallet also needs devnet SOL and devnet USDC: `pnpm devnet:topup`, with `DEVNET_TOPUP_ADDRESSES` set. The USDC faucet needs a captcha, so that part is by hand.
+
+## 5. The payment QR needs HTTPS
+
+The QR is a Solana Pay transaction request, and the spec says a wallet must reject a link that isn't an absolute **HTTPS** URL. So the QR works from the Cloudflare tunnel or a real domain, and not from `http://localhost`. The on-phone button is unaffected.
+
+Two consequences for the demo:
+
+- Start the tunnel **before** showing a payment QR, and let the app build the code from the tunnel's own hostname. The code carries whatever host the page was served from.
+- Cloudflare quick tunnels get a **new hostname every start**, so a QR made under an old tunnel is dead. Printed table cards have the same problem: `design/demo-qr/` holds one made for a tunnel that no longer exists, so regenerate it against the live hostname on the day.
+
+A wallet scanning the code calls `GET /api/pay/<orderId>` for the name and icon, then `POST` with its own account to get the transaction. The server signs the intent, never the transaction; the scanning wallet pays from its own balance.
 
 ## What this does not cover
 
