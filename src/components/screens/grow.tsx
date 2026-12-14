@@ -96,9 +96,13 @@ export function GrowScreen() {
             href: "/grow/stake",
             kicker: "Staking",
             title: "Stake SOL",
-            // Every rate in the app says "variable" (CLAUDE.md). Without a
-            // rate there is no figure to qualify, so the body just names it.
-            body: stakeRate ? `${stakeRate} a year, variable` : "As JupSOL",
+            // Every rate in the app says "variable" (CLAUDE.md), and
+            // stakeRateShort already ends that way - "5.19% a year,
+            // variable" - so this takes it as it comes. It used to add the
+            // same words again, and the tile read "a year, variable a year,
+            // variable". Without a rate there is no figure to qualify, so
+            // the body just names the thing.
+            body: stakeRate ?? "As JupSOL",
             art: "swap",
             tone: "mint",
           },
