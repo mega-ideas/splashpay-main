@@ -17,12 +17,14 @@
 // itself is never printed.
 
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import {
   AccountRole,
   address,
   appendTransactionMessageInstructions,
   compileTransaction,
+  createKeyPairSignerFromBytes,
   createSolanaRpc,
   createTransactionMessage,
   getAddressDecoder,
@@ -34,6 +36,8 @@ import {
   pipe,
   setTransactionMessageFeePayer,
   setTransactionMessageLifetimeUsingBlockhash,
+  signTransactionMessageWithSigners,
+  type KeyPairSigner,
   type Address,
   type Instruction,
 } from "@solana/kit";
@@ -296,7 +300,136 @@ async function tx(step: string) {
   }
 }
 
+// ---- devnet-apply ---------------------------------------------------------------
+
+/**
+ * Read a Solana CLI keypair file (the 64-byte JSON array `solana-keygen`
+ * writes) and turn it into a signer. Only devnet-apply calls this, and only
+ * on a key the operator made for the demo. The bytes never leave this
+ * process and are never printed.
+ */
+async function loadKeypair(path: string): Promise<KeyPairSigner> {
+  const raw = await readFile(path, "utf8").catch(() => fail(`No keypair at ${path}.`));
+  let bytes: Uint8Array;
+  try {
+    const parsed = JSON.parse(raw) as number[];
+    if (!Array.isArray(parsed) || parsed.length !== 64) throw new Error("not 64 bytes");
+    bytes = Uint8Array.from(parsed);
+  } catch {
+    return fail(`${path} isn't a Solana CLI keypair (a JSON array of 64 numbers).`);
+  }
+  return createKeyPairSignerFromBytes(bytes);
+}
+
+/** Sign one transaction with that key and wait for it to confirm. */
+async function signAndSend(signer: KeyPairSigner, instructions: Instruction[]): Promise<string> {
+  const { value: latest } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
+  const msg = pipe(
+    createTransactionMessage({ version: 0 }),
+    (m) => setTransactionMessageFeePayer(signer.address, m),
+    (m) => setTransactionMessageLifetimeUsingBlockhash(latest, m),
+    (m) => appendTransactionMessageInstructions(instructions, m),
+  );
+  const signed = await signTransactionMessageWithSigners(msg);
+  const wire = getBase64EncodedWireTransaction(signed);
+
+  // Simulate first: a clear error here beats a failed signature on-chain.
+  const sim = await rpc.simulateTransaction(wire, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true }).send();
+  if (sim.value.err !== null) {
+    for (const l of (sim.value.logs ?? []).slice(-10)) console.log(`      ${l}`);
+    fail(`Test run failed: ${JSON.stringify(sim.value.err, (_, v) => (typeof v === "bigint" ? Number(v) : v))}`);
+  }
+
+  const sig = await rpc.sendTransaction(wire, { encoding: "base64", preflightCommitment: "confirmed" }).send();
+  for (let i = 0; i < 40; i++) {
+    const st = await rpc.getSignatureStatuses([sig]).send();
+    const got = st.value[0];
+    if (got?.err) fail(`Transaction ${sig} failed: ${JSON.stringify(got.err, (_, v) => (typeof v === "bigint" ? Number(v) : v))}`);
+    if (got?.confirmationStatus === "confirmed" || got?.confirmationStatus === "finalized") return sig;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return fail(`Transaction ${sig} didn't confirm in 40 s.`);
+}
+
+/**
+ * Run the whole setup in one go, signing with a local keypair file.
+ *
+ * DEVNET ONLY, and the guard is the point of the command, not decoration.
+ * Everything above prints an unsigned transaction precisely so that a human
+ * reads it and signs it in their own wallet; that is how real money should
+ * always be moved, and the mainnet runbook keeps it that way. This exists
+ * because a devnet demo needs the same six transactions with throwaway keys
+ * and free SOL, and doing that by hand six times before a deadline is how
+ * mistakes get made.
+ *
+ * If you are reading this because you want to point it at mainnet: don't.
+ * Use `tx` and sign each one yourself.
+ */
+async function devnetApply() {
+  if (cluster !== "devnet") {
+    fail(`devnet-apply refuses to run on ${cluster}. Real money goes through \`tx\`, signed by hand. See docs/MAINNET_RUNBOOK.md.`);
+  }
+
+  const keypairPath = need("keypair");
+  const signer = await loadKeypair(keypairPath);
+  const admin = signer.address;
+  const slug = arg("shop") ?? "kopi-corner";
+  const wallet = arg("wallet") ?? process.env.DEMO_SHOP_WALLET ?? fail("Set DEMO_SHOP_WALLET or pass --wallet.");
+  const intentSigner = intentSignerFromEnv() ?? fail("Set SPLASH_INTENT_SIGNER_SECRET first.");
+  const settle = settlementToken(cluster);
+  const shop = await shopPda(programId, shopIdFromSlug(slug));
+
+  console.log(`\nApplying setup on devnet as ${admin}`);
+  console.log(`  program ${programId}`);
+  console.log(`  shop    ${slug} -> ${wallet}\n`);
+
+  // Each step says how to tell it is already done, so re-running is safe:
+  // the demo gets re-run, interrupted and re-run again, and a step that
+  // blows up on "already exists" would make that painful.
+  const steps: Array<{ name: string; done: () => Promise<boolean>; ixs: () => Promise<Instruction[]> }> = [
+    {
+      name: "initialize",
+      done: async () => Boolean(await readAccount(await configPda(programId))),
+      ixs: async () => [await initializeIx(admin, intentSigner, address(arg("fee-recipient") ?? admin))],
+    },
+    {
+      name: `register_mint(${settle.symbol})`,
+      done: async () => Boolean(await readAccount(await mintRulePda(programId, address(settle.mint)))),
+      ixs: async () => [
+        await registerMintIx(admin, address(settle.mint), address(settle.tokenProgram), MIN_MAX_PAYMENT_MYRC, RISK_FREEZE_AUTHORITY),
+      ],
+    },
+    {
+      name: `register_shop(${slug}) + open_ledger_page(0)`,
+      done: async () => Boolean(await readAccount(shop)),
+      ixs: async () => [
+        await registerShopInstruction({ programId, admin, shopId: shopIdFromSlug(slug), settlementWallet: address(wallet), feeBps: 0, isDemo: true }),
+        await openLedgerPageInstruction({ programId, admin, shop, page: 0 }),
+      ],
+    },
+    {
+      name: `${settle.symbol} token account for the shop wallet`,
+      done: async () =>
+        Boolean(await readAccount(await associatedTokenAddress(address(wallet), address(settle.mint), address(settle.tokenProgram)))),
+      ixs: async () => [await createAtaIx(admin, address(wallet), address(settle.mint), address(settle.tokenProgram))],
+    },
+  ];
+
+  for (const st of steps) {
+    if (await st.done()) {
+      console.log(`  skip  ${st.name} - already done`);
+      continue;
+    }
+    const sig = await signAndSend(signer, await st.ixs());
+    console.log(`  sent  ${st.name}\n        ${sig}`);
+  }
+
+  console.log("");
+  await check();
+}
+
 const [cmd, step] = process.argv.slice(2);
 if (cmd === "check") await check();
 else if (cmd === "tx" && step) await tx(step);
-else fail("Usage: pnpm mainnet:setup check [--shop <slug>] | tx <step> [...]. See the top of scripts/mainnet-setup.ts.");
+else if (cmd === "devnet-apply") await devnetApply();
+else fail("Usage: pnpm mainnet:setup check [--shop <slug>] | tx <step> [...] | devnet-apply --keypair <file>. See the top of scripts/mainnet-setup.ts.");

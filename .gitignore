@@ -19,6 +19,9 @@ test-ledger/
 # Never commit keypairs of any kind.
 *-keypair.json
 id.json
+# Where scripts/devnet-deploy.sh puts the throwaway devnet deployer and
+# program keys. *-keypair.json above would not catch these names.
+.keys/
 
 # Local tooling
 .pnpm-store/
