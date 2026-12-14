@@ -13,6 +13,7 @@ import { CandleChart, ChartAttribution, type ChartMode } from "@/components/mark
 import { ChartFullScreen } from "@/components/market/chart-fullscreen";
 import { CoinBadge } from "@/components/market/coin-badge";
 import { About, CoinLinks, KeyStats, ShariahCard } from "@/components/market/coin-profile";
+import { TokenCheckCard } from "@/components/token-check/token-check-card";
 import { PerpsSheet } from "@/components/market/perps-sheet";
 import { publicConfig } from "@/lib/config";
 import { PriceSource } from "@/components/market/price-source";
@@ -197,6 +198,17 @@ export function CoinDetailScreen({
           </div>
 
           <KeyStats d={d} />
+
+          {/* What the checks say about the token, above the ways to buy it:
+              the point of a check is to be read before the money moves. The
+              mint comes from the coin response the page already has, rather
+              than a second CoinGecko call that the tests could not stub. */}
+          {d.jupiter?.mint ? (
+            <div data-rise>
+              <TokenCheckCard mint={d.jupiter.mint} />
+            </div>
+          ) : null}
+
           <About name={d.name} profile={d.profile} />
           <ShariahCard shariah={d.shariah} />
           <CoinLinks profile={d.profile} />
