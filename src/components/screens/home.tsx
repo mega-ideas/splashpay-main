@@ -25,6 +25,7 @@ import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";
 import { ActionTile, SectionHead } from "@/components/prism/tiles";
 import { NetworkChip } from "@/components/shell/judge-chip";
+import { ActivityButton } from "@/components/shell/activity-button";
 import { ZekeButton } from "@/components/shell/zeke-button";
 import { ZekeFace } from "@/components/zeke/zeke-face";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
@@ -522,6 +523,8 @@ export function HomeScreen() {
             </span>
           </Link>
           <NetworkChip />
+          {/* The standing pair, same place as every tab header (15 Dec). */}
+          <ActivityButton />
           <ZekeButton />
         </header>
 

@@ -1,11 +1,17 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Splashz white fintech (D45). Every colour is a token; components never
-   use hex. White cards on a light grey page with a soft accent glow at the
-   top, flat icon tiles, one accent colour, big amounts with small dimmed
-   decimals. Light is Clean (the default); [data-theme="dark"] is near-black
-   with the same blue glow.
+   Splashz white fintech (D45), containers pass (15 Dec). Every colour is a
+   token; components never use hex.
+
+   The page is white and the CONTAINER is the tinted one - the reverse of the
+   first pass, and the single change that makes the look read. A card is a
+   soft grey block with no border and no shadow; anything inset inside it
+   (rows, inputs, icon tiles) goes back to white. Flat icon tiles, one accent
+   colour, big amounts with small dimmed decimals, no page glow.
+
+   Light is Clean (the default); [data-theme="dark"] is near-black, where the
+   same relationship already held: the container is lighter than the page.
 
    Class names (.glass, .orb, .glass-sheet) are kept so every screen picks up
    the look; they draw solid white surfaces and flat tiles.
@@ -14,12 +20,12 @@
 :root {
   color-scheme: light;
 
-  --bg-base: #eef0fa;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(96, 150, 255, 0.42), transparent 72%);
-  --surface: #ffffff;
-  --surface-2: #f4f5f8; /* inset rows, inputs, quiet panels */
-  --tile: #f1f2f5; /* flat icon tiles */
-  --well-strong: #eceef2; /* chips, segmented controls */
+  --bg-base: #ffffff; /* the page */
+  --page-glow: none;
+  --surface: #f1f3f7; /* the container: a card is the tinted block, not the page */
+  --surface-2: #ffffff; /* inset rows, inputs, quiet panels: back to white */
+  --tile: #ffffff; /* flat icon tiles, white on the container */
+  --well-strong: #e4e7ee; /* chips, segmented controls: a step down from the container */
   --border: rgba(16, 24, 40, 0.06);
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 16px rgba(16, 24, 40, 0.05);
   --sheet: #ffffff;
@@ -34,7 +40,7 @@
   --text: #0b0f17;
   --text-sub: #5f6672; /* 5.9:1 on white */
   --text-faint: rgba(11, 15, 23, 0.58); /* 4.7:1: placeholders are text too */
-  --line: #eef0f3;
+  --line: #e2e5ec; /* dividers inside a container, so they clear --surface */
 
   --btn-primary: #2463eb;
   --btn-primary-text: #ffffff;
@@ -106,8 +112,8 @@
   --tile-ink: #101828; /* 15.3:1 on the lightest of them */
   --tile-sub: #46506a; /* 7.4:1 */
 
-  --nav-bg: rgba(255, 255, 255, 0.88);
-  --nav-ind: #f0f1f4;
+  --nav-bg: #ffffff;
+  --nav-ind: var(--accent-soft);
 
   --radius-card: 24px;
   --radius-sheet: 34px;
@@ -171,7 +177,8 @@
   --radius-card: 26px;
   --radius-btn: 999px;
   --radius-tile: 14px;
-  --bg-base: #eff3ea;
+  --bg-base: #ffffff;
+  --surface: #eff3ea; /* this theme's tint is its container */
   --text: #0c2f27;
   --text-sub: #5f6672;
   --accent: #0c2f27;
@@ -193,7 +200,8 @@
   --radius-card: 20px;
   --radius-btn: 999px;
   --radius-tile: 12px;
-  --bg-base: #f4f5f7;
+  --bg-base: #ffffff;
+  --surface: #f4f5f7; /* this theme's tint is its container */
   --text: #0e1013;
   --text-sub: #5f6672;
   --accent: #5b5bf7;
@@ -217,7 +225,8 @@
   --radius-card: 22px;
   --radius-btn: 18px;
   --radius-tile: 14px;
-  --bg-base: #f6f3f1;
+  --bg-base: #ffffff;
+  --surface: #f6f3f1; /* this theme's tint is its container */
   --text: #2b1e1a;
   --text-sub: #5f6672;
   --accent: #c93a2f;
@@ -227,7 +236,7 @@
   /* White on coral is 3.08:1, so the button text is dark. */
   --btn-primary: #ff5a4e;
   --btn-primary-text: #2b1e1a;
-  --page-glow: radial-gradient(90% 26% at 50% -6%, rgba(255, 90, 78, 0.2), transparent 70%);
+  --page-glow: none;
   --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(255, 179, 107, 0.9), transparent 60%), linear-gradient(135deg, #ff5a4e, #c2304f 55%, #2b1e1a);
   --card-shadow: 0 22px 40px rgba(201, 58, 47, 0.28);
 }
@@ -250,7 +259,8 @@
   --radius-sheet: 24px;
   --radius-btn: 14px;
   --radius-tile: 12px;
-  --bg-base: #f4f3ee;
+  --bg-base: #ffffff;
+  --surface: #f4f3ee; /* this theme's tint is its container */
   --text: #111520;
   --text-sub: #5a6070;
   --accent: #245bfa; /* 4.8:1 on the page */
@@ -259,7 +269,7 @@
   --accent-soft: #e3ebff;
   --btn-primary: #245bfa;
   --btn-primary-text: #ffffff;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(36, 91, 250, 0.26), transparent 72%);
+  --page-glow: none;
   --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(224, 248, 79, 0.65), transparent 58%),
     linear-gradient(135deg, #245bfa, #1733a8);
   --card-shadow: 0 22px 40px rgba(36, 91, 250, 0.26);
@@ -274,7 +284,8 @@
   --radius-sheet: 18px;
   --radius-btn: 10px;
   --radius-tile: 8px;
-  --bg-base: #f4f6ef;
+  --bg-base: #ffffff;
+  --surface: #f4f6ef; /* this theme's tint is its container */
   --text: #102d2a;
   --text-sub: #566560;
   --accent: #007f67; /* 4.6:1 on the page */
@@ -298,7 +309,8 @@
   --radius-sheet: 16px;
   --radius-btn: 10px;
   --radius-tile: 7px;
-  --bg-base: #f1f2eb;
+  --bg-base: #ffffff;
+  --surface: #f1f2eb; /* this theme's tint is its container */
   --text: #171821;
   --text-sub: #5c5f6b;
   --accent: #5b4bd6; /* lime is 1.1:1 here, so links take the violet: 5.5:1 */
@@ -307,7 +319,7 @@
   --accent-soft: #eceaff;
   --btn-primary: #d8f744;
   --btn-primary-text: #171821; /* 14.6:1 */
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(216, 247, 68, 0.5), transparent 72%);
+  --page-glow: none;
   --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(216, 247, 68, 0.85), transparent 56%),
     linear-gradient(135deg, #2c2a5e, #15151f);
   --card-shadow: 0 22px 40px rgba(23, 24, 33, 0.3);
@@ -322,7 +334,8 @@
   --radius-sheet: 32px;
   --radius-btn: 999px;
   --radius-tile: 20px;
-  --bg-base: #f9f6ff;
+  --bg-base: #ffffff;
+  --surface: #f9f6ff; /* this theme's tint is its container */
   --text: #252039;
   --text-sub: #625c77;
   --accent: #7756de; /* 4.7:1 on the page */
@@ -331,7 +344,7 @@
   --accent-soft: #efe9ff;
   --btn-primary: #7756de;
   --btn-primary-text: #ffffff;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(119, 86, 222, 0.28), transparent 72%);
+  --page-glow: none;
   --card-bg: radial-gradient(70% 90% at 92% 0%, rgba(255, 128, 158, 0.9), transparent 58%),
     linear-gradient(135deg, #8a63f0, #4a2f9e);
   --card-shadow: 0 22px 40px rgba(119, 86, 222, 0.28);
@@ -346,7 +359,7 @@
   color-scheme: dark;
 
   --bg-base: #050507;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(46, 110, 255, 0.45), transparent 72%);
+  --page-glow: none;
   --surface: #151518;
   --surface-2: #1c1c20;
   --tile: #232328;
@@ -401,7 +414,7 @@
   --accent-soft: rgba(198, 243, 106, 0.14);
   --btn-primary: #c6f36a;
   --btn-primary-text: #0c2f27;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(198, 243, 106, 0.45), transparent 72%);
+  --page-glow: none;
 }
 
 [data-theme="dark"][data-palette="midnight"] {
@@ -411,7 +424,7 @@
   --accent-soft: rgba(139, 139, 255, 0.16);
   --btn-primary: #ffffff;
   --btn-primary-text: #0e1013;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(139, 139, 255, 0.45), transparent 72%);
+  --page-glow: none;
 }
 
 [data-theme="dark"][data-palette="coral"] {
@@ -421,7 +434,7 @@
   --accent-soft: rgba(255, 107, 94, 0.16);
   --btn-primary: #ff6b5e;
   --btn-primary-text: #2b1e1a;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(255, 107, 94, 0.45), transparent 72%);
+  --page-glow: none;
 }
 
 [data-theme="dark"][data-palette="blueprint"] {
@@ -431,7 +444,7 @@
   --accent-soft: rgba(110, 149, 255, 0.16);
   --btn-primary: #3461f8; /* white on it is 5.0:1; #3f6dff was 4.3 and failed */
   --btn-primary-text: #ffffff;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(36, 91, 250, 0.5), transparent 72%);
+  --page-glow: none;
 }
 
 [data-theme="dark"][data-palette="jade"] {
@@ -441,7 +454,7 @@
   --accent-soft: rgba(63, 217, 180, 0.15);
   --btn-primary: #3fd9b4;
   --btn-primary-text: #052c24;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(0, 151, 122, 0.45), transparent 72%);
+  --page-glow: none;
 }
 
 [data-theme="dark"][data-palette="afterhours"] {
@@ -451,7 +464,7 @@
   --accent-soft: rgba(216, 247, 68, 0.14);
   --btn-primary: #d8f744;
   --btn-primary-text: #171821;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(216, 247, 68, 0.4), transparent 72%);
+  --page-glow: none;
 }
 
 [data-theme="dark"][data-palette="playground"] {
@@ -461,7 +474,7 @@
   --accent-soft: rgba(169, 140, 255, 0.16);
   --btn-primary: #a98cff;
   --btn-primary-text: #252039;
-  --page-glow: radial-gradient(95% 30% at 50% -8%, rgba(169, 140, 255, 0.4), transparent 72%);
+  --page-glow: none;
 }
 
 /* Home hero: a plain column everywhere; Midnight paints it dark, edge to
@@ -780,10 +793,13 @@ body {
 /* -------------------------------------------------------------- surfaces */
 
 .glass {
+  /* A container, not a raised card: Slush's grammar is a soft block on a
+     white page. The border and the shadow were both doing the job the fill
+     now does, and together they read as a 2019 card. */
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
 
 .glass-strong {
@@ -795,6 +811,14 @@ body {
   border: 0;
   border-radius: var(--radius-sheet);
   box-shadow: 0 -8px 24px -12px rgba(0, 0, 0, 0.18);
+
+  /* A sheet is the light one, so inside it the quiet blocks and icon tiles
+     are the tinted ones - the reverse of a card, which is itself tinted and
+     holds white insets. Scoping the two tokens here flips every descendant
+     that already reads them, instead of each one having to know which of the
+     two it is sitting in. */
+  --surface-2: var(--surface);
+  --tile: var(--surface);
 }
 
 /* ------------------------------------------------------------------ orbs */
@@ -821,7 +845,7 @@ body {
 .orb-ink { background: var(--tile); color: var(--text); }
 
 /* Home money actions: a white circle with the icon in the accent. */
-.orb-action { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+.orb-action { background: var(--surface-2); color: var(--accent); box-shadow: none; }
 
 /* Circles: big icons, avatars and status marks (same specificity as .orb, later wins). */
 .orb-round { border-radius: 999px; }

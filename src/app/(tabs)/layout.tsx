@@ -17,7 +17,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
             width and centres in the space the rail leaves. */}
         <div className="tab-column">{children}</div>
       </main>
-      <BottomNav collect={featureOn("collect")} />
+      <BottomNav />
     </>
   );
 }

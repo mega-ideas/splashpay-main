@@ -123,15 +123,24 @@ export function GrowScreen() {
 
   return (
     <RiseIn className="flex flex-col gap-5">
+      {/* The mainnet chip used to sit beside the title. With Activity and Zeke
+          now standing at the right of every header (15 Dec), a title, a wide
+          chip and three circles no longer fit 375 px, and "Earn" was being
+          truncated to "E..". The chip reads better on its own line anyway. */}
       <TabHeader
         title="Earn"
-        badge={d && !live ? <MainnetChip /> : null}
         actions={
           <button type="button" onClick={() => setAbout(true)} aria-label="About Earn" className="glass press grid h-11 w-11 place-items-center rounded-full" style={{ borderRadius: 999 }}>
             <Info size={20} />
           </button>
         }
       />
+
+      {d && !live ? (
+        <div data-rise className="-mt-1 px-0.5">
+          <MainnetChip />
+        </div>
+      ) : null}
 
       <div data-rise className="px-0.5">
         <Eyebrow className="text-sub">Your investment space</Eyebrow>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WIDGETS, parseWidgetPrefs } from "@/components/home/widgets";
-import { isTradeMode } from "@/components/glass/bottom-nav";
+import { TABS } from "@/components/glass/bottom-nav";
 
 const ids = Object.keys(WIDGETS);
 
@@ -34,11 +34,34 @@ describe("home widget prefs", () => {
   });
 });
 
-describe("nav mode", () => {
-  it("Trade mode covers Trade, Spot, Perpetual, Collectibles and Markets", () => {
-    for (const p of ["/trade", "/trade/perps", "/trade/collectibles", "/market", "/market/solana"]) expect(isTradeMode(p)).toBe(true);
+describe("bottom nav", () => {
+  it("is five flat tabs in order, Scan the lit one in the middle", () => {
+    expect(TABS.map((t) => t.label)).toEqual(["Home", "Market", "Scan", "Earn", "Card"]);
+    expect(TABS.filter((t) => t.hero).map((t) => t.label)).toEqual(["Scan"]);
+    // The lit tab sits in the middle of five, which is what makes it the hero.
+    expect(TABS.findIndex((t) => t.hero)).toBe(2);
   });
-  it("Pay mode covers Home, Scan, Earn, Card and the rest (round 1: Earn is a Pay tab)", () => {
-    for (const p of ["/", "/scan", "/grow", "/grow/explore", "/card", "/recipients", "/assets", "/send"]) expect(isTradeMode(p)).toBe(false);
+
+  it("lights exactly one tab on every route a tab owns", () => {
+    const owned: Record<string, string> = {
+      "/": "Home",
+      "/market": "Market",
+      "/market/solana": "Market",
+      "/scan": "Scan",
+      "/scan/solana-pay": "Scan",
+      "/grow": "Earn",
+      "/grow/explore": "Earn",
+      "/card": "Card",
+      "/card/details": "Card",
+    };
+    for (const [path, label] of Object.entries(owned)) {
+      expect(TABS.filter((t) => t.match(path)).map((t) => t.label)).toEqual([label]);
+    }
+  });
+
+  it("lights no tab on a route no tab owns, so the bar never says you are somewhere you are not", () => {
+    for (const p of ["/send", "/receive", "/assets", "/history", "/me", "/trade", "/trade/perps", "/trade/collectibles"]) {
+      expect(TABS.filter((t) => t.match(p))).toHaveLength(0);
+    }
   });
 });
