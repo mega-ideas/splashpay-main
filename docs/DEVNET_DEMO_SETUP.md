@@ -2,7 +2,32 @@
 
 Who: Sebastian, with his own keys. Nothing here asks anyone to paste a key into a chat, an issue or this repo. Every on-chain step comes out of `pnpm mainnet:setup` as an **unsigned** transaction you check and sign in your own wallet. The script reads no keypair, signs nothing and sends nothing.
 
-Why: the hackathon demo needs a customer to scan a table QR and actually pay. Everything up to the chain works today. The chain leg does not, because the program isn't deployed.
+Why: the hackathon demo needs a customer to scan a table QR and actually pay.
+
+**Done on 15 Dec 2026.** The program is deployed to devnet and set up, so the
+chain leg works. Kept here because it is the devnet counterpart to the mainnet
+runbook, and because the deploy hit two things worth knowing before anyone
+repeats it on mainnet:
+
+- Solana now refuses to deploy anything older than SBPFv3, and the pinned Anchor
+  image builds v0. See the SBPFv3 section of
+  [MAINNET_RUNBOOK.md](MAINNET_RUNBOOK.md#1-build-and-deploy-the-program).
+- The deploy also needs a CLI that can read a v3 ELF. The image's solana 3.1.10
+  refuses the file locally, before anything reaches the network.
+
+| | |
+|---|---|
+| Program | `AptZmeXqyaNeLEcLrBqer7nU8kRob6zYNvFsuGM8DPA7` |
+| Deploy signature | `yoU6Wfo6mtRWzAn9yNqBVbzqXUAKLvGDpuDyiwmXhpcbthsJjmsutSBHzF6j1cwVNGz6hKu46a6euLBfFo3EeeJ` |
+| Admin and upgrade authority | `Ga3LScin1aH5MoRz9rEb8BDag1U8MunuNvHNHq1ZQoXS` |
+| Demo shop settlement wallet | `8S4Dm4xcu7TEuw4mRuETWEcZwGy8nrjXGsciFoUj2UCC` |
+
+`pnpm mainnet:setup check --shop kopi-corner` passes every line: config
+account, intent signer matching on-chain, not paused, USDC allowlisted with a
+cap covering the RM 200 order limit, shop registered, ledger page 0 open, shop
+USDC account present. It still exits 2, because the only line it fails is
+"Cluster: devnet" - that check exists to stop anyone treating a devnet run as
+a mainnet sign-off.
 
 This is the devnet counterpart to [MAINNET_RUNBOOK.md](MAINNET_RUNBOOK.md). Same steps, smaller stakes, no real money. Read the runbook for mainnet; read this to get the demo moving.
 
@@ -73,7 +98,7 @@ Checked on this machine today, not assumed:
 
 ## What blocks payment
 
-One thing, and it cascades. `NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID` is empty, so `programId()` in `src/server/orders.ts` throws before a transaction is built, and `checkShopWallet` reports:
+Nothing now; kept for diagnosis. When `NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID` is empty, `programId()` in `src/server/orders.ts` throws before a transaction is built, and `checkShopWallet` reports:
 
 ```
 shopWallet: { ok: false, detail: "Payments aren't switched on here yet" }

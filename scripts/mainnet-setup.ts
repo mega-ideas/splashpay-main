@@ -35,6 +35,7 @@ import {
   getU64Encoder,
   pipe,
   setTransactionMessageFeePayer,
+  setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners,
   type KeyPairSigner,
@@ -326,7 +327,10 @@ async function signAndSend(signer: KeyPairSigner, instructions: Instruction[]): 
   const { value: latest } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
   const msg = pipe(
     createTransactionMessage({ version: 0 }),
-    (m) => setTransactionMessageFeePayer(signer.address, m),
+    // The signer, not just its address: signTransactionMessageWithSigners only
+    // signs with signers attached to the message, so passing the bare address
+    // built a transaction nothing could sign.
+    (m) => setTransactionMessageFeePayerSigner(signer, m),
     (m) => setTransactionMessageLifetimeUsingBlockhash(latest, m),
     (m) => appendTransactionMessageInstructions(instructions, m),
   );
