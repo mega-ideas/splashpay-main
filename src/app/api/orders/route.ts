@@ -13,6 +13,12 @@ const Body = z.object({
   items: z.array(z.object({ id: z.string().min(1).max(64), qty: z.number().int() })).min(1).max(30),
   /** USDC is swapped to MYRC by Jupiter; MYRC goes straight to the shop. */
   payWith: z.enum(["USDC", "MYRC"]).default("USDC"),
+  /**
+   * Make a payment QR instead: the order is opened to any wallet and no
+   * transaction is built here. The caller still proves their wallet, because
+   * the order is held against their daily cap.
+   */
+  openPayer: z.boolean().default(false),
 });
 
 // Creating an order reserves an order number on the shop's on-chain ledger
@@ -29,6 +35,7 @@ export async function POST(req: Request) {
       table: body.table,
       payer: body.payer,
       payWith: body.payWith,
+      openPayer: body.openPayer,
       items: body.items.map((i) => ({ itemId: i.id, qty: i.qty })),
     });
     return json(checkout, { status: 201 });

@@ -62,6 +62,26 @@ test.describe("design screenshots", { tag: "@screens" }, () => {
     await page.screenshot({ path: path.join(dir, "me-whats-next.png") });
   });
 
+  // The payment QR, for a wallet that isn't this phone: the code has to stay
+  // dark-on-white and readable in both themes, so it's worth looking at.
+  test("cafe: pay with QR sheet", async ({ page }, info) => {
+    await signInWithCachedProof(page);
+    await fakeApi(page, {
+      "/api/orders/quote": (route) => json(route, review(1250, [{ itemId: "a", name: "Kopi O", qty: 1, unitSen: 350 }])),
+      "/api/orders": (route) => json(route, checkout(1250), 201),
+      "/api/orders/ord_e2e_1/verify": (route) => json(route, { status: "pending", order: { id: "ord_e2e_1" } }),
+    });
+    await page.goto("/m/kopi-corner/t/7");
+    await page.getByRole("button", { name: "Add Kopi O" }).click();
+    await page.getByRole("button", { name: "Pay with Splashz" }).click();
+    await page.getByRole("button", { name: "Pay with QR instead" }).click();
+    await expect(page.getByRole("dialog", { name: "Pay with QR" })).toBeVisible();
+    await settle(page);
+    const dir = OUT(info.project.name);
+    mkdirSync(dir, { recursive: true });
+    await page.screenshot({ path: path.join(dir, "cafe-pay-qr.png") });
+  });
+
   test("nav at 320 px: Pay and Trade", async ({ page }, info) => {
     await page.setViewportSize({ width: 320, height: 693 });
     await signIn(page);

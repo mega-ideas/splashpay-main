@@ -6,6 +6,7 @@ import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
 import { PillButton } from "@/components/glass/pill-button";
+import { QrCode } from "@/components/icons";
 import { formatRinggit, formatUnits } from "@/lib/money";
 import { canAfford, tableLabel, type PaySymbol } from "@/lib/orders/pay";
 import type { BalancesResponse } from "@/lib/client/hooks";
@@ -67,6 +68,7 @@ export function PayReviewScreen({
   onPick,
   onBack,
   onPay,
+  onPayWithQr,
   busy,
   error,
 }: {
@@ -76,6 +78,8 @@ export function PayReviewScreen({
   onPick: (s: PaySymbol) => void;
   onBack: () => void;
   onPay: () => void;
+  /** Make a payment QR instead, for a wallet that isn't this phone. */
+  onPayWithQr: () => void;
   busy: boolean;
   error: string | null;
 }) {
@@ -85,6 +89,11 @@ export function PayReviewScreen({
   const anyAffordable = states.some((s) => s.option.available && s.option.quote && s.affordable);
   const broke = balances !== null && !anyAffordable && states.some((s) => s.option.available);
   const canPay = Boolean(current?.usable && review.shopWallet.ok) && !busy;
+  // A QR can only carry a payment the scanning wallet can make on its own.
+  // A swap can't: Jupiter's route would have to be quoted against a wallet we
+  // meet for the first time while it waits. Where the bill is paid in the
+  // token the shop settles in, there's nothing to route.
+  const canPayWithQr = Boolean(current?.option.quote?.ok && !current.option.quote.swap && review.shopWallet.ok) && !busy;
 
   const price = q ? groupLine(q.checks, "price") : null;
   const liquidity = q ? groupLine(q.checks, "liquidity") : null;
@@ -196,11 +205,23 @@ export function PayReviewScreen({
         </p>
       ) : null}
 
-      <div data-rise className="flex flex-col items-center gap-1.5">
+      <div data-rise className="flex flex-col items-center gap-2">
         <PillButton size="lg" onClick={onPay} disabled={!canPay} aria-busy={busy}>
           {busy ? "Preparing your payment…" : `Pay ${formatRinggit(review.totalSen)}`}
         </PillButton>
         <p className="text-[13px] text-sub">You review and approve on the next step</p>
+        {canPayWithQr ? (
+          <button
+            type="button"
+            onClick={onPayWithQr}
+            disabled={busy}
+            className="press mt-1 flex min-h-12 items-center gap-2 rounded-full px-5 text-[15.5px] font-semibold disabled:opacity-45"
+            style={{ color: "var(--accent)" }}
+          >
+            <QrCode size={19} weight="bold" aria-hidden="true" />
+            Pay with QR instead
+          </button>
+        ) : null}
       </div>
     </div>
   );

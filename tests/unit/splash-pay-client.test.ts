@@ -9,6 +9,7 @@ import {
   decodeOrderPaid,
   ed25519Instruction,
   encodeIntent,
+  OPEN_PAYER,
   ledgerIsPaid,
   ledgerPage,
   orderPaidFromLogs,
@@ -88,6 +89,16 @@ describe("intent", () => {
     expect(new TextDecoder().decode(bytes.subarray(0, 8))).toBe("SPLPAY01");
     expect(decodeIntent(bytes)).toEqual(intent);
     expect(ledgerPage(intent.orderSeq)).toBe(1);
+  });
+
+  it("writes OPEN_PAYER as the 32 zero bytes the program reads as \"any payer\"", () => {
+    // pay.rs skips the payer check only for Pubkey::default(). If this constant
+    // ever stopped being all zeros, a payment QR would be signed to a payer no
+    // wallet could match and every scan would fail - so pin the bytes, not the
+    // base58 spelling.
+    const bytes = encodeIntent({ ...intent, payer: OPEN_PAYER });
+    expect(Array.from(bytes.subarray(92, 124))).toEqual(new Array(32).fill(0));
+    expect(decodeIntent(bytes).payer).toBe(OPEN_PAYER);
   });
 
   it("rejects zero amounts and bad sequence numbers", () => {

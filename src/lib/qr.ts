@@ -75,6 +75,23 @@ export function classifyScan(raw: string): ScanResult {
   return { kind: "unknown" };
 }
 
+/**
+ * The Solana Pay transaction request a payment QR carries, so a wallet that
+ * has never met this app can pay one order.
+ *
+ * Spec rules this follows (Solana Pay v1.1, "Specification: Transaction
+ * Request"):
+ *   - the link is the pathname of a `solana:` URL;
+ *   - it must decode to an ABSOLUTE HTTPS URL, so plain http://localhost is
+ *     rejected by wallets and only a tunnel or a real domain works;
+ *   - it is URL-encoded only when it carries query parameters. This one never
+ *     does, so leaving it plain makes a shorter, less dense code - which is
+ *     what gets scanned off a phone screen at a counter.
+ */
+export function payRequestUrl(origin: string, orderId: string): string {
+  return `solana:${origin.replace(/\/$/, "")}/api/pay/${orderId}`;
+}
+
 /** The shop slug and table of a menu path from classifyScan. */
 export function parseMenuPath(path: string): { shop: string; table: string } | null {
   const m = /^\/m\/([a-z0-9-]{1,32})\/t\/([A-Za-z0-9-]{1,8})$/.exec(path);

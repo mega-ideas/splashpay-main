@@ -415,3 +415,46 @@ test("café owner view: a phone with no Malay voice reads in English and says so
   await expect(page.getByText("This phone has no Malay voice, so it reads in English.")).toBeVisible();
   await expect.poll(() => spoken(page)).toEqual([{ text: "Sound on.", lang: "en-US" }]);
 });
+
+test("pay with QR: the order is opened to any wallet, the code is shown, and paying turns it into the receipt", async ({ page }) => {
+  await signInForCheckout(page);
+  let sent: Record<string, unknown> | null = null;
+  let asked = 0;
+  await fakeApi(page, {
+    "/api/orders/quote": (route) => json(route, review(1250, [{ itemId: "a", name: "Kopi O", qty: 1, unitSen: 350 }])),
+    "/api/orders": async (route) => {
+      sent = route.request().postDataJSON();
+      await json(route, checkout(1250), 201);
+    },
+    // The sheet watches the order. Stay pending once so the waiting state is
+    // real, then pay it.
+    "/api/orders/ord_e2e_1/verify": async (route) => {
+      asked += 1;
+      await json(route, { status: asked === 1 ? "pending" : "paid", order: { id: "ord_e2e_1" } });
+    },
+  });
+
+  await page.goto(MENU);
+  await page.getByRole("button", { name: "Add Kopi O" }).click();
+  await page.getByRole("button", { name: "Pay with Splashz" }).click();
+
+  // Both ways of paying are offered under the bill.
+  await expect(page.getByRole("button", { name: "Pay RM 12.50" })).toBeVisible();
+  const qrButton = page.getByRole("button", { name: "Pay with QR instead" });
+  await expect(qrButton).toBeVisible();
+  await qrButton.click();
+
+  // The order was opened to any wallet, not bound to this phone's.
+  expect(sent).toMatchObject({ shop: "kopi-corner", table: "7", payer: E2E_WALLET, openPayer: true });
+
+  // The sheet: the bill, the code itself, and an honest waiting state.
+  const qrSheet = sheet(page, "Pay with QR");
+  await expect(qrSheet).toBeVisible();
+  await expect(amount(qrSheet, "RM 12.50")).toBeVisible();
+  await expect(qrSheet.getByText("Kopi Corner · order #0042")).toBeVisible();
+  await expect(qrSheet.getByRole("img", { name: "Solana Pay code for order 42" })).toBeVisible();
+  await expect(qrSheet.getByText("Waiting for payment…")).toBeVisible();
+
+  // Paid: the same receipt an on-phone payment produces.
+  await page.waitForURL("**/receipt/ord_e2e_1", { timeout: 15_000 });
+});

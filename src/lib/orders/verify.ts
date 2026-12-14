@@ -11,7 +11,12 @@ export interface ExpectedPayment {
   settleMint: string;
   settleAmountBase: bigint;
   settlementWallet: string;
-  payer: string;
+  /**
+   * The wallet the order expects to be paid from, or null when the order is
+   * open: a QR anyone may settle, where the intent carries the program's
+   * "any payer" pubkey and the payer isn't known until someone scans it.
+   */
+  payer: string | null;
 }
 
 export interface TokenBalanceRow {
@@ -50,7 +55,7 @@ export function verifyPayment(tx: ObservedTransaction, want: ExpectedPayment): V
   if (!ev) return { ok: false, reason: "wrong-order" };
   if (ev.mint !== want.settleMint) return { ok: false, reason: "wrong-mint" };
   if (ev.amount < want.settleAmountBase) return { ok: false, reason: "underpaid" };
-  if (ev.payer !== want.payer) return { ok: false, reason: "wrong-payer" };
+  if (want.payer !== null && ev.payer !== want.payer) return { ok: false, reason: "wrong-payer" };
   if (ev.settlementWallet !== want.settlementWallet) return { ok: false, reason: "wrong-order" };
 
   const delta =

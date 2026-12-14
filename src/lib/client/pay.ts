@@ -55,3 +55,34 @@ export async function waitForSignature(signature: string, timeoutMs = 60_000): P
   }
   return "timeout";
 }
+
+/**
+ * Watch an order that a QR is paying, until it's paid or the caller stops.
+ *
+ * No signature and no wallet proof: the wallet that scans never talks to this
+ * app, so nothing here can report what it sent. The server reads the shop's
+ * ledger on Solana instead, which is the same thing that settles the order.
+ * Returns when the status leaves "pending", or when `signal` aborts.
+ */
+export async function watchOrder(orderId: string, signal: AbortSignal): Promise<VerifyResponse | null> {
+  while (!signal.aborted) {
+    try {
+      const r = await fetch(`/api/orders/${orderId}/verify`, {
+        method: "POST",
+        body: "{}",
+        headers: { "content-type": "application/json" },
+        signal,
+      });
+      if (r.ok) {
+        const v = (await r.json()) as VerifyResponse;
+        if (v.status !== "pending") return v;
+      }
+    } catch {
+      /* transient, or aborted: the loop condition decides */
+    }
+    // Slower than the on-phone poll: someone has to walk over, open a wallet
+    // and approve, so there is nothing to see for the first few seconds.
+    await new Promise((r) => setTimeout(r, 2500));
+  }
+  return null;
+}

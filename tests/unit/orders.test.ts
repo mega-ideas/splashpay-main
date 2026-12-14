@@ -128,6 +128,19 @@ describe("verifyPayment", () => {
     expect(verifyPayment(tx(event({ shop: A(5) }), 0n, 18_500_000n), want)).toMatchObject({ reason: "wrong-order" });
     expect(verifyPayment(tx(event({ payer: A(6) }), 0n, 18_500_000n), want)).toMatchObject({ reason: "wrong-payer" });
   });
+  it("lets any wallet settle an open order, and still checks everything else", () => {
+    // A payment QR: the intent carries the program's "any payer" pubkey, so the
+    // order has no payer of its own and whoever scanned it is the payer.
+    const anyone = { ...want, payer: null };
+    expect(verifyPayment(tx(event({ payer: A(6) }), 0n, 18_500_000n), anyone)).toEqual({ ok: true });
+    // The shop, the order number, the mint and the amount are all still signed
+    // into the intent, so opening the payer opens nothing else.
+    expect(verifyPayment(tx(event({ payer: A(6), seq: 8 }), 0n, 18_500_000n), anyone)).toMatchObject({ reason: "wrong-order" });
+    expect(verifyPayment(tx(event({ payer: A(6), shop: A(5) }), 0n, 18_500_000n), anyone)).toMatchObject({ reason: "wrong-order" });
+    expect(verifyPayment(tx(event({ payer: A(6), mint: A(9) }), 0n, 18_500_000n), anyone)).toMatchObject({ reason: "wrong-mint" });
+    expect(verifyPayment(tx(event({ payer: A(6), amount: 18_499_999n }), 0n, 18_499_999n), anyone)).toMatchObject({ reason: "underpaid" });
+    expect(verifyPayment(tx(event({ payer: A(6) }), 10n, 10n), anyone)).toMatchObject({ reason: "no-balance-change" });
+  });
   it("rejects failed transactions and ones with no event", () => {
     expect(verifyPayment({ ...tx(event(), 0n, 18_500_000n), err: { InstructionError: [0, "x"] } }, want)).toMatchObject({
       reason: "failed",

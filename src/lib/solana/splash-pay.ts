@@ -48,6 +48,16 @@ export interface PaymentIntent {
   expiresAt: bigint;
 }
 
+/**
+ * The intent payer that means "anyone may settle this order". The program
+ * reads Pubkey::default() that way (instructions/pay.rs), which is what lets
+ * a payment QR be paid by a wallet the order was never built for. Every other
+ * check still holds: the shop, the order number, the mint, the amount and the
+ * expiry are all signed into the intent, and the ledger bit still settles it
+ * exactly once.
+ */
+export const OPEN_PAYER = "11111111111111111111111111111111" as Address;
+
 export function encodeIntent(i: PaymentIntent): Uint8Array {
   if (!Number.isInteger(i.orderSeq) || i.orderSeq < 0 || i.orderSeq > 0xffff_ffff) throw new Error("bad order_seq");
   if (i.amount <= 0n || i.amount >= 1n << 64n) throw new Error("bad amount");

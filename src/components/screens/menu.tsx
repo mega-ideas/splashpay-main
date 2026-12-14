@@ -15,6 +15,7 @@ import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { MenuIcon } from "@/components/shop/menu-icon";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { PayReviewScreen, defaultPick, optionStates } from "@/components/pay/pay-review";
+import { PayQrSheet } from "@/components/pay/pay-qr-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
 import { postJson, useBalances } from "@/lib/client/hooks";
@@ -66,6 +67,8 @@ export function MenuScreen({
   const [picked, setPicked] = useState<PaySymbol | null>(null);
   const [checkout, setCheckout] = useState<CreatedCheckout | null>(null);
   const [open, setOpen] = useState(false);
+  /** The payment QR, when the bill is being paid by a wallet that isn't this phone. */
+  const [qr, setQr] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [paying, setPaying] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -117,8 +120,13 @@ export function MenuScreen({
     }
   }
 
-  /** From the review: create the order in the picked token and open the approve sheet. */
-  async function startPayment() {
+  /**
+   * From the review: create the order and open whichever way of paying was
+   * picked. `openPayer` makes it a payment QR - the order is opened to any
+   * wallet and no transaction is built, because the payer isn't known until
+   * someone scans.
+   */
+  async function startPayment(openPayer = false) {
     if (!wallet.address || !pick) return;
     setError(null);
     setPreparing(true);
@@ -131,10 +139,12 @@ export function MenuScreen({
         table,
         payer: wallet.address,
         payWith: pick,
+        openPayer,
         items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
       });
       setCheckout(c);
-      setOpen(true);
+      if (openPayer) setQr(true);
+      else setOpen(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't start the payment.");
     } finally {
@@ -208,7 +218,8 @@ export function MenuScreen({
               setReview(null);
               setError(null);
             }}
-            onPay={startPayment}
+            onPay={() => startPayment(false)}
+            onPayWithQr={() => startPayment(true)}
             busy={preparing}
             error={!open ? error : null}
           />
@@ -442,6 +453,24 @@ export function MenuScreen({
           busy={paying}
           status={status}
           error={error}
+        />
+      ) : null}
+
+      {checkout ? (
+        <PayQrSheet
+          open={qr}
+          onClose={() => {
+            // Closed without paying: the bill goes back to today's limit. The
+            // order stays open on Solana until its intent expires, so a wallet
+            // that already scanned can still finish - the receipt will show it.
+            releaseHoldQuietly(wallet.address, checkout.orderId);
+            setQr(false);
+            setError(null);
+          }}
+          orderId={checkout.orderId}
+          shopName={shop.name}
+          orderSeq={checkout.orderSeq}
+          totalSen={checkout.quote.totalSen}
         />
       ) : null}
     </main>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyScan, parseLocalQrNetwork, parseMenuPath, scanDestination, uniqueCodes } from "@/lib/qr";
+import { classifyScan, parseLocalQrNetwork, parseMenuPath, payRequestUrl, scanDestination, uniqueCodes } from "@/lib/qr";
 
 describe("classifyScan", () => {
   it("recognises table QR links", () => {
@@ -72,5 +72,26 @@ describe("parseLocalQrNetwork", () => {
 describe("uniqueCodes", () => {
   it("drops blanks and repeats, keeps order", () => {
     expect(uniqueCodes([" a", "b", "a", "", "b "])).toEqual(["a", "b"]);
+  });
+});
+
+describe("payRequestUrl", () => {
+  it("is a solana: link holding the plain absolute URL", () => {
+    // Solana Pay v1.1: the link is URL-encoded only when it carries query
+    // parameters. This one never does, so encoding it would only make the
+    // code denser to scan for nothing.
+    expect(payRequestUrl("https://pay.example", "ord_abc123")).toBe("solana:https://pay.example/api/pay/ord_abc123");
+    expect(payRequestUrl("https://pay.example", "ord_abc123")).not.toContain("%3A");
+  });
+
+  it("doesn't double the slash when the origin carries one", () => {
+    expect(payRequestUrl("https://pay.example/", "ord_1")).toBe("solana:https://pay.example/api/pay/ord_1");
+  });
+
+  it("round-trips: what it writes is a link a wallet can read back", () => {
+    const link = payRequestUrl("https://pay.example", "ord_1");
+    const url = decodeURIComponent(link.slice("solana:".length));
+    expect(new URL(url).protocol).toBe("https:");
+    expect(new URL(url).pathname).toBe("/api/pay/ord_1");
   });
 });

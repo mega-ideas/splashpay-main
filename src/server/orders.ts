@@ -16,12 +16,13 @@ import { priceCart, transition, ledgerDecision, CartError, type CartLine, type O
 import { verifyPayment, VERIFY_MESSAGES, type ObservedTransaction } from "@/lib/orders/verify";
 import { PAY_SYMBOLS, payerSpent, shopListingCheck, type PaySymbol } from "@/lib/orders/pay";
 import { decodeShopAccount } from "@/lib/solana/shop-admin";
-import { settlementToken } from "@/lib/solana/tokens";
+import { settlementToken, tokenByMint, TOKEN_PROGRAM } from "@/lib/solana/tokens";
 import { PriceUnavailableError } from "@/server/coingecko";
 import {
   associatedTokenAddress,
   ed25519Instruction,
   encodeIntent,
+  OPEN_PAYER,
   ledgerIsPaid,
   ledgerPda,
   ledgerPage,
@@ -185,7 +186,20 @@ export interface CreatedCheckout {
   expiresAt: string;
 }
 
-type CheckoutInput = { shopSlug: string; table: string; items: CartLine[]; payer: string; payWith?: PaySymbol };
+type CheckoutInput = {
+  shopSlug: string;
+  table: string;
+  items: CartLine[];
+  payer: string;
+  payWith?: PaySymbol;
+  /**
+   * Open the order to any wallet, for the payment QR. The intent is signed
+   * with OPEN_PAYER and no transaction is built here, because the payer isn't
+   * known until someone scans. `payer` is still required: it's whoever asked
+   * for the QR, and their daily cap is what the order is held against.
+   */
+  openPayer?: boolean;
+};
 
 export async function createCheckout(input: CheckoutInput): Promise<CreatedCheckout> {
   programId();
@@ -218,7 +232,9 @@ async function buildCheckout(
 
   let quote = await quoteFor(priced.totalSen, input.payWith ?? "USDC");
   // Money from a deposit that's still being checked isn't used to pay (D19).
-  if (quote.ok) await assertSpendable(input.payer, quote.pay.token, BigInt(quote.pay.estimateBase));
+  // An open order has no payer to check a balance on; the wallet that scans
+  // pays from its own, and the transfer simply fails if it's short.
+  if (quote.ok && !input.openPayer) await assertSpendable(input.payer, quote.pay.token, BigInt(quote.pay.estimateBase));
   const settleMint = address(quote.settle.token.mint);
   const tokenProgram = address(quote.settle.token.tokenProgram);
   const settleAmount = BigInt(quote.settle.amountBase);
@@ -268,7 +284,8 @@ async function buildCheckout(
   // The pay instruction built below passes no fee account, so the intent must
   // carry a zero fee. Wire feeToken through before turning SPLASH_FEE_BPS on.
   if (SPLASH_FEE_BPS !== 0) throw new CheckoutError("Checkout is being updated. Try again soon.", 503);
-  const intent = encodeIntent({ shop: shopAddress, orderSeq, mint: settleMint, amount: settleAmount, fee: 0n, payer, expiresAt });
+  const intentPayer = input.openPayer ? OPEN_PAYER : payer;
+  const intent = encodeIntent({ shop: shopAddress, orderSeq, mint: settleMint, amount: settleAmount, fee: 0n, payer: intentPayer, expiresAt });
   const { signature, publicKey } = signIntent(intent);
 
   await db.insert(orders).values({
@@ -283,7 +300,7 @@ async function buildCheckout(
     payRateMicro: BigInt(quote.payRateMicro),
     settleMint: settleMint,
     settleAmountBase: settleAmount,
-    payer: input.payer,
+    payer: input.openPayer ? null : input.payer,
     referencePubkey: `${shopAddress}:${orderSeq}`,
     memo,
     status: "created",
@@ -304,6 +321,10 @@ async function buildCheckout(
     expiresAt: new Date(Number(expiresAt) * 1000).toISOString(),
   };
   if (!quote.ok) return base;
+  // A payment QR carries no payer, so there is nothing to build yet. The
+  // transaction is made when a wallet scans and names itself, in
+  // buildOpenPayment below.
+  if (input.openPayer) return base;
 
   const pay = await payInstruction({
     programId: pid,
@@ -402,6 +423,84 @@ export function toView(o: Order, shop: Pick<Shop, "slug" | "name" | "isDemo">): 
     servedAt: o.servedAt?.toISOString() ?? null,
     shop: { slug: shop.slug, name: shop.name, isDemo: shop.isDemo },
   };
+}
+
+/** Why an open order can't be paid right now, or null when it can. */
+export type OpenPaymentRefusal =
+  | "not-found"
+  | "not-open"
+  | "already-paid"
+  | "expired"
+  | "needs-swap";
+
+export interface OpenPayment {
+  transaction: BuiltTransaction;
+  shop: Shop;
+  order: Order;
+}
+
+/**
+ * The transaction for a payment QR, built for the wallet that scanned it.
+ *
+ * The intent is rebuilt from the order's own stored fields and signed again.
+ * It is the same 132 bytes every time - shop, order number, mint, amount and
+ * expiry were fixed when the order was made - so scanning twice cannot change
+ * what is being paid, and the ledger bit still settles it exactly once.
+ *
+ * A swap is refused rather than attempted: Jupiter's route would have to be
+ * quoted against a wallet we have only just met, inside a request a wallet is
+ * waiting on. Where pay and settle are the same token (devnet USDC, or MYRC
+ * direct on mainnet) no swap is needed and the QR works.
+ */
+export async function buildOpenPayment(
+  orderId: string,
+  account: string,
+): Promise<{ ok: true; value: OpenPayment } | { ok: false; reason: OpenPaymentRefusal }> {
+  const pid = programId();
+  const found = await getOrder(orderId);
+  if (!found) return { ok: false, reason: "not-found" };
+  const { order, shop } = found;
+  if (order.payer !== null) return { ok: false, reason: "not-open" };
+  if (order.status === "paid") return { ok: false, reason: "already-paid" };
+  const expiresAt = order.intentExpiresAt;
+  if (!expiresAt || expiresAt.getTime() <= Date.now()) return { ok: false, reason: "expired" };
+  if (order.payMint && order.payMint !== order.settleMint) return { ok: false, reason: "needs-swap" };
+
+  const payer = address(account);
+  const settleMint = address(order.settleMint);
+  const settle = tokenByMint(publicConfig.cluster, order.settleMint);
+  const tokenProgram = address(settle?.tokenProgram ?? TOKEN_PROGRAM);
+  const shopAddress = await shopPda(pid, shopIdFromSlug(shop.slug));
+
+  const intent = encodeIntent({
+    shop: shopAddress,
+    orderSeq: order.orderSeq,
+    mint: settleMint,
+    amount: order.settleAmountBase,
+    fee: 0n,
+    payer: OPEN_PAYER,
+    expiresAt: BigInt(Math.floor(expiresAt.getTime() / 1000)),
+  });
+  const { signature, publicKey } = signIntent(intent);
+
+  const pay = await payInstruction({
+    programId: pid,
+    payer,
+    shop: shopAddress,
+    settlementWallet: address(shop.walletAddress),
+    mint: settleMint,
+    tokenProgram,
+    orderSeq: order.orderSeq,
+  });
+  const transaction = await buildCheckoutTransaction({
+    payer,
+    swapInstructions: [],
+    lookupTables: [],
+    ed25519: ed25519Instruction(publicKey, signature, intent),
+    pay,
+    memo: order.memo,
+  });
+  return { ok: true, value: { transaction, shop, order } };
 }
 
 export async function getOrder(orderId: string): Promise<{ order: Order; shop: Shop } | null> {
@@ -520,8 +619,9 @@ export async function verifyOrder(orderId: string, report?: { signature: string;
   let { order } = found;
   const { shop } = found;
   if (order.status === "paid") return { status: "paid", order: toView(order, shop) };
+  // null on an open order (a payment QR): any wallet may have settled it, so
+  // the event's payer is whatever scanned, and verifyPayment skips that check.
   const payer = order.payer;
-  if (!payer) throw new CheckoutError("Order has no payer.");
 
   if (report) {
     if (!SIGNATURE_RE.test(report.signature)) throw new CheckoutError("That isn't a Solana signature.");
