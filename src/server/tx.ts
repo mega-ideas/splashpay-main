@@ -71,8 +71,18 @@ export function describeError(err: unknown, logs: readonly string[]): string {
   // The token program can't read the sender's token account: it doesn't exist yet.
   if (logs.some((l) => /^Program Tokenkeg\S+ failed: invalid account data/.test(l))) return "You don't have this token in your wallet yet";
   if (text.includes("InsufficientFundsForRent")) return "Your wallet needs a little SOL for the account rent";
+  // What Solana says when the fee payer holds no lamports at all. Without
+  // this the commonest first-payment failure fell through to the generic
+  // line and told the person nothing they could act on.
+  if (/no record of a prior credit/i.test(text) || logs.some((l) => /no record of a prior credit/i.test(l))) {
+    return "Your wallet needs a little SOL for the network fee";
+  }
   if (text.includes("AccountNotFound")) return "Your wallet has no SOL or tokens yet";
   if (custom) return `Program error ${custom[1]}`;
+  // No logs at all means the transaction never started: the runtime turned it
+  // away before the first instruction. Say that much rather than "failed",
+  // which reads as though the payment itself was refused.
+  if (logs.length === 0) return "The test run couldn't start";
   return "The test run failed";
 }
 

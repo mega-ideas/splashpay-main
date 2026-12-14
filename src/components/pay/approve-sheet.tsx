@@ -9,6 +9,17 @@ import { PillButton } from "@/components/glass/pill-button";
 import { EASE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
+/**
+ * End a message with a full stop, unless it already ends in one of its own.
+ *
+ * The simulation messages are written without terminal punctuation because
+ * they are also read mid-sentence. Here one is followed by another sentence,
+ * so it needs the stop or the two run together.
+ */
+export function sentence(text: string): string {
+  return /[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
+}
+
 export interface SheetRow {
   label: string;
   value: React.ReactNode;
@@ -133,7 +144,11 @@ export function ApproveSheet({
       ) : null}
       {simulation?.ran && !simulation.ok ? (
         <p role="alert" className="mt-2 flex items-center gap-2 px-1 text-[13px] font-semibold text-red">
-          <WarningCircle size={16} weight="fill" /> {simulation.error ?? "The test run failed."} No money moved.
+          {/* describeError's messages carry no full stop - they are read
+              mid-sentence elsewhere - so this line adds one. Without it the
+              two sentences ran together: "The test run failed No money
+              moved." */}
+          <WarningCircle size={16} weight="fill" /> {sentence(simulation.error ?? "The test run failed")} No money moved.
         </p>
       ) : null}
       {error ? (
