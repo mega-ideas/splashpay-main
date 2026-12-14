@@ -112,6 +112,15 @@
   --tile-ink: #101828; /* 15.3:1 on the lightest of them */
   --tile-sub: #46506a; /* 7.4:1 */
 
+  /* Token badges. src/lib/solana/tokens.ts has always named these three, but
+     nothing defined them, so every coin circle fell back to transparent.
+     Theme-independent on purpose, like the tiles above: a token's colour is
+     the token's, and restaining USDC per palette would make the same coin
+     look like a different one on a different theme. */
+  --orb-blue: #2463eb; /* USDC, USDT: dollar stablecoins */
+  --orb-green: #15925f; /* MYRC: the ringgit one */
+  --orb-gold: #c98a1e; /* everything else we price */
+
   --nav-bg: #ffffff;
   --nav-ind: var(--accent-soft);
 
@@ -141,6 +150,7 @@
 
   /* Big amounts. */
   --font-num: var(--font-geist-sans);
+  --font-display: var(--font-bricolage);
   --num-weight: 400;
   --num-tracking: -0.035em;
 
@@ -172,6 +182,7 @@
 [data-palette="lime"] {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-num: var(--font-inter);
+  --font-display: var(--font-sans);
   --num-weight: 700;
   --num-tracking: -0.045em;
   --radius-card: 26px;
@@ -195,6 +206,7 @@
 [data-palette="midnight"] {
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-num: var(--font-manrope);
+  --font-display: var(--font-sans);
   --num-weight: 700;
   --num-tracking: -0.04em;
   --radius-card: 20px;
@@ -220,6 +232,7 @@
 [data-palette="coral"] {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-num: var(--font-jakarta);
+  --font-display: var(--font-sans);
   --num-weight: 800;
   --num-tracking: -0.04em;
   --radius-card: 22px;
@@ -253,6 +266,7 @@
 [data-palette="blueprint"] {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-num: var(--font-geist-sans);
+  --font-display: var(--font-bricolage);
   --num-weight: 800;
   --num-tracking: -0.05em;
   --radius-card: 20px;
@@ -278,6 +292,7 @@
 [data-palette="jade"] {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-num: var(--font-inter);
+  --font-display: var(--font-sans);
   --num-weight: 700;
   --num-tracking: -0.04em;
   --radius-card: 14px;
@@ -303,6 +318,7 @@
 [data-palette="afterhours"] {
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-num: var(--font-manrope);
+  --font-display: var(--font-sans);
   --num-weight: 800;
   --num-tracking: -0.045em;
   --radius-card: 12px;
@@ -328,6 +344,7 @@
 [data-palette="playground"] {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-num: var(--font-jakarta);
+  --font-display: var(--font-sans);
   --num-weight: 800;
   --num-tracking: -0.04em;
   --radius-card: 28px;
@@ -772,7 +789,7 @@ body {
 .side-rail a:not([aria-current="page"]):hover { background: var(--accent-soft); }
 .side-rail .rail-label {
   margin: 18px 0 6px 12px; font-size: 10.5px; font-weight: 800;
-  letter-spacing: 0.14em; text-transform: uppercase; color: var(--sub);
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-sub);
 }
 
 @media (min-width: 1024px) {
@@ -939,6 +956,46 @@ body {
   letter-spacing: var(--num-tracking);
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+/* --------------------------------------------------- titles and the balance */
+
+/* The display face carries screen titles and the balance, and nothing else.
+   Used on every label it would stop being a voice and become the font. */
+.display {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+}
+
+/*
+ * The open balance.
+ *
+ * It is the one thing on Home that is not inside a block. Everything Splashz
+ * draws - the actions, the token list, the rows - sits in a tinted
+ * container; the money sits on bare paper. That is the non-custodial claim
+ * made visible rather than written in fine print, and it is why this app
+ * does not put its balance in the biggest, glossiest card on the screen the
+ * way every other wallet does.
+ *
+ * Keep it unenclosed. A background here undoes the whole idea.
+ *
+ * A modifier on .amount, so the count-up and the accessible label come from
+ * Amount and are not reimplemented: this only changes how it is set.
+ */
+.balance {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.038em;
+  line-height: 0.94;
+}
+/* "RM" rides at the top of the figures rather than on the baseline: at this
+   size it is a mark on the number, not a word in front of it. */
+.balance .cur {
+  font-size: 0.4em;
+  align-self: flex-start;
+  margin-top: 0.1em;
+  letter-spacing: 0.005em;
 }
 .amount .cents {
   font-size: 0.56em;

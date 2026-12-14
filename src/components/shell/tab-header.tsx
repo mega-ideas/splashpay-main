@@ -30,7 +30,10 @@ export function TabHeader({
     <header data-rise className="flex h-[52px] items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2.5">
         {lead}
-        <h1 className="truncate text-[30px] font-semibold leading-none tracking-[-0.03em]">{title}</h1>
+        {/* `display` is the one place the second face appears besides the
+            balance. Spread over labels and body too it would stop being a
+            voice and just become the font. */}
+        <h1 className="display truncate text-[30px] leading-none tracking-[-0.03em]">{title}</h1>
         {badge}
       </div>
       <div className="flex shrink-0 items-center gap-1">

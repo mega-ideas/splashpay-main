@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { Inter, Manrope, Plus_Jakarta_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Inter, Manrope, Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { FloatingZeke } from "@/components/shell/floating-zeke";
 import { InAppBrowserNotice } from "@/components/shell/in-app-browser-notice";
@@ -31,6 +31,13 @@ export const viewport: Viewport = {
 
 // Fonts for the Lime, Midnight and Coral themes (D56). Not preloaded: Clean
 // (Geist) is the default, and a theme's font swaps in when it's picked.
+// Clean's display face: the balance and screen titles, nothing else. Picked
+// for the slightly hand-cut, humanist feel it keeps at large sizes - this is
+// a first wallet for people who have never held crypto, and it should read
+// closer to a friendly bank than to a terminal. Preloaded, unlike the theme
+// fonts below, because Clean is the default and the balance is the first
+// thing painted.
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], display: "swap", variable: "--font-bricolage" });
 const inter = Inter({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-inter" });
 const manrope = Manrope({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-manrope" });
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], display: "swap", preload: false, variable: "--font-jakarta" });
@@ -47,7 +54,7 @@ const bootScript = `(function(){var d=document.documentElement;d.classList.add('
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable} ${inter.variable} ${manrope.variable} ${jakarta.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable} ${bricolage.variable} ${inter.variable} ${manrope.variable} ${jakarta.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>

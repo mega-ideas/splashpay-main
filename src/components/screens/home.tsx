@@ -12,6 +12,8 @@ import {
   EyeSlash,
   Microphone,
   PaperPlaneTilt,
+  Plus,
+  SquaresFour,
   Paperclip,
   PencilSimple,
   QrCode,
@@ -23,7 +25,7 @@ import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";
-import { ActionTile, SectionHead } from "@/components/prism/tiles";
+import { SectionHead } from "@/components/prism/tiles";
 import { NetworkChip } from "@/components/shell/judge-chip";
 import { ActivityButton } from "@/components/shell/activity-button";
 import { ZekeButton } from "@/components/shell/zeke-button";
@@ -31,6 +33,7 @@ import { ZekeFace } from "@/components/zeke/zeke-face";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { BackupPromptSheet } from "@/components/security/backup-prompt";
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
+import { TokenBadge } from "@/components/screens/assets";
 import { useBalances, useJson } from "@/lib/client/hooks";
 import { cachedProofHeaders } from "@/lib/client/wallet-proof";
 import { formatRinggit, formatUnits, RATE_SCALE } from "@/lib/money";
@@ -43,7 +46,6 @@ import { greetName } from "@/lib/greet";
 import { shopSubtitle, type ShopsResponse } from "@/lib/shops";
 import { CoinsWidget, DiscoverWidget, EarnWidget, EditWidgetsSheet, WIDGETS, useWidgetPrefs, type WidgetId } from "@/components/home/widgets";
 import { AnimatedArt } from "@/components/blueprint/animated-art";
-import type { ArtName } from "@/lib/blueprint-assets";
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -60,16 +62,6 @@ function useGreeting() {
   return useSyncExternalStore(noSubscribe, () => greeting(), () => "Hello");
 }
 
-// Still the four of D49 - Add, Receive, Send, More, with Cash out inside More.
-// Only the container changed: a white card carrying the Blueprint illustration
-// instead of a tinted orb with a line glyph.
-const ACTIONS: Array<{ href: string; label: string; art: ArtName }> = [
-  { href: "/add", label: "Add", art: "add-money" },
-  { href: "/receive", label: "Receive", art: "receive" },
-  { href: "/send", label: "Send", art: "send" },
-  { href: "/more", label: "More", art: "swap" },
-];
-
 /**
  * What an empty wallet should say.
  *
@@ -79,6 +71,14 @@ const ACTIONS: Array<{ href: string; label: string; art: ArtName }> = [
  * for a kopi with an empty wallet. It disappears the moment there is money,
  * so it costs a returning user nothing.
  */
+/** Home's four actions. Cash out lives inside More (D49). */
+const HOME_ACTIONS = [
+  { href: "/add", label: "Add", Icon: Plus },
+  { href: "/send", label: "Send", Icon: PaperPlaneTilt },
+  { href: "/receive", label: "Receive", Icon: ArrowDown },
+  { href: "/more", label: "More", Icon: SquaresFour },
+] as const;
+
 function FirstSteps() {
   const steps = [
     { href: "/add", title: "Put money in", sub: "Buy USDC or receive it from a friend", icon: <ArrowDown size={18} weight="bold" aria-hidden="true" /> },
@@ -112,7 +112,18 @@ function FirstSteps() {
   );
 }
 
-function BalanceCard({ address }: { address: string }) {
+/**
+ * The balance, on bare paper.
+ *
+ * Every other thing on Home sits inside a tinted block. This one does not,
+ * and that is the point: the blocks are Splashz's interface, and the money
+ * is not inside any of them. It is the non-custodial promise said in layout
+ * instead of fine print. Wallets normally do the reverse and put the balance
+ * in the glossiest card on the screen, which quietly says the opposite.
+ *
+ * Don't give this a background.
+ */
+function OpenBalance({ address }: { address: string }) {
   const [unit, setUnit] = useState<"MYR" | "USD">("MYR");
   const [hidden, setHidden] = useState(false);
   const { data, error, loading } = useBalances(address);
@@ -120,41 +131,36 @@ function BalanceCard({ address }: { address: string }) {
   const rate = data?.myrPerUsdc ? BigInt(data.myrPerUsdc) : null;
   // US cents = sen / rate (rate is MYR per USD, 1e8 fixed point).
   const usdCents = totalSen !== null && rate ? (totalSen * RATE_SCALE) / rate : null;
-  const spotlight = useSpotlight();
 
   return (
     <>
-      {/* The painted balance card. It carries its own text tokens (globals
-          .balance-hero), so Amount, the unit switch and the links below all
-          read white without knowing they sit on a gradient. */}
-      <section aria-label="Total balance" className="balance-hero" {...spotlight}>
-        <div className="flex items-center justify-between">
-          <p className="flex items-center gap-0.5 text-[14px] font-medium text-sub">
-            Total balance
-            <button
-              type="button"
-              onClick={() => setHidden((h) => !h)}
-              aria-label={hidden ? "Show balance" : "Hide balance"}
-              aria-pressed={hidden}
-              className="press -my-2 grid h-11 w-11 place-items-center rounded-full text-sub"
-            >
-              {hidden ? <EyeSlash size={18} /> : <Eye size={18} />}
-            </button>
-          </p>
-          <div role="radiogroup" aria-label="Show in" className="relative flex rounded-full p-1" style={{ background: "var(--well-strong)" }}>
+      <section aria-label="Total balance" className="px-1 pt-1">
+        <div className="flex items-center gap-1">
+          <p className="text-[12.5px] font-medium text-sub">Total balance</p>
+          <button
+            type="button"
+            onClick={() => setHidden((h) => !h)}
+            aria-label={hidden ? "Show balance" : "Hide balance"}
+            aria-pressed={hidden}
+            className="press -my-2 grid h-11 w-9 place-items-center rounded-full text-sub"
+          >
+            {hidden ? <EyeSlash size={16} /> : <Eye size={16} />}
+          </button>
+          <span className="flex-1" />
+          <div role="radiogroup" aria-label="Show in" className="relative flex rounded-full p-0.5" style={{ background: "var(--surface)" }}>
             {(["MYR", "USD"] as const).map((u) => (
               <button
                 key={u}
                 role="radio"
                 aria-checked={unit === u}
                 onClick={() => setUnit(u)}
-                className={cn("relative min-h-11 rounded-full px-3.5 text-[13px] font-bold", unit === u ? "text-ink" : "text-sub")}
+                className={cn("relative min-h-9 rounded-full px-3 text-[12.5px] font-semibold", unit === u ? "text-ink" : "text-sub")}
               >
                 {unit === u ? (
                   <motion.span
                     layoutId="unit-pill"
                     className="absolute inset-0 rounded-full"
-                    style={{ background: "var(--surface)", boxShadow: "0 1px 3px rgba(16,24,40,.12)" }}
+                    style={{ background: "var(--surface-2)", boxShadow: "0 1px 3px rgba(16,24,40,.10)" }}
                     transition={SHEET_SPRING}
                   />
                 ) : null}
@@ -163,43 +169,131 @@ function BalanceCard({ address }: { address: string }) {
             ))}
           </div>
         </div>
-        <Link href="/assets" aria-label="See your assets" className="press mt-1 block min-h-[56px] rounded-2xl">
+
+        <div className="mt-1.5 min-h-[52px]">
           {hidden ? (
-            <p className="amount text-[52px] leading-[1.05]" aria-label="Balance hidden">
+            <p className="amount balance text-[46px]" aria-label="Balance hidden">
               ••••••
             </p>
           ) : loading && totalSen === null ? (
-            <div className="h-[52px] w-56 animate-pulse rounded-2xl" style={{ background: "var(--well-strong)" }} />
+            <div className="h-[46px] w-52 animate-pulse rounded-2xl" style={{ background: "var(--surface)" }} />
           ) : error && totalSen === null ? (
             <p className="text-[15px] text-red">Couldn&apos;t load your balance. {error}</p>
           ) : unit === "MYR" && totalSen !== null ? (
-            <Amount sen={totalSen} countUp className="text-[52px] leading-[1.05]" />
+            <Amount sen={totalSen} countUp className="balance text-[46px]" />
           ) : usdCents !== null ? (
-            <Amount sen={usdCents} currency="US$" countUp className="text-[52px] leading-[1.05]" />
+            <Amount sen={usdCents} currency="US$" countUp className="balance text-[46px]" />
           ) : (
             <p className="text-[15px] text-sub">US$ view needs a CoinGecko rate.</p>
           )}
-        </Link>
-        <p className="mt-1 text-[13px] text-sub">
-          {hidden ? "Balance hidden · " : null}
-          {!hidden && unit === "MYR" && usdCents !== null ? `≈ US$${formatUnits(usdCents, 2)} · ` : null}
-          {!hidden && unit === "USD" && totalSen !== null ? `≈ ${formatRinggit(totalSen)} · ` : null}
-          rates by CoinGecko{data?.priceStale ? " (last good price)" : ""}
-        </p>
-        <div className="mt-3 flex items-center justify-between border-t border-line pt-1">
-          <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-sub">
-            <ShieldCheck size={16} weight="fill" className="shrink-0 text-green" aria-hidden="true" />
-            Your keys · Splashz never holds your money
-          </span>
-          <Link href="/assets" className="press -my-1 flex min-h-11 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-accent">
-            Assets
-            <CaretRight size={13} weight="bold" aria-hidden="true" />
-          </Link>
         </div>
+
+        <p className="mt-2 flex items-center gap-1.5 text-[12.5px] text-sub">
+          <ShieldCheck size={15} weight="fill" className="shrink-0 text-green" aria-hidden="true" />
+          In your own wallet · Splashz never holds your money
+        </p>
+        {!hidden && unit === "MYR" && usdCents !== null ? (
+          <p className="mt-0.5 text-[12.5px] text-sub">
+            ≈ US${formatUnits(usdCents, 2)} · rates by CoinGecko{data?.priceStale ? " (last good price)" : ""}
+          </p>
+        ) : null}
       </section>
       {totalSen === 0n ? <FirstSteps /> : null}
       <BackupPromptSheet balanceSen={totalSen} />
     </>
+  );
+}
+
+/**
+ * The four things people come to do, in one block.
+ *
+ * Deliberately still. The tiles these replaced floated on an infinite loop,
+ * which on a screen someone opens twenty times a day reads as restlessness
+ * rather than life, and perpetual motion is the surest sign of a design that
+ * is decorating instead of saying something. Press feedback only.
+ */
+function HomeActions() {
+  return (
+    <nav aria-label="Money actions" className="glass grid grid-cols-4 gap-1.5 p-2.5">
+      {HOME_ACTIONS.map(({ href, label, Icon }) => (
+        <Link
+          key={href}
+          href={href}
+          className="press grid min-h-[76px] place-items-center gap-1.5 rounded-2xl py-3"
+          style={{ background: "var(--surface-2)" }}
+        >
+          <Icon size={21} weight="bold" className="text-accent" aria-hidden="true" />
+          <span className="text-[12px] font-semibold">{label}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * What the wallet actually holds.
+ *
+ * Home had no token list at all: to see a coin you had to know to open
+ * Assets. For someone whose first wallet this is, "where is my money" is the
+ * question the first screen has to answer, so it answers it here.
+ *
+ * No invented price moves. The balances endpoint gives what each holding is
+ * worth in ringgit and nothing about how it moved, so the row says the two
+ * things that are true: what you hold, and what it is worth today.
+ */
+function TokenList({ address }: { address: string }) {
+  const { data } = useBalances(address);
+  const held = (data?.tokens ?? []).filter((t) => BigInt(t.base) > 0n);
+  if (!data) return null;
+
+  return (
+    <section aria-labelledby="your-tokens" className="glass p-1.5">
+      <div className="flex items-center justify-between px-3 pb-1 pt-2.5">
+        <h2 id="your-tokens" className="text-[11px] font-semibold uppercase tracking-[0.09em] text-sub">
+          Your tokens
+        </h2>
+        <Link href="/assets" className="press -my-1 flex min-h-9 items-center gap-0.5 text-[12.5px] font-semibold text-accent">
+          All
+          <CaretRight size={12} weight="bold" aria-hidden="true" />
+        </Link>
+      </div>
+
+      {held.length === 0 ? (
+        <p className="px-3 pb-3 pt-1 text-[13px] text-sub">Nothing yet. Add money and it shows up here.</p>
+      ) : (
+        <ul>
+          {held.map((t) => {
+            return (
+              <li key={t.mint}>
+                <Link href="/assets" className="press flex items-center gap-3 rounded-2xl px-3 py-2.5">
+                  <TokenBadge symbol={t.symbol} />
+                  {/* The badge already says the ticker, so the left column
+                      says what the thing is and the right says what you have
+                      and what it is worth. Saying "USDC" three times in one
+                      row told a first-time holder nothing three times. */}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14.5px] font-semibold">{t.symbol}</span>
+                    <span className="block truncate text-[12px] text-sub">{t.name}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    {t.sen !== null ? (
+                      <Amount sen={BigInt(t.sen)} className="block text-[15px] font-semibold" />
+                    ) : (
+                      <span className="block text-[12.5px] text-sub">No price yet</span>
+                    )}
+                    {/* Two decimals, like Assets. The raw base unit rendered
+                        20 USDC as "20.000000", which is a ledger talking. */}
+                    <span className="mt-0.5 block tabular text-[12px] text-sub">
+                      {formatUnits(BigInt(t.base), t.decimals, 2)} {t.symbol}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -529,19 +623,23 @@ export function HomeScreen() {
         </header>
 
         <div data-rise>
-          {signedIn ? <BalanceCard address={wallet.address!} /> : <SignedOutCard configured={wallet.configured} onLogin={wallet.login} />}
+          {signedIn ? <OpenBalance address={wallet.address!} /> : <SignedOutCard configured={wallet.configured} onLogin={wallet.login} />}
         </div>
-
       </div>
 
-      <section data-rise aria-labelledby="move-money" className="flex flex-col gap-2.5">
-        <SectionHead id="move-money" title="Move money" href="/more" cta="All actions" />
-        <nav aria-label="Money actions" className="grid grid-cols-4 gap-2">
-          {ACTIONS.map((action, i) => (
-            <ActionTile key={action.href} i={i} {...action} />
-          ))}
-        </nav>
-      </section>
+      {/* Actions, then what you hold. Home used to open on a section head and
+          a row of floating tiles, then send you to Assets to find out what
+          was actually in the wallet. For a first wallet that is the wrong
+          order: do something, or see what you have. Both are here now. */}
+      <div data-rise>
+        <HomeActions />
+      </div>
+
+      {signedIn ? (
+        <div data-rise>
+          <TokenList address={wallet.address!} />
+        </div>
+      ) : null}
 
       {prefs
         .filter((p) => p.on && (!WIDGETS[p.id].signedInOnly || signedIn))

@@ -5,12 +5,34 @@ import { TABS } from "@/components/glass/bottom-nav";
 const ids = Object.keys(WIDGETS);
 
 describe("home widget prefs", () => {
-  it("defaults: every widget once and on; no P2P widget (round 1 cut the Coming soon one)", () => {
+  it("defaults: every widget listed once; no P2P widget (round 1 cut the Coming soon one)", () => {
+    // Listed is not the same as on. Every widget must still be offered, in a
+    // stable order, so Edit widgets can show them all.
     const prefs = parseWidgetPrefs(null);
     expect(prefs.map((p) => p.id)).toEqual(ids);
     expect(ids).not.toContain("p2p");
-    expect(prefs.every((p) => p.on)).toBe(true);
-    expect(prefs.find((p) => p.id === "discover")?.on).toBe(true);
+  });
+
+  it("defaults: a new device starts with the Earn rate and nothing else", () => {
+    // Home's own content - balance, the four actions, what you hold - is part
+    // of the screen, not a widget. On top of that a first-time visitor used
+    // to get an assistant bar, four illustrated tiles, a feed, a shop list, a
+    // rate and a price table before they had put in a ringgit, which reads as
+    // a dashboard rather than a wallet. One widget stays on: the rate, which
+    // is the only one that gives a reason to come back.
+    const on = parseWidgetPrefs(null).filter((p) => p.on).map((p) => p.id);
+    expect(on).toEqual(["earn"]);
+  });
+
+  it("every widget switched off is still a widget you can switch back on", () => {
+    // The quiet default must never become a removal: Edit widgets is the
+    // whole reason it is safe to start with less.
+    const prefs = parseWidgetPrefs(null);
+    for (const id of ids) {
+      expect(prefs.some((p) => p.id === id)).toBe(true);
+    }
+    const all = JSON.stringify(ids.map((id) => ({ id, on: true })));
+    expect(parseWidgetPrefs(all).every((p) => p.on)).toBe(true);
   });
 
   it("keeps the saved order and switches, drops unknown and duplicate ids, adds new widgets at the end", () => {
