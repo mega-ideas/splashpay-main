@@ -54,8 +54,12 @@ test("assets: balance in RM or US$, tokens; no Fiat tab (round 1)", async ({ pag
   await expect(usdc).toContainText("≈ US$ 25.00");
   await expect(page.getByText(/Price data by CoinGecko/)).toBeVisible();
 
-  // Crypto only: there are no fiat accounts, so no tabs and nothing coming soon.
-  await expect(page.getByRole("tab")).toHaveCount(0);
+  // Cash accounts exist now, as a concept behind a flag (15 Dec 2026), so
+  // this no longer asserts the absence of tabs. What it still guards is the
+  // thing that mattered: the crypto tab is what you land on, and it makes no
+  // claim about money Splashz cannot hold.
+  await expect(page.getByRole("tab", { name: "crypto" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("list", { name: "Your tokens" })).toBeVisible();
   for (const gone of ["Fiat", "RM and USD accounts", "Coming soon"]) await expect(page.getByText(gone, { exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "On Solana" })).toBeVisible();
 

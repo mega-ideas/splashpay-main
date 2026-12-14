@@ -17,6 +17,7 @@ const SERVER_KEY = {
   funds: "FUNDS_ENABLED",
   concepts: "CONCEPTS_ENABLED",
   saveWin: "SAVE_WIN_ENABLED",
+  fiat: "FIAT_ENABLED",
 } as const satisfies Record<FeatureFlag, string>;
 
 function isTrue(v: string | undefined): boolean {
@@ -31,4 +32,15 @@ export function featureOn(flag: FeatureFlag): boolean {
 /** Zeke's allowance (D41): design only unless ZEKE_ALLOWANCE_ENABLED=true. */
 export function zekeAllowanceOn(): boolean {
   return isTrue(serverEnv().ZEKE_ALLOWANCE_ENABLED);
+}
+
+/**
+ * Cash accounts, which exist only as a concept and only off mainnet.
+ *
+ * The flag alone is not enough: holding someone's pounds is a licensed
+ * activity, so this is refused on mainnet whatever the environment says.
+ * A flag is a thing someone can set by mistake; the network check is not.
+ */
+export function fiatConceptOn(): boolean {
+  return publicConfig.cluster !== "mainnet-beta" && featureOn("fiat");
 }

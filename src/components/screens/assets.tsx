@@ -15,6 +15,8 @@ import { RATE_SCALE, formatRinggit, formatUnits } from "@/lib/money";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { TokenCheckChip } from "@/components/token-check/token-check-card";
+import { CashAccounts } from "@/components/screens/cash-accounts";
+import { publicConfig } from "@/lib/config";
 import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 export type Unit = "MYR" | "USD";
@@ -195,6 +197,10 @@ export function AssetsScreen() {
   const balances = useBalances(address);
   const prices = usePrices();
   const [unit, setUnit] = useState<Unit>("MYR");
+  // Crypto and cash, the way a person already expects to see them. The cash
+  // side is a concept and says so on its own panel, so the tab itself can
+  // stay plain rather than shouting a warning the moment you look at it.
+  const [tab, setTab] = useState<"crypto" | "cash">("crypto");
 
   if (!wallet.configured || !address) {
     return (
@@ -260,8 +266,33 @@ export function AssetsScreen() {
           </GlassCard>
         ) : (
           <>
-            <TokenList data={balances.data} unit={unit} images={prices.data?.images ?? {}} />
-            <OtherTokens data={balances.data} unit={unit} />
+            {publicConfig.fiat ? (
+              <div role="tablist" aria-label="Balance type" className="flex gap-1 rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
+                {(["crypto", "cash"] as const).map((t) => (
+                  <button
+                    key={t}
+                    role="tab"
+                    type="button"
+                    aria-selected={tab === t}
+                    onClick={() => setTab(t)}
+                    className={cn(
+                      "press min-h-11 flex-1 rounded-full text-[14.5px] font-semibold capitalize",
+                      tab === t ? "bg-[var(--surface)] shadow-[var(--shadow)]" : "text-sub",
+                    )}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {tab === "cash" && publicConfig.fiat ? (
+              <CashAccounts balances={balances.data} />
+            ) : (
+              <>
+                <TokenList data={balances.data} unit={unit} images={prices.data?.images ?? {}} />
+                <OtherTokens data={balances.data} unit={unit} />
+              </>
+            )}
           </>
         )}
       </section>
