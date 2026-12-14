@@ -51,6 +51,21 @@ export function optionKey(o: Pick<PayOption, "mint" | "symbol">): string {
   return o.mint ?? o.symbol;
 }
 
+/**
+ * The option a pick refers to.
+ *
+ * Options are identified by optionKey (the mint), never by symbol: "pay with
+ * anything you hold" means two options can share a symbol, which is a trick
+ * people actually run. This was comparing `picked` against `option.symbol`
+ * while every other site - the radio's checked state, menu.tsx's guard,
+ * defaultPick's return - used optionKey. A mint never equals a symbol, so the
+ * lookup always missed, `current` was always null, and the café Pay button
+ * could never enable: the hero flow could not be completed at all.
+ */
+export function pickedState(states: OptionState[], picked: string | null): OptionState | null {
+  return states.find((s) => optionKey(s.option) === picked) ?? null;
+}
+
 /** The option to start on: MYRC if it can pay, else the first one that can. */
 export function defaultPick(states: OptionState[]): string | null {
   const s = states.find((x) => x.usable && x.option.symbol === "MYRC") ?? states.find((x) => x.usable);
@@ -100,7 +115,7 @@ export function PayReviewScreen({
   error: string | null;
 }) {
   const states = optionStates(review, balances);
-  const current = states.find((s) => s.option.symbol === picked) ?? null;
+  const current = pickedState(states, picked);
   const q = current?.option.quote ?? null;
   const anyAffordable = states.some((s) => s.option.available && s.option.quote && s.affordable);
   const broke = balances !== null && !anyAffordable && states.some((s) => s.option.available);

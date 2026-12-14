@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { optionStates, defaultPick } from "@/components/pay/pay-review";
+import { optionStates, defaultPick, pickedState, optionKey } from "@/components/pay/pay-review";
 import type { PayOption, PayReview } from "@/server/orders";
 import type { BalancesResponse } from "@/lib/client/hooks";
 
@@ -66,6 +66,45 @@ describe("a token the checks only warn about", () => {
     const o = option({ mint: FAKE, symbol: "WIF", check: { verdict: "careful", headline: "Top 10 wallets hold 65%" } });
     const [state] = optionStates(review([o]), balances(FAKE, "999999"));
     expect(state!.usable).toBe(true);
+  });
+});
+
+describe("resolving the pick back to an option", () => {
+  // The bug this pins: defaultPick and the radio both speak optionKey (the
+  // mint), but the screen looked the pick up by option.symbol. A mint never
+  // equals a symbol, so nothing was ever found, the Pay button stayed
+  // disabled, and the café checkout - the whole hero flow - could not be
+  // completed. Caught by trying to settle a real devnet order.
+  it("finds the option that defaultPick chose", () => {
+    const states = optionStates(review([option({ mint: USDC, symbol: "USDC" })]), balances(USDC, "999999"));
+    const pick = defaultPick(states);
+    expect(pick).not.toBeNull();
+    const current = pickedState(states, pick);
+    expect(current).not.toBeNull();
+    expect(current!.option.mint).toBe(USDC);
+    expect(current!.usable).toBe(true);
+  });
+
+  it("does not match on symbol, so an impostor sharing a name is never resolved", () => {
+    const real = option({ mint: USDC, symbol: "USDC" });
+    const impostor = option({ mint: FAKE, symbol: "USDC", check: { verdict: "cant-use", headline: "x" }, available: false, quote: null });
+    const states = optionStates(review([real, impostor]), balances(USDC, "999999"));
+    // A bare symbol resolves to nothing: the key is the mint.
+    expect(pickedState(states, "USDC")).toBeNull();
+    expect(pickedState(states, FAKE)!.option.mint).toBe(FAKE);
+    expect(pickedState(states, USDC)!.option.mint).toBe(USDC);
+  });
+
+  it("every option is reachable by its own key", () => {
+    const states = optionStates(review([option({ mint: USDC, symbol: "USDC" }), option({ mint: FAKE, symbol: "WIF" })]), balances(USDC, "999999"));
+    for (const s of states) {
+      expect(pickedState(states, optionKey(s.option))).toBe(s);
+    }
+  });
+
+  it("resolves nothing when nothing is picked", () => {
+    const states = optionStates(review([option({ mint: USDC, symbol: "USDC" })]), balances(USDC, "999999"));
+    expect(pickedState(states, null)).toBeNull();
   });
 });
 
