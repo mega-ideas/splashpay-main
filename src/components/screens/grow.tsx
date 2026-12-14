@@ -249,8 +249,8 @@ export function GrowScreen() {
       <section data-rise aria-labelledby="grow-strategy" className="flex flex-col gap-2.5">
         <SectionHead id="grow-strategy" title="Find your strategy" />
         <div className="grid grid-cols-2 gap-2.5">
-          {strategies.map((t, i) => (
-            <PrismTile key={t.href} n={i + 1} {...t} />
+          {strategies.map((t) => (
+            <PrismTile key={t.href} {...t} />
           ))}
         </div>
       </section>

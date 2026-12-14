@@ -268,8 +268,8 @@ export function DiscoverWidget() {
     <section data-rise aria-labelledby="discover" className="flex flex-col gap-2.5">
       <SectionHead id="discover" title="Explore" href="/more" cta="All features" />
       <div className="grid grid-cols-2 gap-2.5">
-        {slides.map((s, i) => (
-          <PrismTile key={s.href} n={i + 1} {...s} />
+        {slides.map((s) => (
+          <PrismTile key={s.href} {...s} />
         ))}
       </div>
     </section>
