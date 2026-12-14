@@ -69,49 +69,8 @@ in_docker '
 program_id="$(in_docker 'solana-keygen pubkey .keys/program.json' | tr -d '\r\n')"
 deployer="$(in_docker 'solana-keygen pubkey .keys/deployer.json' | tr -d '\r\n')"
 
-# --- 2. Devnet SOL -------------------------------------------------------
-# A program this size costs a few SOL of rent to deploy. The faucet hands out
-# small amounts and rate-limits hard, so ask repeatedly and stop as soon as
-# there is enough.
-# An upgradeable program reserves twice its own size, so a 429 KB build needs
-# about 2.21 SOL of rent plus fees and the temporary buffer account. 2.6 gives
-# headroom without asking the faucet for more than one grant's worth - the
-# whole reason the first version wanted 4 and then could not get it.
-say "2/7  Devnet SOL for the deployer"
-in_docker '
-  set -e
-  solana config set --url devnet >/dev/null
-  need=2.6
-  for i in $(seq 1 6); do
-    bal=$(solana balance .keys/deployer.json --url devnet 2>/dev/null | cut -d" " -f1 || echo 0)
-    ok=$(awk -v b="$bal" -v n="$need" "BEGIN{print (b+0>=n)?1:0}")
-    if [ "$ok" = "1" ]; then echo "  balance: $bal SOL - enough"; exit 0; fi
-    echo "  balance: $bal SOL, asking the faucet (try $i)"
-    # Show what the faucet says. Hiding this cost a diagnostic round once:
-    # ten identical "balance: 0" lines look like bad luck, where
-    # "rate limit reached" tells you to stop retrying and go to the web one.
-    solana airdrop 2 --keypair .keys/deployer.json --url devnet 2>&1 | sed "s/^/        /" || true
-    sleep 3
-  done
-  bal=$(solana balance .keys/deployer.json --url devnet 2>/dev/null | cut -d" " -f1 || echo 0)
-  ok=$(awk -v b="$bal" -v n="$need" "BEGIN{print (b+0>=n)?1:0}")
-  if [ "$ok" != "1" ]; then
-    echo ""
-    echo "  The faucet would not give enough (have $bal SOL, need about $need)."
-    echo "  The RPC faucet rate-limits by IP and does not recover quickly."
-    echo "  Fastest fix: the web faucet, which asks for a captcha, so a person"
-    echo "  has to do it. Paste this address into https://faucet.solana.com"
-    echo "  (pick devnet, ask for 5 SOL), then run this script again - it"
-    echo "  picks up exactly where it stopped:"
-    echo ""
-    echo "    DEPLOYER_ADDRESS_PLACEHOLDER"
-    echo ""
-    exit 1
-  fi
-' 2>&1 | sed "s/DEPLOYER_ADDRESS_PLACEHOLDER/$deployer/"
-
 # --- 3. Point the program at its own address -----------------------------
-say "3/7  anchor keys sync"
+say "2/7  anchor keys sync"
 in_docker "
   set -e
   mkdir -p target/deploy
@@ -121,7 +80,7 @@ in_docker "
 "
 
 # --- 4. Build ------------------------------------------------------------
-say "4/7  Build"
+say "3/7  Build"
 in_docker '
   set -e
   anchor build
@@ -130,11 +89,72 @@ in_docker '
   ls -la target/deploy/splash_pay.so
 '
 
+# --- 4. Devnet SOL -------------------------------------------------------
+# This is the part people misread, so plainly: SOL here is not gas. Paying a
+# bill costs a fraction of a cent in fees and Privy sponsors that anyway.
+# This is the one-off deposit Solana charges to KEEP the program on-chain -
+# rent exemption - and it comes back if the program is ever closed.
+#
+# A deploy holds two accounts at once: a temporary buffer the size of the
+# program, and the program account itself. So the balance has to cover BOTH
+# at the peak, even though the buffer is refunded at the end. Budgeting for
+# only one is how the first version asked for 2.6 and could not finish.
+#
+# --max-len below pins the program account to the build's own size instead of
+# the default double, which halves the peak. The cost is that a later upgrade
+# must fit in the same space; on devnet, redeploying fresh is no loss.
+say "4/7  Devnet SOL for the deployer"
+# Ask the chain what this costs, rather than carrying a number that goes stale
+# when the program grows. `solana rent` runs in the image, so this needs no
+# curl on the host - the first attempt did, and died on a TLS quirk of one
+# machine, which is exactly the sort of thing a deploy script should not care
+# about.
+size=$(wc -c < target/deploy/splash_pay.so | tr -d ' ')
+need="$(in_docker "solana rent $((size + 45)) --url devnet --output json 2>/dev/null \
+  | grep rentExemptMinimumLamports \
+  | tr -cd '0-9' \
+  | awk '{printf \"%.2f\", (\$1*2)/1e9 + 0.1}'" | tr -d '\r\n')"
+case "$need" in ''|*[!0-9.]*) need="2.40" ;; esac
+echo "  program is $size bytes"
+echo "  peak needed: $need SOL (about half comes back when the buffer closes)"
+
+in_docker "
+  set -e
+  solana config set --url devnet >/dev/null
+  need=$need
+  for i in \$(seq 1 6); do
+    bal=\$(solana balance .keys/deployer.json --url devnet 2>/dev/null | cut -d' ' -f1 || echo 0)
+    ok=\$(awk -v b=\"\$bal\" -v n=\"\$need\" 'BEGIN{print (b+0>=n)?1:0}')
+    if [ \"\$ok\" = '1' ]; then echo \"  balance: \$bal SOL - enough\"; exit 0; fi
+    echo \"  balance: \$bal SOL, asking the faucet (try \$i)\"
+    # Show what the faucet says. Hiding it once cost a whole diagnostic round:
+    # six identical 'balance: 0' lines look like bad luck, where 'rate limit
+    # reached' tells you to stop retrying and go to the web faucet.
+    solana airdrop 2 --keypair .keys/deployer.json --url devnet 2>&1 | sed 's/^/        /' || true
+    sleep 3
+  done
+  bal=\$(solana balance .keys/deployer.json --url devnet 2>/dev/null | cut -d' ' -f1 || echo 0)
+  ok=\$(awk -v b=\"\$bal\" -v n=\"\$need\" 'BEGIN{print (b+0>=n)?1:0}')
+  if [ \"\$ok\" != '1' ]; then
+    echo ''
+    echo \"  The faucet would not give enough (have \$bal SOL, need about \$need).\"
+    echo '  The RPC faucet rate-limits by IP and does not recover quickly, and'
+    echo '  the web faucet allows only a couple of claims before an 8-hour wait.'
+    echo '  When one of them will pay out, send it here and run this again -'
+    echo '  every step checks whether it is already done, so nothing repeats:'
+    echo ''
+    echo '    DEPLOYER_ADDRESS_PLACEHOLDER'
+    echo ''
+    exit 1
+  fi
+" 2>&1 | sed "s/DEPLOYER_ADDRESS_PLACEHOLDER/$deployer/"
+
 # --- 5. Deploy -----------------------------------------------------------
 say "5/7  Deploy to devnet"
 in_docker '
   set -e
   solana program deploy target/deploy/splash_pay.so \
+    --max-len $(wc -c < target/deploy/splash_pay.so | tr -d " ") \
     --program-id .keys/program.json \
     --keypair .keys/deployer.json \
     --upgrade-authority .keys/deployer.json \

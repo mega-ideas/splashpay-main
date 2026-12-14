@@ -1,5 +1,5 @@
 {
-  "address": "SPLASHpay1111111111111111111111111111111111",
+  "address": "AptZmeXqyaNeLEcLrBqer7nU8kRob6zYNvFsuGM8DPA7",
   "metadata": {
     "name": "splash_pay",
     "version": "0.1.0",
@@ -88,7 +88,7 @@
         },
         {
           "name": "program",
-          "address": "SPLASHpay1111111111111111111111111111111111"
+          "address": "AptZmeXqyaNeLEcLrBqer7nU8kRob6zYNvFsuGM8DPA7"
         },
         {
           "name": "program_data"

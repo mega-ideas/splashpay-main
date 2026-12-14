@@ -6,20 +6,20 @@ package_manager = "pnpm"
 resolution = true
 skip-lint = false
 
-# Placeholder program ID with no known private key. Before the first deploy,
-# the deployer generates the program keypair and runs `anchor keys sync`.
-[programs.localnet]
-splash_pay = "SPLASHpay1111111111111111111111111111111111"
-
 [programs.devnet]
+splash_pay = "AptZmeXqyaNeLEcLrBqer7nU8kRob6zYNvFsuGM8DPA7"
+
+[programs.localnet]
 splash_pay = "SPLASHpay1111111111111111111111111111111111"
 
 [programs.mainnet]
 splash_pay = "SPLASHpay1111111111111111111111111111111111"
 
 [provider]
-cluster = "localnet"
+cluster = "devnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]
 test = "cargo test -p splash-pay"
+
+[hooks]

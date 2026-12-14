@@ -34,7 +34,7 @@ pub use constants::*;
 pub use instructions::*;
 pub use state::*;
 
-declare_id!("SPLASHpay1111111111111111111111111111111111");
+declare_id!("AptZmeXqyaNeLEcLrBqer7nU8kRob6zYNvFsuGM8DPA7");
 
 #[program]
 pub mod splash_pay {
