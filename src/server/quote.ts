@@ -26,6 +26,24 @@ export interface Check {
 
 export class PayTokenUnavailableError extends Error {}
 
+/**
+ * The token a bill is paid in.
+ *
+ * Wider than TokenInfo on purpose: the three tokens the app settles in are
+ * a closed set, but what a person can pay WITH is open - anything they hold
+ * that Jupiter can sell. Every TokenInfo satisfies this, so the existing
+ * paths are unaffected, and the fields the money path actually needs
+ * (`mint`, `decimals`, `tokenProgram`) are required rather than optional.
+ */
+export interface QuoteToken {
+  symbol: string;
+  mint: string;
+  decimals: number;
+  tokenProgram: string;
+  name: string;
+  peg: "USD" | "MYR";
+}
+
 export interface CheckoutQuote {
   ok: boolean;
   reason?: string;
@@ -36,7 +54,7 @@ export interface CheckoutQuote {
   asOf: string;
   stale: boolean;
   settle: { token: TokenInfo; amountBase: string };
-  pay: { token: TokenInfo; estimateBase: string };
+  pay: { token: QuoteToken; estimateBase: string };
   /** RM per 1 pay token in millionths, as a string for JSON (MYRC: 1_000_000). */
   payRateMicro: string;
   swap: boolean;
@@ -141,4 +159,83 @@ export const MAX_ROUTE_DEVIATION_BPS = 200;
 
 export function routeAgrees(jupiterIn: bigint, coingeckoEstimate: bigint): boolean {
   return deviationBps(jupiterIn, coingeckoEstimate) <= MAX_ROUTE_DEVIATION_BPS;
+}
+
+/**
+ * Quote the bill paid in a token the app doesn't settle in - whatever the
+ * person happens to hold, bridged in or received.
+ *
+ * The honest part of "pay with anything": CoinGecko prices the token, and
+ * Jupiter would sell it for the café's settlement token in the same
+ * transaction, so the café still receives exactly what it priced in. The
+ * checks from /api/token-check come along, because the moment to tell
+ * someone a token can't be sold is before they try to spend it, not after.
+ */
+export async function heldTokenQuote(
+  totalSen: number,
+  held: { mint: string; symbol: string | null; decimals: number; priceUsd: number | null; tokenProgram: string },
+): Promise<CheckoutQuote> {
+  const cluster = publicConfig.cluster;
+  const settle = settlementToken(cluster);
+  const fx = await getFx();
+  const symbol = held.symbol ?? "this token";
+
+  const checks: Check[] = [];
+  const age = Date.now() - fx.asOf.getTime();
+  const fresh = age <= MAX_PRICE_AGE_MS;
+
+  // RM per token in millionths, via the token's US price and the FX rate.
+  const rateMicro =
+    held.priceUsd && held.priceUsd > 0
+      ? (BigInt(Math.round(held.priceUsd * 1e8)) * fx.myrPerUsdc) / 100_000_000n / 100n
+      : 0n;
+
+  // How many base units cover the bill, rounded up: never short the café.
+  const scale = 10n ** BigInt(held.decimals);
+  const payEstimate = rateMicro > 0n ? (BigInt(totalSen) * 10_000n * scale + rateMicro - 1n) / rateMicro : 0n;
+  const settleAmount = settle.peg === "MYR" ? senToMyrcBase(totalSen, settle.decimals) : senToUsdBase(totalSen, fx.myrPerUsdc, settle.decimals);
+
+  checks.push({
+    ok: rateMicro > 0n && fresh,
+    group: "price",
+    label: "Price",
+    detail:
+      rateMicro === 0n
+        ? `CoinGecko has no price for ${symbol}`
+        : `Rate: ${rateLine(symbol, rateMicro)}`,
+  });
+  checks.push({
+    ok: totalSen <= MAX_SWAP_SEN,
+    group: "liquidity",
+    label: "Order size",
+    detail: totalSen <= MAX_SWAP_SEN ? "Within the RM 100 swap limit" : "Over the RM 100 swap limit",
+  });
+
+  const failed = checks.find((c) => !c.ok);
+  return {
+    ok: !failed,
+    reason: failed ? `${failed.label}: ${failed.detail}` : undefined,
+    totalSen,
+    myrPerUsdc: fx.myrPerUsdc.toString(),
+    source: "CoinGecko",
+    asOf: fx.asOf.toISOString(),
+    stale: fx.stale,
+    settle: { token: settle, amountBase: settleAmount.toString() },
+    pay: {
+      token: {
+        symbol,
+        mint: held.mint,
+        decimals: held.decimals,
+        tokenProgram: held.tokenProgram,
+        name: held.symbol ?? "Held token",
+        // Priced in dollars, which is what CoinGecko gives for an arbitrary
+        // mint; the ringgit figure is that price through the FX rate.
+        peg: "USD",
+      },
+      estimateBase: payEstimate.toString(),
+    },
+    payRateMicro: rateMicro.toString(),
+    swap: true,
+    checks,
+  };
 }

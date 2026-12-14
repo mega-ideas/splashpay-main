@@ -14,14 +14,14 @@ import { Amount } from "@/components/glass/amount";
 import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { MenuIcon } from "@/components/shop/menu-icon";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
-import { PayReviewScreen, defaultPick, optionStates } from "@/components/pay/pay-review";
+import { PayReviewScreen, defaultPick, optionKey, optionStates } from "@/components/pay/pay-review";
 import { PayQrSheet } from "@/components/pay/pay-qr-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
 import { postJson, useBalances } from "@/lib/client/hooks";
 import { base64ToBytes, waitForPaid } from "@/lib/client/pay";
 import { formatRinggit, formatUnits } from "@/lib/money";
-import { formatUnitsCeil, rateLine, tableLabel, type PaySymbol } from "@/lib/orders/pay";
+import { formatUnitsCeil, rateLine, tableLabel } from "@/lib/orders/pay";
 import { EASE } from "@/lib/motion";
 import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
@@ -64,7 +64,9 @@ export function MenuScreen({
   const [cart, setCart] = useState<Record<string, number>>({});
   const [tab, setTab] = useState<string>("All");
   const [review, setReview] = useState<PayReview | null>(null);
-  const [picked, setPicked] = useState<PaySymbol | null>(null);
+  // The chosen pay option, by mint: any token the person holds can pay now,
+  // and a symbol no longer identifies one.
+  const [picked, setPicked] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<CreatedCheckout | null>(null);
   const [open, setOpen] = useState(false);
   /** The payment QR, when the bill is being paid by a wallet that isn't this phone. */
@@ -77,7 +79,7 @@ export function MenuScreen({
   const balances = useBalances(review ? wallet.address : null);
   const states = review ? optionStates(review, balances.data) : [];
   // Start on MYRC when it can pay; the customer can switch.
-  const pick = picked && states.some((s) => s.option.symbol === picked && s.usable) ? picked : defaultPick(states);
+  const pick = picked && states.some((s) => optionKey(s.option) === picked && s.usable) ? picked : defaultPick(states);
   const categories = useMemo(() => menuCategories(menu), [menu]);
   const shown = tab === "All" ? menu : menu.filter((m) => m.category.trim() === tab);
 

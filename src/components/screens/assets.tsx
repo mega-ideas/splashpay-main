@@ -14,6 +14,7 @@ import { useBalances, usePrices, type BalancesResponse } from "@/lib/client/hook
 import { RATE_SCALE, formatRinggit, formatUnits } from "@/lib/money";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { TokenCheckChip } from "@/components/token-check/token-check-card";
 import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 export type Unit = "MYR" | "USD";
@@ -138,6 +139,56 @@ function TokenList({ data, unit, images }: { data: BalancesResponse | null; unit
   );
 }
 
+/**
+ * Everything else the wallet holds.
+ *
+ * The app settles in three tokens, but a wallet can hold anything someone
+ * sent it or anything bridged in, and a balance screen that silently drops
+ * those is lying by omission - the person can see them in any explorer.
+ * So they are listed, priced where CoinGecko has a price, and each carries
+ * the verdict from its checks, because the useful thing to know about a
+ * token you did not choose is whether you can get out of it.
+ */
+function OtherTokens({ data, unit }: { data: BalancesResponse | null; unit: Unit }) {
+  const rate = data?.myrPerUsdc ? BigInt(data.myrPerUsdc) : null;
+  const others = data?.others ?? [];
+  if (others.length === 0) return null;
+  return (
+    <section aria-labelledby="other-tokens" className="flex flex-col gap-2">
+      <div className="px-1">
+        <h2 id="other-tokens" className="text-[15px] font-semibold text-sub">
+          Everything else you hold
+        </h2>
+        <p className="text-[12.5px] text-sub">
+          Not part of your Splashz balance. Checks and prices by CoinGecko.
+        </p>
+      </div>
+      <GlassCard className="px-4 py-1">
+        <ul aria-label="Other tokens">
+          {others.map((t, i) => (
+            <li key={t.mint} className={cn(i > 0 && "border-t border-line")}>
+              <div className="flex min-h-16 items-center gap-3 py-2.5">
+                <TokenBadge symbol={t.symbol ?? "?"} image={t.imageUrl} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-[16px] font-semibold">{t.symbol ?? "Unknown token"}</span>
+                    {t.verdict ? <TokenCheckChip verdict={t.verdict} /> : null}
+                  </span>
+                  <span className="block truncate text-[13px] text-sub">{t.headline ?? t.name ?? "No details from CoinGecko"}</span>
+                </span>
+                <span className="flex flex-col items-end">
+                  <span className="tabular text-[16px] font-semibold">{formatUnits(BigInt(t.base), t.decimals, 2)}</span>
+                  <span className="tabular text-[13px] text-sub">{approxValue(t.sen, unit, rate) ?? "No price right now"}</span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </GlassCard>
+    </section>
+  );
+}
+
 export function AssetsScreen() {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
@@ -208,7 +259,10 @@ export function AssetsScreen() {
             <p className="text-[14px] text-red">Couldn&apos;t load your tokens. {balances.error}</p>
           </GlassCard>
         ) : (
-          <TokenList data={balances.data} unit={unit} images={prices.data?.images ?? {}} />
+          <>
+            <TokenList data={balances.data} unit={unit} images={prices.data?.images ?? {}} />
+            <OtherTokens data={balances.data} unit={unit} />
+          </>
         )}
       </section>
 

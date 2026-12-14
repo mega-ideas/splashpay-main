@@ -5,7 +5,7 @@ import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { address, getBase58Decoder, type Address } from "@solana/kit";
 import { getDb } from "@/server/db";
 import { menuItems, orders, shops, type Order, type Shop } from "@/server/db/schema";
-import { checkoutQuote, routeAgrees, PayTokenUnavailableError, type CheckoutQuote } from "@/server/quote";
+import { checkoutQuote, heldTokenQuote, routeAgrees, PayTokenUnavailableError, type CheckoutQuote } from "@/server/quote";
 import { quoteExactOut, swapInstructions } from "@/server/jupiter";
 import { buildCheckoutTransaction, type BuiltTransaction } from "@/server/checkout-tx";
 import { TxTooLargeError } from "@/server/tx";
@@ -15,8 +15,10 @@ import { publicConfig } from "@/lib/config";
 import { priceCart, transition, ledgerDecision, CartError, type CartLine, type OrderStatus } from "@/lib/orders/state";
 import { verifyPayment, VERIFY_MESSAGES, type ObservedTransaction } from "@/lib/orders/verify";
 import { PAY_SYMBOLS, payerSpent, shopListingCheck, type PaySymbol } from "@/lib/orders/pay";
+import type { Verdict } from "@/server/token-check";
+import { heldTokensOf, type HeldToken } from "@/server/held-tokens";
 import { decodeShopAccount } from "@/lib/solana/shop-admin";
-import { settlementToken, tokenByMint, TOKEN_PROGRAM } from "@/lib/solana/tokens";
+import { settlementToken, tokenByMint, tokensFor, TOKEN_PROGRAM } from "@/lib/solana/tokens";
 import { PriceUnavailableError } from "@/server/coingecko";
 import {
   associatedTokenAddress,
@@ -121,12 +123,49 @@ async function quoteFor(totalSen: number, payWith: PaySymbol): Promise<CheckoutQ
   }
 }
 
+/**
+ * Turn whatever the client picked into a quote, re-deciding everything here.
+ *
+ * The client sends a mint. That is a request, not a permission: this checks
+ * on the server that the wallet really holds the token and that the checks
+ * allow spending it, because the browser's copy of either can be edited by
+ * whoever is holding the phone. The settlement tokens keep their own path
+ * untouched, so the café flow runs exactly the code it ran before.
+ */
+async function quoteForMint(totalSen: number, payer: string, mint: string | undefined): Promise<CheckoutQuote> {
+  const cluster = publicConfig.cluster;
+  // A symbol is accepted too: an option that never got a mint to show falls
+  // back to its symbol, and the app should not 400 on a button it drew.
+  if (mint === "USDC" || mint === "MYRC") return quoteFor(totalSen, mint);
+  const known = mint ? tokensFor(cluster).find((t) => t.mint === mint) : undefined;
+  if (!mint || known) return quoteFor(totalSen, (known?.symbol ?? "USDC") as PaySymbol);
+
+  const held = (await heldTokensOf(payer)).find((h) => h.mint === mint);
+  if (!held) throw new CheckoutError("You don't hold that token.");
+  if (held.verdict === "cant-use") throw new CheckoutError(held.headline ?? "The checks say you can't use this token.");
+  if (held.verdict !== "careful" && held.verdict !== "looks-ok") throw new CheckoutError("We couldn't check that token, so it can't be used to pay.");
+  return heldTokenQuote(totalSen, {
+    mint: held.mint,
+    symbol: held.symbol,
+    decimals: held.decimals,
+    priceUsd: held.priceUsd,
+    tokenProgram: held.tokenProgram,
+  });
+}
+
 export interface PayOption {
-  symbol: PaySymbol;
+  symbol: string;
+  /** The mint, which is what identifies an option now that any token can pay. */
+  mint: string | null;
   available: boolean;
-  /** Why it can't be used (not on this network, prices down). */
+  /** Why it can't be used (not on this network, prices down, checks say no). */
   reason: string | null;
   quote: CheckoutQuote | null;
+  /**
+   * The checks for a token the app doesn't settle in. Null for USDC and
+   * MYRC, which are the app's own tokens and carry no verdict here.
+   */
+  check: { verdict: Verdict; headline: string | null } | null;
 }
 
 export interface PayReview {
@@ -141,14 +180,22 @@ export interface PayReview {
  * The "Pay the café" review step: price the cart and quote it in each pay
  * token, plus the shop-wallet check. Allocates nothing: no order, no ledger bit.
  */
-export async function reviewCheckout(input: { shopSlug: string; table: string; items: CartLine[]; payer?: string }): Promise<PayReview> {
+export async function reviewCheckout(input: {
+  shopSlug: string;
+  table: string;
+  items: CartLine[];
+  payer?: string;
+  /** Tokens the payer holds beyond the allowlist, to offer as pay options. */
+  held?: HeldToken[];
+}): Promise<PayReview> {
   const { shop, priced } = await loadCart(input.shopSlug, input.items, input.payer);
   const [shopWallet, ...quotes] = await Promise.all([
     checkShopWallet(shop),
     ...PAY_SYMBOLS.map((sym) => checkoutQuote(priced.totalSen, sym).then(
-      (quote): PayOption => ({ symbol: sym, available: true, reason: null, quote }),
+      (quote): PayOption => ({ symbol: sym, mint: quote.pay.token.mint, available: true, reason: null, quote, check: null }),
       (e: unknown): PayOption => ({
         symbol: sym,
+        mint: null,
         available: false,
         reason:
           e instanceof PayTokenUnavailableError
@@ -159,16 +206,60 @@ export async function reviewCheckout(input: { shopSlug: string; table: string; i
               ? "Prices unavailable right now"
               : "Can't quote this right now",
         quote: null,
+        check: null,
       }),
     )),
   ]);
+
+  const others = await heldTokenOptions(priced.totalSen, input.held ?? []);
   return {
     shop: { slug: shop.slug, name: shop.name, isDemo: shop.isDemo, table: input.table },
     lines: priced.lines,
     totalSen: priced.totalSen,
-    options: quotes,
+    options: [...quotes, ...others],
     shopWallet,
   };
+}
+
+/**
+ * Pay options for tokens the app doesn't settle in.
+ *
+ * This is where the token checks stop being a page someone might read and
+ * become a gate: a token the checks say you can't sell is not offered as a
+ * way to pay, with the reason on the row. Getting that wrong in the lenient
+ * direction means letting someone swap a café lunch for a token they cannot
+ * get out of, so an absent verdict blocks too - not knowing is not a yes.
+ */
+async function heldTokenOptions(totalSen: number, held: HeldToken[]): Promise<PayOption[]> {
+  return Promise.all(
+    held.map(async (h): Promise<PayOption> => {
+      const base = {
+        symbol: h.symbol ?? "Unknown token",
+        mint: h.mint,
+        check: h.verdict ? { verdict: h.verdict, headline: h.headline } : null,
+      };
+      if (h.verdict !== "looks-ok" && h.verdict !== "careful") {
+        return {
+          ...base,
+          available: false,
+          reason: h.verdict === "cant-use" ? (h.headline ?? "The checks say you can't use this token") : "We couldn't check this token",
+          quote: null,
+        };
+      }
+      try {
+        const quote = await heldTokenQuote(totalSen, {
+          mint: h.mint,
+          symbol: h.symbol,
+          decimals: h.decimals,
+          priceUsd: h.priceUsd,
+          tokenProgram: h.tokenProgram,
+        });
+        return { ...base, available: true, reason: null, quote };
+      } catch {
+        return { ...base, available: false, reason: "Can't quote this right now", quote: null };
+      }
+    }),
+  );
 }
 
 export interface CreatedCheckout {
@@ -191,7 +282,8 @@ type CheckoutInput = {
   table: string;
   items: CartLine[];
   payer: string;
-  payWith?: PaySymbol;
+  /** The mint to pay with. Any token the payer holds, checked server-side. */
+  payWith?: string;
   /**
    * Open the order to any wallet, for the payment QR. The intent is signed
    * with OPEN_PAYER and no transaction is built here, because the payer isn't
@@ -230,7 +322,7 @@ async function buildCheckout(
   const pid = programId();
   const payer = address(input.payer);
 
-  let quote = await quoteFor(priced.totalSen, input.payWith ?? "USDC");
+  let quote = await quoteForMint(priced.totalSen, input.payer, input.payWith);
   // Money from a deposit that's still being checked isn't used to pay (D19).
   // An open order has no payer to check a balance on; the wallet that scans
   // pays from its own, and the transfer simply fails if it's short.
