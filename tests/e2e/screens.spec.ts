@@ -2,7 +2,8 @@ import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
-import { test, expect, signIn, signInWithCachedProof, fakeApi, json } from "./fixtures/api";
+import { test, expect, signIn, signInWithCachedProof, fakeApi, json, MYR_PER_USDC, NOW } from "./fixtures/api";
+import { E2E_WALLET } from "./fixtures/addresses";
 import { checkout, review } from "./fixtures/checkout";
 
 // Screenshots for side-by-side design review (run with `--grep @screens`).
@@ -47,6 +48,27 @@ test.describe("design screenshots", { tag: "@screens" }, () => {
       await page.screenshot({ path: path.join(dir, `${name}-full.png`), fullPage: true });
     });
   }
+
+  // Home as a judge first meets it: signed in, nothing in the wallet yet.
+  // This is the state the redesign was for, so it is the one worth seeing.
+  test("home: empty wallet", async ({ page }, info) => {
+    await signIn(page);
+    await fakeApi(page, {
+      "/api/balances": {
+        owner: E2E_WALLET,
+        tokens: [],
+        totalSen: "0",
+        myrPerUsdc: MYR_PER_USDC,
+        priceAsOf: NOW(),
+        priceStale: false,
+      },
+    });
+    await page.goto("/");
+    await settle(page);
+    const dir = OUT(info.project.name);
+    mkdirSync(dir, { recursive: true });
+    await page.screenshot({ path: path.join(dir, "home-empty.png") });
+  });
 
   // Round 1: Me with the "What's next" sheet open, and the Pay and Trade navs at
   // 320 px (iPhone 15 with Display Zoom), the narrowest width we support.

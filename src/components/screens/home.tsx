@@ -14,6 +14,7 @@ import {
   PaperPlaneTilt,
   Paperclip,
   PencilSimple,
+  QrCode,
   ShieldCheck,
   Storefront,
 } from "@/components/icons";
@@ -22,7 +23,7 @@ import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
 import { RiseIn } from "@/components/glass/rise";
 import { PillButton } from "@/components/glass/pill-button";
-import { ActionTile, Eyebrow, PrismTitle, SectionHead } from "@/components/prism/tiles";
+import { ActionTile, SectionHead } from "@/components/prism/tiles";
 import { NetworkChip } from "@/components/shell/judge-chip";
 import { ZekeButton } from "@/components/shell/zeke-button";
 import { ZekeFace } from "@/components/zeke/zeke-face";
@@ -67,6 +68,48 @@ const ACTIONS: Array<{ href: string; label: string; art: ArtName }> = [
   { href: "/send", label: "Send", art: "send" },
   { href: "/more", label: "More", art: "swap" },
 ];
+
+/**
+ * What an empty wallet should say.
+ *
+ * RM 0.00 with nothing under it is the first thing a new person sees, and it
+ * tells them nothing about what to do next. These are the two steps that
+ * actually start the app, in the order they have to happen - you cannot pay
+ * for a kopi with an empty wallet. It disappears the moment there is money,
+ * so it costs a returning user nothing.
+ */
+function FirstSteps() {
+  const steps = [
+    { href: "/add", title: "Put money in", sub: "Buy USDC or receive it from a friend", icon: <ArrowDown size={18} weight="bold" aria-hidden="true" /> },
+    { href: "/scan", title: "Scan a table", sub: "Order and pay from your own wallet", icon: <QrCode size={18} weight="bold" aria-hidden="true" /> },
+  ];
+  return (
+    <section
+      aria-labelledby="first-steps"
+      className="mt-2.5 flex flex-col gap-1 rounded-3xl p-3"
+      style={{ background: "var(--surface)", boxShadow: "var(--shadow)" }}
+    >
+      <h2 id="first-steps" className="px-1 pt-0.5 text-[13px] font-semibold text-sub">
+        New here? Two steps.
+      </h2>
+      {steps.map((s) => (
+        <Link key={s.href} href={s.href} className="press flex min-h-[56px] items-center gap-3 rounded-2xl px-1.5">
+          <span
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-accent"
+            style={{ background: "var(--accent-soft)" }}
+          >
+            {s.icon}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-semibold tracking-tight">{s.title}</span>
+            <span className="block truncate text-[12.5px] text-sub">{s.sub}</span>
+          </span>
+          <CaretRight size={14} weight="bold" className="shrink-0 text-sub" aria-hidden="true" />
+        </Link>
+      ))}
+    </section>
+  );
+}
 
 function BalanceCard({ address }: { address: string }) {
   const [unit, setUnit] = useState<"MYR" | "USD">("MYR");
@@ -153,6 +196,7 @@ function BalanceCard({ address }: { address: string }) {
           </Link>
         </div>
       </section>
+      {totalSen === 0n ? <FirstSteps /> : null}
       <BackupPromptSheet balanceSen={totalSen} />
     </>
   );
@@ -480,16 +524,6 @@ export function HomeScreen() {
           <NetworkChip />
           <ZekeButton />
         </header>
-
-        {/* The reference's masthead: a letterspaced label, then the heading
-            as a statement. The greeting moved up into the header row, so this
-            says where you are rather than repeating who you are. */}
-        <div data-rise className="px-0.5">
-          <Eyebrow className="text-sub">Personal wallet</Eyebrow>
-          <PrismTitle id="home-title" className="mt-1">
-            Your overview.
-          </PrismTitle>
-        </div>
 
         <div data-rise>
           {signedIn ? <BalanceCard address={wallet.address!} /> : <SignedOutCard configured={wallet.configured} onLogin={wallet.login} />}
