@@ -6,7 +6,58 @@ Why: the hackathon demo needs a customer to scan a table QR and actually pay. Ev
 
 This is the devnet counterpart to [MAINNET_RUNBOOK.md](MAINNET_RUNBOOK.md). Same steps, smaller stakes, no real money. Read the runbook for mainnet; read this to get the demo moving.
 
-Status, 14 Dec 2026: **off-chain is done and verified; the chain leg is not started.**
+Status, 14 Dec 2026 21:00: **everything but the deploy is done; the deploy is one command, waiting only on devnet SOL.** See section 0.
+
+## 0. The short version (14 Dec, 21:00)
+
+Everything except the deploy is done. It is one command, and it resumes
+from where it stopped, so a half-finished run costs nothing.
+
+**It is waiting on devnet SOL and nothing else.** Both faucets are out: the
+RPC one rate-limits by IP and refused 15 requests in a row, and the web one
+allows a couple of claims then an 8-hour wait. Sky's window reopens about
+02:00 on 15 Dec.
+
+When it does, in order:
+
+1. **Fund the deployer.** https://faucet.solana.com, pick devnet, paste:
+
+   ```
+   Ga3LScin1aH5MoRz9rEb8BDag1U8MunuNvHNHq1ZQoXS
+   ```
+
+   Ask for **5 SOL**. The deploy needs 2.31 at its peak and about 1.11 of
+   that comes back, but ask for 5 so a second trip is never needed.
+
+2. **Deploy.** `pnpm devnet:deploy` - keys, build, deploy, env, and all
+   four setup transactions. Steps that are already done are skipped.
+
+3. **Rebuild.** `NEXT_PUBLIC_*` is baked in at build time, so a restart
+   alone will not pick up the new program ID:
+
+   ```
+   pnpm build && pnpm start
+   ```
+
+4. **New tunnel.** The payment QR must be absolute HTTPS (section 5), and a
+   quick tunnel gets a new hostname every start, so the old link and
+   anything in `design/demo-qr/` are dead:
+
+   ```
+   cloudflared tunnel --url http://localhost:3000
+   ```
+
+   On this machine cloudflared is not on PATH; it is at
+   `C:\Program Files (x86)\cloudflared\cloudflared.exe`.
+
+5. **Devnet USDC for the paying wallet.** https://faucet.circle.com, pick
+   Solana Devnet. Captcha, so by hand.
+
+Why 2.31 SOL and not a few cents of gas: this is not gas. Paying a bill
+costs a fraction of a cent and Privy sponsors it. This is the one-off rent
+deposit Solana charges to keep a 429 KB program on-chain, and a deploy
+holds a temporary buffer and the program account at the same time, so the
+peak is both at once. It is refundable if the program is ever closed.
 
 ## What already works
 
