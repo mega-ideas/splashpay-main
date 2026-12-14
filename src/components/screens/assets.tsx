@@ -101,7 +101,9 @@ function BalanceCard({ data, error, unit, setUnit }: { data: BalancesResponse | 
       </p>
       <div className="mt-4 grid grid-cols-2 gap-2">
         <PillLink href="/add">
-          <ArrowDown size={18} weight="bold" aria-hidden="true" /> Deposit
+          {/* The screen this opens is called Add money, and Home's tile says
+              Add. "Deposit" was a third name for one thing. */}
+          <ArrowDown size={18} weight="bold" aria-hidden="true" /> Add money
         </PillLink>
         <PillLink href="/cash-out" variant="secondary">
           <Bank size={18} weight="bold" aria-hidden="true" /> Cash out
@@ -234,26 +236,12 @@ export function AssetsScreen() {
         <CaretRight size={16} className="text-sub" aria-hidden="true" />
       </Link>
 
-      <nav data-rise aria-label="More with your money" className="grid grid-cols-2 gap-3">
-        <Link href="/cash-out" className="glass press flex min-h-[112px] flex-col items-start gap-2 p-3.5">
-          <Orb tone="violet" size="md">
-            <Bank size={20} weight="fill" />
-          </Orb>
-          <span>
-            <span className="block text-[15px] font-semibold">Cash out</span>
-            <span className="block text-[13px] text-sub">To your own exchange account</span>
-          </span>
-        </Link>
-        <Link href="/add" className="glass press flex min-h-[112px] flex-col items-start gap-2 p-3.5">
-          <Orb tone="gold" size="md">
-            <ArrowDown size={20} weight="bold" />
-          </Orb>
-          <span>
-            <span className="block text-[15px] font-semibold">Add</span>
-            <span className="block text-[13px] text-sub">From your wallet or exchange</span>
-          </span>
-        </Link>
-      </nav>
+      {/* Add money and Cash out used to appear twice on this screen: once as
+          the pair of buttons on the balance card, and again as two large
+          tiles right underneath, with a third name ("Deposit", "Add") for
+          the same two destinations. Four controls, two places to go. The
+          buttons sit above the fold and win; the tiles are gone, and what
+          they explained now belongs on the screens they opened. */}
 
       {/* Crypto only: there are no fiat accounts in Splashz (round 1). */}
       <section data-rise className="flex flex-col gap-2" aria-labelledby="assets-solana">

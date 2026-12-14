@@ -11,7 +11,7 @@ import { RiseIn } from "@/components/glass/rise";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { TabHeader } from "@/components/shell/tab-header";
-import { Eyebrow, PrismTile, PrismTitle, SectionHead, type TileTone } from "@/components/prism/tiles";
+import { PrismTile, SectionHead, type TileTone } from "@/components/prism/tiles";
 import { BLUEPRINT_ART } from "@/lib/blueprint-assets";
 import Image from "next/image";
 import { CoinBadge } from "@/components/market/coin-badge";
@@ -146,10 +146,14 @@ export function GrowScreen() {
         </div>
       ) : null}
 
+      {/* The header above already says Earn. This used to add an eyebrow
+          ("Your investment space") and a second, larger title ("Money with
+          purpose.") on top of it: three stacked lines of mood before any
+          money, on a tab somebody opens to check a number. What is left is
+          the one line that answers the question a first-time holder actually
+          has, which is what this tab even is. */}
       <div data-rise className="px-0.5">
-        <Eyebrow className="text-sub">Your investment space</Eyebrow>
-        <PrismTitle className="mt-1">Money with purpose.</PrismTitle>
-        <p className="mt-1.5 text-[14.5px] text-sub">Lending and savings over the money in your own wallet.</p>
+        <p className="text-[14.5px] text-sub">Lending and savings over the money in your own wallet.</p>
       </div>
 
       {/* Hero (round 1): your money leads. With a position: "Your Earn", the balance big,
