@@ -13,15 +13,19 @@ describe("home widget prefs", () => {
     expect(ids).not.toContain("p2p");
   });
 
-  it("defaults: a new device starts with the Earn rate and nothing else", () => {
+  it("defaults: a new device gets its payments, its shops and the rate", () => {
     // Home's own content - balance, the four actions, what you hold - is part
     // of the screen, not a widget. On top of that a first-time visitor used
     // to get an assistant bar, four illustrated tiles, a feed, a shop list, a
     // rate and a price table before they had put in a ringgit, which reads as
-    // a dashboard rather than a wallet. One widget stays on: the rate, which
-    // is the only one that gives a reason to come back.
+    // a dashboard rather than a wallet.
+    //
+    // What stays on is what answers a question someone actually arrives with:
+    // where a deposit went, which café to open again, what the rate is. What
+    // stays off only advertises - the assistant bar, the Explore tiles, the
+    // price table - and each is one tap away in Edit widgets.
     const on = parseWidgetPrefs(null).filter((p) => p.on).map((p) => p.id);
-    expect(on).toEqual(["earn"]);
+    expect(on).toEqual(["activity", "shops", "earn"]);
   });
 
   it("every widget switched off is still a widget you can switch back on", () => {

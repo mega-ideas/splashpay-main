@@ -37,9 +37,17 @@ export type WidgetId = "zeke" | "discover" | "activity" | "shops" | "earn" | "co
  * the first screen's job is to answer "where is my money" and "what can I
  * do", nothing else.
  *
- * So Home now starts with the balance, the four actions and what you hold,
- * all of which are part of the screen itself, plus the one rate that gives a
- * reason to come back. The rest is a tap away for anyone who wants it.
+ * So Home starts with the balance, the four actions and what you hold, all of
+ * which are part of the screen itself, plus the rate that gives a reason to
+ * come back, your recent payments, and the shops you can pay at.
+ *
+ * Switching those last two off went too far. They are not decoration: a
+ * deposit landing, a café order to open again, a payment to find a receipt
+ * for - that is the screen doing its job, and the tests that cover those
+ * journeys all look for them on Home. What stays off is the part that only
+ * advertises: the assistant bar, the Explore tiles and the price table, none
+ * of which answer "where is my money" or "what can I do". Each is one tap
+ * away in Edit widgets.
  */
 export const WIDGETS: Record<WidgetId, { title: string; note: string; on: boolean; signedInOnly?: boolean }> = {
   zeke: { title: "Ask Zeke", note: "Type, speak or upload", on: false },
@@ -51,10 +59,10 @@ export const WIDGETS: Record<WidgetId, { title: string; note: string; on: boolea
   activity: {
     title: "Recent activity",
     note: "Your last payments",
-    on: false,
+    on: true,
     signedInOnly: true,
   },
-  shops: { title: "Shops on Splashz", note: "Order at the table", on: false },
+  shops: { title: "Shops on Splashz", note: "Order at the table", on: true },
   earn: { title: "Earn rate", note: "Today's variable USDC rate", on: true },
   coins: { title: "Coins today", note: "Prices by CoinGecko", on: false },
 };
