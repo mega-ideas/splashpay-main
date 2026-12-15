@@ -131,10 +131,12 @@ test.describe("reduced motion", () => {
     await page.goto("/more");
     await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
     const tiles = page.locator("[data-tile]");
-    // 17 live tiles (Add, Send, Receive, Recipients, Cash out, Assets, Scan,
-    // Shops, Zeke, Explore, Markets, Trade, Business, Me, Security, Theme,
-    // Splashz Card). Concepts are not among them: CONCEPTS_ENABLED is off here.
-    expect(await tiles.count()).toBe(17);
+    // 18 live tiles (Add, Send, Receive, Recipients, Cash out, Assets, Scan,
+    // Shops, Zeke, Split bill, Explore, Markets, Trade, Business, Me,
+    // Security, Theme, Splashz Card). Split bill joined them on 15 Dec 2026
+    // when D53 was built. Concepts are not among them: CONCEPTS_ENABLED is
+    // off here.
+    expect(await tiles.count()).toBe(18);
     const styles = await tiles.evaluateAll((els) => els.map((el) => ({ inline: (el as HTMLElement).style.cssText, opacity: getComputedStyle(el).opacity })));
     for (const s of styles) {
       expect(s.inline).toBe("");

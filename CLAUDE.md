@@ -81,7 +81,9 @@ Added 5 Dec 2026 at the owner's request for a strong Rust backend. It supersedes
 7. Earn: Jupiter Lend deposit and withdraw; café "Move today's USDC to Earn".
 8. Settings → Security: sign-in methods, export key via Privy, backup prompt. Settings → Appearance.
 9. P1 starts only after an RM5 mainnet smoke test passes on every P0 flow:
-   - must ship: Pay from Earn (D52), Split the table (D53);
+   - must ship: Pay from Earn (D52), Split the table (D53 — **shipped 15 Dec 2026**: `SPLIT_ENABLED` on, a bill divides into one
+     real open order per person, each with its own Solana Pay code and its own ledger bit, so the program settles each share
+     exactly once and needed no change. Shares are `orders.split_group_id/_index/_ways`; there is no parent row);
    - then: Market tab (D48), Zeke button on every screen (D47), Themes (D56), Stake SOL as JupSOL (D50), Shops, Zeke drafts;
    - P2: Design your card with five colours (D57) and an NFT from the user's wallet (D58).
 

@@ -16,6 +16,7 @@ import { MenuIcon } from "@/components/shop/menu-icon";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { PayReviewScreen, defaultPick, optionKey, optionStates } from "@/components/pay/pay-review";
 import { PayQrSheet } from "@/components/pay/pay-qr-sheet";
+import { SplitSheet } from "@/components/pay/split-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
 import { arrivedAt, EXPIRED_BLOCKHASH_MESSAGE, isExpiredBlockhash } from "@/lib/client/tx-errors";
@@ -26,7 +27,7 @@ import { formatUnitsCeil, rateLine, tableLabel } from "@/lib/orders/pay";
 import { EASE } from "@/lib/motion";
 import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
-import type { CreatedCheckout, PayReview } from "@/server/orders";
+import type { CreatedCheckout, CreatedSplit, PayReview } from "@/server/orders";
 
 interface Item {
   id: string;
@@ -75,6 +76,8 @@ export function MenuScreen({
   const [open, setOpen] = useState(false);
   /** The payment QR, when the bill is being paid by a wallet that isn't this phone. */
   const [qr, setQr] = useState(false);
+  /** The split, when the bill is being shared between the table (D53). */
+  const [split, setSplit] = useState<CreatedSplit | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [paying, setPaying] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -154,6 +157,34 @@ export function MenuScreen({
       else setOpen(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't start the payment.");
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  /**
+   * Split this bill into one QR per person (D53).
+   *
+   * Each share is created as its own open order, so nothing is built or
+   * signed here: the sheet shows a code per person and each wallet pays its
+   * own share straight to the café.
+   */
+  async function startSplit(ways: number) {
+    if (!wallet.address) return;
+    setError(null);
+    setPreparing(true);
+    try {
+      const proof = await getProof();
+      const s = await proofJson<CreatedSplit>("/api/split", proof, {
+        shop: shop.slug,
+        table,
+        payer: wallet.address,
+        ways,
+        items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
+      });
+      setSplit(s);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't split this bill.");
     } finally {
       setPreparing(false);
     }
@@ -242,6 +273,7 @@ export function MenuScreen({
             }}
             onPay={() => startPayment(false)}
             onPayWithQr={() => startPayment(true)}
+            onSplit={startSplit}
             busy={preparing}
             error={!open ? error : null}
           />
@@ -507,6 +539,21 @@ export function MenuScreen({
           shopName={shop.name}
           orderSeq={checkout.orderSeq}
           totalSen={checkout.quote.totalSen}
+        />
+      ) : null}
+
+      {split ? (
+        <SplitSheet
+          open
+          onClose={() => {
+            // The shares stay open on Solana until their intents expire, so
+            // anyone who already scanned can still finish; the café's board
+            // shows what was paid either way.
+            setSplit(null);
+            setError(null);
+          }}
+          split={split}
+          shopName={shop.name}
         />
       ) : null}
     </main>

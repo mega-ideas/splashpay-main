@@ -15,6 +15,7 @@ import { publicConfig } from "@/lib/config";
 import { priceCart, transition, ledgerDecision, CartError, type CartLine, type OrderStatus } from "@/lib/orders/state";
 import { verifyPayment, VERIFY_MESSAGES, type ObservedTransaction } from "@/lib/orders/verify";
 import { PAY_SYMBOLS, payerSpent, shopListingCheck, type PaySymbol } from "@/lib/orders/pay";
+import { shareLabel, splitProgress, splitSen, SplitError } from "@/lib/orders/split";
 import type { Verdict } from "@/server/token-check";
 import { heldTokensOf, type HeldToken } from "@/server/held-tokens";
 import { decodeShopAccount } from "@/lib/solana/shop-admin";
@@ -291,11 +292,39 @@ type CheckoutInput = {
    * for the QR, and their daily cap is what the order is held against.
    */
   openPayer?: boolean;
+  /**
+   * One share of a split table bill (D53), set only by createSplit below.
+   *
+   * The cart is still priced from the shop's own menu and checked in full -
+   * a share never lets a client name its own price - but this order is for
+   * `shareSen` of that bill instead of all of it.
+   */
+  split?: { groupId: string; index: number; ways: number; shareSen: number };
 };
+
+/**
+ * One share of a priced bill, as a receipt of its own.
+ *
+ * The share carries a single line naming which share it is, rather than a
+ * copy of the table's items: four people paying for one table have not each
+ * bought a kopi, and a café reading four identical item lists would have no
+ * way to tell the split from four separate orders. The bill's items stay on
+ * the table's own screen, where they were ordered.
+ */
+function shareOf(billed: ReturnType<typeof priceCart>, split: NonNullable<CheckoutInput["split"]>): ReturnType<typeof priceCart> {
+  const name = shareLabel(split.index, split.ways);
+  return {
+    lines: [{ itemId: `split:${split.groupId}`, name, qty: 1, unitSen: split.shareSen, lineSen: split.shareSen }],
+    totalSen: split.shareSen,
+  };
+}
 
 export async function createCheckout(input: CheckoutInput): Promise<CreatedCheckout> {
   programId();
-  const { shop, priced } = await loadCart(input.shopSlug, input.items, input.payer);
+  const { shop, priced: billed } = await loadCart(input.shopSlug, input.items, input.payer);
+  // A share is priced from the same checked bill, so the menu still decides
+  // what the table owes and the split only decides who owes which part of it.
+  const priced = input.split ? shareOf(billed, input.split) : billed;
   const orderId = `ord_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
   const expiresAt = BigInt(Math.floor(Date.now() / 1000) + Math.min(INTENT_TTL_SECS, MAX_INTENT_TTL_SECS));
   // The per-wallet daily limit (RM 200 a day on mainnet during judging). The
@@ -397,6 +426,9 @@ async function buildCheckout(
     memo,
     status: "created",
     intentExpiresAt: new Date(Number(expiresAt) * 1000),
+    splitGroupId: input.split?.groupId ?? null,
+    splitIndex: input.split?.index ?? null,
+    splitWays: input.split?.ways ?? null,
   });
 
   const base: CreatedCheckout = {
@@ -492,6 +524,12 @@ export interface OrderView {
   paidAt: string | null;
   /** When the café marked it served. */
   servedAt: string | null;
+  /**
+   * Which share of a split table bill this order is (D53), or null for an
+   * ordinary order. The café's board reads it to show one table's shares as
+   * one bill instead of four unrelated orders that happen to share a table.
+   */
+  split: { groupId: string; index: number; ways: number } | null;
   shop: { slug: string; name: string; isDemo: boolean };
 }
 
@@ -513,6 +551,7 @@ export function toView(o: Order, shop: Pick<Shop, "slug" | "name" | "isDemo">): 
     createdAt: o.createdAt.toISOString(),
     paidAt: o.paidAt?.toISOString() ?? null,
     servedAt: o.servedAt?.toISOString() ?? null,
+    split: o.splitGroupId && o.splitWays ? { groupId: o.splitGroupId, index: o.splitIndex ?? 0, ways: o.splitWays } : null,
     shop: { slug: shop.slug, name: shop.name, isDemo: shop.isDemo },
   };
 }
@@ -544,6 +583,122 @@ export interface OpenPayment {
  * waiting on. Where pay and settle are the same token (devnet USDC, or MYRC
  * direct on mainnet) no swap is needed and the QR works.
  */
+export interface SplitShare {
+  orderId: string;
+  index: number;
+  /** "Share 2 of 4". */
+  label: string;
+  shareSen: number;
+  status: OrderStatus;
+}
+
+export interface CreatedSplit {
+  groupId: string;
+  ways: number;
+  /** The whole bill, which the shares add back up to exactly. */
+  totalSen: number;
+  shop: { slug: string; name: string; isDemo: boolean; table: string };
+  shares: SplitShare[];
+  /**
+   * Whether an outside wallet can pay these QRs. A bill that needs a Jupiter
+   * swap on the way to the shop's token can only be paid inside the app
+   * (/api/pay refuses it), so the table is told that up front rather than
+   * after four people have scanned.
+   */
+  qrPayable: boolean;
+  expiresAt: string;
+}
+
+/**
+ * Split one table's bill into shares that each person pays from their own
+ * wallet (D53).
+ *
+ * Each share is created as an ordinary open order: its own order number, its
+ * own signed intent, its own bit in the shop's on-chain ledger, its own
+ * Solana Pay QR. The program never learns that a split happened, which is
+ * the point - there is no partial-payment path to get wrong, no pooled
+ * balance, and a share that goes unpaid simply expires like any other order
+ * while the paid shares stay paid.
+ *
+ * Shares are made one at a time, not in parallel: each one takes an order
+ * number from the shop's counter and checks that number against the chain,
+ * and a row of those is easier to reason about than six at once. If one
+ * fails, the shares already made are left to expire on their own clock and
+ * the caller is told the split failed.
+ */
+export async function createSplit(input: { shopSlug: string; table: string; items: CartLine[]; payer: string; ways: number }): Promise<CreatedSplit> {
+  programId();
+  // Price and check the whole bill once before taking any order numbers, so
+  // a bad cart or a bill too small to divide fails before anything is made.
+  const { shop, priced } = await loadCart(input.shopSlug, input.items, input.payer);
+  let amounts: number[];
+  try {
+    amounts = splitSen(priced.totalSen, input.ways);
+  } catch (e) {
+    if (e instanceof SplitError) throw new CheckoutError(e.message);
+    throw e;
+  }
+
+  const groupId = `spl_${randomUUID().replace(/-/g, "").slice(0, 20)}`;
+  const shares: SplitShare[] = [];
+  let qrPayable = true;
+  let expiresAt = "";
+  for (const [index, shareSen] of amounts.entries()) {
+    const made = await createCheckout({
+      shopSlug: input.shopSlug,
+      table: input.table,
+      items: input.items,
+      payer: input.payer,
+      openPayer: true,
+      split: { groupId, index, ways: input.ways, shareSen },
+    });
+    // Every share quotes the same pair, so one answer covers the table.
+    if (made.quote.swap) qrPayable = false;
+    expiresAt = made.expiresAt;
+    shares.push({ orderId: made.orderId, index, label: shareLabel(index, input.ways), shareSen, status: "created" });
+  }
+
+  return {
+    groupId,
+    ways: input.ways,
+    totalSen: priced.totalSen,
+    shop: { slug: shop.slug, name: shop.name, isDemo: shop.isDemo, table: input.table },
+    shares,
+    qrPayable,
+    expiresAt,
+  };
+}
+
+/** The shares of one split and how far along it is, for the table and the café. */
+export async function getSplit(groupId: string): Promise<(CreatedSplit & { progress: ReturnType<typeof splitProgress> }) | null> {
+  const db = await getDb();
+  const rows = await db.select().from(orders).where(eq(orders.splitGroupId, groupId)).orderBy(orders.splitIndex);
+  if (rows.length === 0) return null;
+  const [shop] = await db.select().from(shops).where(eq(shops.id, rows[0]!.shopId));
+  const ways = rows[0]!.splitWays ?? rows.length;
+  const shares: SplitShare[] = rows.map((o) => ({
+    orderId: o.id,
+    index: o.splitIndex ?? 0,
+    label: shareLabel(o.splitIndex ?? 0, ways),
+    shareSen: o.totalMyrSen,
+    status: o.status,
+  }));
+  return {
+    groupId,
+    ways,
+    totalSen: rows.reduce((sum, o) => sum + o.totalMyrSen, 0),
+    shop: { slug: shop?.slug ?? "", name: shop?.name ?? "", isDemo: shop?.isDemo ?? false, table: rows[0]!.table },
+    shares,
+    // Read back from the shares rather than assumed: a share whose pay token
+    // isn't the shop's settlement token went through a swap, and /api/pay
+    // refuses those, so saying "yes" here would promise a code that can't be
+    // scanned.
+    qrPayable: rows.every((o) => o.payMint === o.settleMint),
+    expiresAt: rows[0]!.intentExpiresAt?.toISOString() ?? "",
+    progress: splitProgress(shares),
+  };
+}
+
 export async function buildOpenPayment(
   orderId: string,
   account: string,

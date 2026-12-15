@@ -3,8 +3,10 @@ import { publicConfig, type FeatureFlag } from "@/lib/config";
 import { serverEnv } from "@/server/env";
 
 // Feature flags for parts of the app that aren't built or aren't signed
-// (round 1, 11 Dec 2026): perpetuals, tokenized stocks, collectibles, split
-// the table, Shariah funds. A part is on when either its server flag
+// (round 1, 11 Dec 2026): perpetuals, tokenized stocks, collectibles,
+// Shariah funds. `split` is no longer one of them - splitting a table's bill
+// was built on 15 Dec 2026 (D53) and its flag now switches a real flow on,
+// not a placeholder. A part is on when either its server flag
 // (PERPS_ENABLED=true) or its public flag (NEXT_PUBLIC_PERPS_ENABLED=true) is
 // set. Server pages gate routes and pass the answer down as props, so the nav
 // and the route always agree; client-only code reads publicConfig.

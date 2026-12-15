@@ -79,6 +79,11 @@ const serverEnv: Record<string, string> = {
   // build turns it on and save-win.spec asserts the flag-off shape.
   SAVE_WIN_ENABLED: "false",
   NEXT_PUBLIC_SAVE_WIN_ENABLED: "false",
+  // Split the table on (D53, 15 Dec 2026), which is how it ships: the suite
+  // has to walk the thing customers get, and splitting is a real flow now
+  // rather than a "Coming soon" card.
+  SPLIT_ENABLED: "true",
+  NEXT_PUBLIC_SPLIT_ENABLED: "true",
   // Empty so the webhook answers "not set up" whatever .env.local holds.
   HELIUS_WEBHOOK_SECRET: "",
   // A throwaway admin made for this run (fixtures/admin.ts): public address

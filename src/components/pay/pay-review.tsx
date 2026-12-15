@@ -10,6 +10,8 @@ import { PillButton } from "@/components/glass/pill-button";
 import { QrCode } from "@/components/icons";
 import { formatRinggit, formatUnits } from "@/lib/money";
 import { canAfford, tableLabel } from "@/lib/orders/pay";
+import { SPLIT_CHOICES } from "@/lib/orders/split";
+import { publicConfig } from "@/lib/config";
 import type { BalancesResponse } from "@/lib/client/hooks";
 import type { PayOption, PayReview } from "@/server/orders";
 import type { Check } from "@/server/quote";
@@ -99,6 +101,7 @@ export function PayReviewScreen({
   onBack,
   onPay,
   onPayWithQr,
+  onSplit,
   busy,
   error,
 }: {
@@ -111,6 +114,8 @@ export function PayReviewScreen({
   onPay: () => void;
   /** Make a payment QR instead, for a wallet that isn't this phone. */
   onPayWithQr: () => void;
+  /** Split the bill into one QR per person (D53). */
+  onSplit: (ways: number) => void;
   busy: boolean;
   error: string | null;
 }) {
@@ -286,6 +291,32 @@ export function PayReviewScreen({
             <QrCode size={19} weight="bold" aria-hidden="true" />
             Pay with QR instead
           </button>
+        ) : null}
+
+        {/* D53. A split is the same payment QR, one per person, so it is
+            offered on exactly the condition a single QR is: the bill needs no
+            swap on the way to the shop. A bill of fewer sen than people can't
+            go round, and that way is dimmed rather than hidden so the table
+            can see why. */}
+        {canPayWithQr && publicConfig.split ? (
+          <div className="mt-2 flex flex-col items-center gap-2">
+            <p className="text-[13px] text-sub">or split it between the table</p>
+            <div role="group" aria-label="Split the bill between" className="flex gap-2">
+              {SPLIT_CHOICES.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => onSplit(n)}
+                  disabled={busy || n > review.totalSen}
+                  aria-label={`Split between ${n} people`}
+                  className="glass press grid size-11 place-items-center rounded-full text-[16px] font-bold disabled:opacity-40"
+                  style={{ borderRadius: 999 }}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : null}
       </div>
     </div>

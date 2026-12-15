@@ -128,21 +128,6 @@ export const CONCEPTS = {
     tone: "ink",
     note: NON_CUSTODIAL,
   },
-  split: {
-    title: "Split the table",
-    route: "/split",
-    // D53. Gated by the existing `split` flag, not `concepts`: /more already
-    // links here whenever SPLIT_ENABLED is on, so the route has to exist on
-    // that flag or the link 404s.
-    back: "/more",
-    flag: "split",
-    heading: "Split a café bill between friends",
-    body:
-      "Divide the table's bill and let everyone pay their own share from their own wallet. "
-      + "Not built yet: nothing here moves money.",
-    art: "bill-split",
-    tone: "pink",
-  },
 } as const satisfies Record<string, Concept>;
 
 export type ConceptId = keyof typeof CONCEPTS;
