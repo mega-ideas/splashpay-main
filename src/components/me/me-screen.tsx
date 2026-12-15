@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { Briefcase, Camera, Check, ClockCounterClockwise, Copy, CreditCard, DotsNine, Globe, Info, Key, Palette, PencilSimple, ShareNetwork, ShieldCheck, SignOut, Sparkle, SquaresFour, Tag } from "@/components/icons";
+import { Briefcase, Camera, Check, ClockCounterClockwise, Copy, CreditCard, CurrencyCircleDollar, DotsNine, Globe, Info, Key, Palette, PencilSimple, ShareNetwork, ShieldCheck, SignOut, Sparkle, SquaresFour, Tag } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { PillButton } from "@/components/glass/pill-button";
 import { ProfileAvatar } from "@/components/me/avatar";
@@ -19,6 +19,7 @@ import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { currentPalette } from "@/lib/client/palette";
 import { useJson } from "@/lib/client/hooks";
 import { publicConfig } from "@/lib/config";
+import { useMoney } from "@/lib/client/currency";
 import { useHydrated } from "@/lib/client/storage";
 import { PALETTE_LABEL } from "@/lib/prefs";
 import { ArtHero } from "@/components/blueprint/blueprint-art";
@@ -46,6 +47,15 @@ function CopyAddress({ address }: { address: string }) {
 }
 
 /** "Clean · System": the theme on <html> and the light/dark choice, once hydrated. */
+function CurrencyValue() {
+  const mounted = useHydrated();
+  const money = useMoney();
+  // Nothing until hydrated: the server cannot read this device's choice, and
+  // a wrong currency flashing in a settings row is worse than a blank one.
+  if (!mounted) return null;
+  return <>{money.currency}</>;
+}
+
 function ThemeValue() {
   const mounted = useHydrated();
   const { theme } = useTheme();
@@ -121,6 +131,14 @@ function AppList({ version }: { version: string }) {
       <ListTitle id="me-app">App</ListTitle>
       <GlassCard rise={false} className="px-4 py-1">
         <Row first href="/me/theme" tone="ink" icon={<Palette size={20} weight="fill" />} title="Theme" hint="Clean, Lime, Midnight or Coral · light or dark" value={<ThemeValue />} />
+        <Row
+          href="/me/currency"
+          tone="green"
+          icon={<CurrencyCircleDollar size={20} weight="fill" />}
+          title="Display currency"
+          hint="What amounts are counted in on screen"
+          value={<CurrencyValue />}
+        />
         {/* D47: the header already has Ask Zeke everywhere, so this is a
             preference, not a feature. Off until someone asks for it. */}
         <SwitchRow

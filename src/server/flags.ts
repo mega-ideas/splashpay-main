@@ -20,6 +20,7 @@ const SERVER_KEY = {
   concepts: "CONCEPTS_ENABLED",
   saveWin: "SAVE_WIN_ENABLED",
   fiat: "FIAT_ENABLED",
+  demoTrading: "DEMO_TRADING_ENABLED",
 } as const satisfies Record<FeatureFlag, string>;
 
 function isTrue(v: string | undefined): boolean {

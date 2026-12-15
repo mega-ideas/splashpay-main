@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowClockwise, MagnifyingGlass, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -9,12 +10,13 @@ import { PillButton } from "@/components/glass/pill-button";
 import { CoinBadge } from "@/components/market/coin-badge";
 import { PriceSource } from "@/components/market/price-source";
 import { Sparkline } from "@/components/market/sparkline";
-import { UnitToggle } from "@/components/market/unit-toggle";
-import { FloatingSearch, ListPicker, viewOf, views, type ListView } from "@/components/market/list-controls";
+import { viewOf, views, type ListView } from "@/components/market/list-controls";
 import { TabHeader } from "@/components/shell/tab-header";
+import { ListChip, ModeTitle, type MenuOption } from "@/components/market/market-menus";
 import { LevelGate } from "@/components/trade/level-gate";
-import { TradeSwitch } from "@/components/trade/trade-switch";
 import { useJson } from "@/lib/client/hooks";
+import { useHydrated } from "@/lib/client/storage";
+import { useMoney } from "@/lib/client/currency";
 import { LISTINGS_CHECKED, SC_DIGITAL_ASSETS_URL, hasShariahRuling } from "@/lib/coin-listings";
 import {
   SEGMENT_INFO,
@@ -25,6 +27,7 @@ import {
   matchCoins,
   formatPrice,
   trendOf,
+  vsForCurrency,
   type CoinFilter,
   type MarketListResponse,
   type MarketRow,
@@ -34,8 +37,18 @@ import {
 import { cn } from "@/lib/cn";
 import { BlueprintArt } from "@/components/blueprint/blueprint-art";
 
+/**
+ * Spot or perpetuals, for the title menu. Perpetuals is shown while
+ * PERPS_ENABLED is off, marked "Coming next" and unpickable, so the menu says
+ * what Splashz is for without claiming to do it yet.
+ */
+const MODES = (perps: boolean): MenuOption<"spot" | "perps">[] => [
+  { id: "spot", label: "Market", hint: "Buy and sell coins outright" },
+  { id: "perps", label: "Perpetuals", hint: "Leveraged, no expiry", soon: !perps },
+];
+
 const NOTES: Partial<Record<Segment, string>> = {
-  top: "Coins you can buy with ringgit on Hata or Luno Malaysia, both registered with the Securities Commission Malaysia.",
+  top: "Live prices for coins, stocks and more on Solana.",
   stocks: "Tokenized US stocks on Solana. You can buy them on Jupiter, which decides where stocks are available. Not available in every country.",
   stable: "Peg checks run before every Splashz payment. On peg means within 1% of US$1 (or RM 1 for MYRC).",
 };
@@ -75,7 +88,20 @@ export function MarketScreen({
   perpsEnabled?: boolean;
 }) {
   const [segment, setSegment] = useState<Segment>(initialSegment);
-  const [vs, setVs] = useState<Vs>(initialVs);
+  // Market reads in the same money as the balance on Home. The MYR/USD
+  // toggle that used to sit here was a second, separate answer to "what
+  // currency am I in", and the two could disagree on one screen.
+  const money = useMoney();
+  const vs: Vs = vsForCurrency(money.currency);
+  // Spot or perpetuals, on the title rather than in the nav bar: it is the
+  // same question about the same coins, so it belongs to the screen's name
+  // and not to a sixth tab. Picking perpetuals goes to the perpetuals screen,
+  // which is a real screen behind PERPS_ENABLED - with the flag off the
+  // option is named and unpickable rather than leading nowhere.
+  const router = useRouter();
+  const pickMode = (m: "spot" | "perps") => {
+    if (m === "perps") router.push("/trade/perps");
+  };
   const [chosenFilter, setFilter] = useState<CoinFilter>(initialFilter);
   // Not remembered and not in the URL: a search is a glance, not a place.
   const [query, setQuery] = useState("");
@@ -83,7 +109,12 @@ export function MarketScreen({
   useEffect(() => saveListAddress(marketListHref(initialSegment, initialVs, initialFilter)), [initialSegment, initialVs, initialFilter]);
   // With Shariah status switched off there's no Shariah filter: everything shows.
   const filter: CoinFilter = shariahEnabled ? chosenFilter : "all";
-  const list = useJson<MarketListResponse>(`/api/market?segment=${segment}&vs=${vs}`, { refreshMs: 60_000 });
+  // Not until the display currency is known. The store reads localStorage and
+  // the browser's locale, neither of which exists during the server render, so
+  // fetching before hydration asks CoinGecko for the wrong currency and then
+  // asks again - two calls, and a list that visibly changes money under you.
+  const mounted = useHydrated();
+  const list = useJson<MarketListResponse>(mounted ? `/api/market?segment=${segment}&vs=${vs}` : null, { refreshMs: 60_000 });
   // The hook keeps the last answer while a new one loads: only show it if it's for this list.
   const data = list.data && list.data.segment === segment && list.data.vs === vs ? list.data : null;
 
@@ -93,10 +124,6 @@ export function MarketScreen({
     setFilter(v.filter);
     remember(v.segment, vs, v.filter);
   };
-  const pickVs = (v: Vs) => {
-    setVs(v);
-    remember(segment, v, filter);
-  };
   const coins = segment === "top";
   const listed = data ? (coins && filter === "shariah" ? data.rows.filter((r) => hasShariahRuling(r.id)) : data.rows) : null;
   // Search narrows what the chips already chose, so the two read as one list.
@@ -104,6 +131,17 @@ export function MarketScreen({
   const searching = query.trim().length > 0;
   const options = views({ stocks: stocksEnabled, shariah: shariahEnabled });
   const view = viewOf(options, segment, filter);
+  // Which list, as menu rows. Tokenized stocks is listed even while the flag
+  // is off, marked "Coming next" and unpickable: the shape of the menu is
+  // honest about what is coming without pretending it is here.
+  const listOptions: MenuOption<string>[] = [
+    ...options.map((o) => ({ id: o.id, label: o.label, hint: o.name })),
+    ...(stocksEnabled ? [] : [{ id: "stocks", label: "Stocks", hint: "Tokenized US stocks", soon: true }]),
+  ];
+  const pickListId = (id: string) => {
+    const next = options.find((o) => o.id === id);
+    if (next) pickView(next);
+  };
   const searchLabel = `Search ${SEGMENT_INFO[segment].label.toLowerCase()}`;
 
   return (
@@ -113,20 +151,20 @@ export function MarketScreen({
           and Zeke now stand there on every screen (15 Dec), and four controls
           beside a title do not fit 375 px - so the pickers took their own row,
           which is where a list's own controls belong. */}
-      <TabHeader title="Trade" />
-      {perpsEnabled ? <TradeSwitch active="spot" /> : null}
-      <div data-rise className="-mt-1 flex items-center gap-2 px-1">
-        <ListPicker value={view} options={options} onChange={pickView} />
-        <UnitToggle value={vs} onChange={pickVs} />
-      </div>
-      <p data-rise className="-mt-1 px-1 text-[13px] text-sub">
-        No leverage · prices by CoinGecko
-      </p>
-
-      <section id="market-panel" aria-label="Coin list" className="flex flex-col gap-3">
-        {/* A phone gets the floating button; a laptop has room for the field. */}
-        <FloatingSearch value={query} onChange={setQuery} label={searchLabel} />
-        <label className="glass hidden items-center gap-2 px-4 lg:flex" style={{ borderRadius: 999 }}>
+      <TabHeader
+        title="Market"
+        titleControl={<ModeTitle options={MODES(perpsEnabled)} value="spot" onChange={pickMode} />}
+        actions={<ListChip options={listOptions} value={view.id} onChange={pickListId} />}
+      />
+      {/* The search field is the first thing under the title, on every size.
+          It used to be a floating button on a phone and a field only from
+          1024 px up, which meant the one screen built for looking something
+          up hid its own search on the device almost everyone uses. */}
+      <label
+        data-rise
+        className="-mt-1 flex items-center gap-2 px-4"
+        style={{ borderRadius: 999, background: "var(--surface)", border: "1px solid var(--line)" }}
+      >
           <MagnifyingGlass size={20} className="text-sub" aria-hidden="true" />
           <input
             type="search"
@@ -138,6 +176,8 @@ export function MarketScreen({
             className="min-h-12 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-sub"
           />
         </label>
+
+      <section id="market-panel" aria-label="Coin list" className="flex flex-col gap-3">
         {rows ? (
           <MarketList rows={rows} segment={segment} vs={vs} shariah={coins && shariahEnabled} query={searching ? query.trim() : null} />
         ) : list.error ? (

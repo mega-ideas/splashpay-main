@@ -35,7 +35,9 @@ async function toReview(page: Page) {
   await page.getByRole("button", { name: "Add Kopi O" }).click();
   await page.getByRole("button", { name: "Add Roti bakar kaya" }).click();
   await page.getByRole("button", { name: "Pay with Splashz" }).click();
-  await expect(page.getByText("or split it between the table")).toBeVisible();
+  // Splitting sits at the top of the pay screen, above the token picker: the
+  // table decides how to divide the bill before anyone picks what to pay in.
+  await expect(page.getByRole("heading", { name: "Split the bill" })).toBeVisible();
 }
 
 test("the review offers a split, and only up to the people it can divide between", async ({ page }) => {
@@ -167,4 +169,21 @@ test("when the server refuses the split, the table is told and nothing opens", a
 
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("This bill is too small to split that many ways.");
   await expect(sheet(page, "Split the table")).toHaveCount(0);
+});
+
+test("splitting is offered above the token picker, not under the Pay button", async ({ page }) => {
+  await signInForCheckout(page);
+  await fakeApi(page, { "/api/orders/quote": async (route) => json(route, review(1250, LINES)) });
+  await toReview(page);
+
+  // The order on the page is the order of the decisions: how many of us, then
+  // what do I pay in, then pay. Asserted by position so a future tidy-up
+  // cannot quietly push splitting back to the bottom of the screen.
+  const split = page.getByRole("heading", { name: "Split the bill" });
+  const payWith = page.getByRole("heading", { name: "Pay with" });
+  const box = await split.boundingBox();
+  const payWithBox = await payWith.boundingBox();
+  expect(box).not.toBeNull();
+  expect(payWithBox).not.toBeNull();
+  expect(box!.y).toBeLessThan(payWithBox!.y);
 });

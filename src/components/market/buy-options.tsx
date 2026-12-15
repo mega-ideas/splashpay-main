@@ -21,11 +21,14 @@ export function BuyOptions({
   stock,
   jupiterUrl: url,
   onRegulated,
+  onTrade,
 }: {
   symbol: string;
   stock: boolean;
   jupiterUrl: string | null;
   onRegulated: () => void;
+  /** Buy or sell inside Splashz (16 Dec 2026). */
+  onTrade: (side: "buy" | "sell") => void;
 }) {
   // Only ever link to jup.ag's swap page (the server builds it from a checked mint).
   const jupiterUrl = url && url.startsWith(`${JUPITER_SWAP_URL}?`) ? url : null;
@@ -41,35 +44,52 @@ export function BuyOptions({
   return (
     <GlassCard data-rise className="flex flex-col gap-3 p-5" aria-labelledby="buy-heading">
       <h2 id="buy-heading" className="text-[17px] font-bold tracking-tight">
-        Buy {symbol}
+        {symbol}
       </h2>
+
+      {/* Buy and sell side by side, because a holder's two questions are the
+          same size. Both open the same sheet, which says honestly whether
+          Splashz can do it yet rather than showing a form that cannot submit. */}
+      {stock ? null : (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex gap-2">
+            <PillButton size="lg" className="flex-1" onClick={() => onTrade("buy")}>
+              Buy
+            </PillButton>
+            <PillButton size="lg" variant="secondary" className="flex-1" onClick={() => onTrade("sell")}>
+              Sell
+            </PillButton>
+          </div>
+          <p className="px-1 text-[13px] text-sub">From your own wallet. Splashz never holds your money.</p>
+        </div>
+      )}
 
       {stock ? null : (
         <div className="flex flex-col gap-1.5">
-          <PillButton size="lg" className="w-full" onClick={onRegulated}>
+          <PillButton size="lg" variant="secondary" className="w-full" onClick={onRegulated}>
             <Bank size={20} aria-hidden="true" />
             Buy on a regulated exchange
           </PillButton>
-          <p className="px-1 text-[13px] text-sub">With ringgit or your local money, on an exchange licensed where you live.</p>
+          <p className="px-1 text-[13px] text-sub">With your local money, on an exchange licensed where you live.</p>
         </div>
       )}
 
       {jupiterUrl ? (
         <div className="flex flex-col gap-1.5">
           <a href={jupiterUrl} target="_blank" rel="noopener noreferrer" className={cn(PILL, stock ? "btn-primary" : "btn-secondary")}>
-            Buy on Jupiter
+            Swap in your wallet
             <ArrowSquareOut size={18} aria-hidden="true" />
-            <span className="sr-only">(opens jup.ag in a new tab)</span>
+            <span className="sr-only">(opens a swap in a new tab)</span>
           </a>
           <p className="px-1 text-[13px] text-sub">
-            {symbol === "USDC" ? "Swap SOL for USDC" : `Swap USDC for ${symbol}`} on Jupiter, from your own wallet.
-            {stock ? " Jupiter decides where stocks are available. Not available in every country." : ""}
+            {symbol === "USDC" ? "Swap SOL for USDC" : `Swap USDC for ${symbol}`}, from your own wallet.
+            {stock ? " Where stocks can be traded is decided by the venue, not by Splashz. Not available in every country." : ""}
           </p>
         </div>
       ) : null}
 
       <p className="text-[12px] text-sub">
-        You&apos;ll leave Splashz. Splashz doesn&apos;t sell crypto and takes no fee; {stock ? "Jupiter sets its" : jupiterUrl ? "Jupiter and the exchanges set their" : "the exchange sets its"} own fees.
+        Splashz doesn&apos;t sell crypto and takes no fee; the venue sets its own.
       </p>
     </GlassCard>
   );

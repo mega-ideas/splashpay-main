@@ -1,3 +1,5 @@
+import { DEFAULT_DISPLAY_CURRENCY, isDisplayCurrency, type DisplayCurrency } from "@/lib/currency";
+
 // The user's look and card design (D56-D58), shared by the server route and
 // the client. Nothing here is money.
 
@@ -37,6 +39,11 @@ export interface Prefs {
   cardNftImageUrl: string | null;
   cardNftCheckedAt: string | null;
   cardWaitlistAt: string | null;
+  /**
+   * What money amounts are shown in. Null means the user has never picked, so
+   * the browser's locale decides on the client (D-Part1, 16 Dec 2026).
+   */
+  displayCurrency: DisplayCurrency | null;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -48,6 +55,7 @@ export const DEFAULT_PREFS: Prefs = {
   cardNftImageUrl: null,
   cardNftCheckedAt: null,
   cardWaitlistAt: null,
+  displayCurrency: null,
 };
 
 /** Names shown in Profile → Theme. Never another brand's name. */
@@ -93,4 +101,18 @@ export function isSafeImageUrl(v: unknown): v is string {
   } catch {
     return false;
   }
+}
+
+/**
+ * The currency to actually render in: what the user chose, else what their
+ * browser says, else dollars. Kept here so the server route, the picker and
+ * every screen agree on the order of those three.
+ */
+export function resolveCurrency(
+  chosen: DisplayCurrency | null | undefined,
+  fromBrowser: DisplayCurrency | null | undefined,
+): DisplayCurrency {
+  if (isDisplayCurrency(chosen)) return chosen;
+  if (isDisplayCurrency(fromBrowser)) return fromBrowser;
+  return DEFAULT_DISPLAY_CURRENCY;
 }

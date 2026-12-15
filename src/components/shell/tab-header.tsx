@@ -15,12 +15,19 @@ import { ZekeButton } from "@/components/shell/zeke-button";
  */
 export function TabHeader({
   title,
+  titleControl,
   badge,
   actions,
   lead,
   activity = true,
 }: {
   title: string;
+  /**
+   * Replaces the plain title with a control, for a tab whose title is also a
+   * choice - Market, where the title says which market you are in and opens
+   * the menu to change it (16 Dec 2026). Still only one h1 on the screen.
+   */
+  titleControl?: React.ReactNode;
   badge?: React.ReactNode;
   actions?: React.ReactNode;
   lead?: React.ReactNode;
@@ -33,7 +40,7 @@ export function TabHeader({
         {/* `display` is the one place the second face appears besides the
             balance. Spread over labels and body too it would stop being a
             voice and just become the font. */}
-        <h1 className="display truncate text-[30px] leading-none tracking-[-0.03em]">{title}</h1>
+        {titleControl ?? <h1 className="display truncate text-[30px] leading-none tracking-[-0.03em]">{title}</h1>}
         {badge}
       </div>
       <div className="flex shrink-0 items-center gap-1">

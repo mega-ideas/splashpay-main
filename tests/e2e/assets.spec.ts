@@ -49,7 +49,10 @@ test("assets: balance in RM or US$, tokens; no Fiat tab (round 1)", async ({ pag
   await expect(usdc).toContainText("25.00");
   await expect(usdc).toContainText("≈ RM 104.75");
 
-  await page.getByRole("radio", { name: "USD" }).click();
+  // The MYR/USD switch became the display-currency chip (16 Dec 2026): one
+  // setting for the whole app rather than a per-screen toggle.
+  await page.getByRole("button", { name: /^Show amounts in/ }).click();
+  await page.getByRole("dialog", { name: "Show amounts in" }).getByRole("radio", { name: /^USD/ }).click();
   await expect(amount(page, "US$ 25.00")).toBeVisible();
   await expect(usdc).toContainText("≈ US$ 25.00");
   await expect(page.getByText(/Price data by CoinGecko/)).toBeVisible();

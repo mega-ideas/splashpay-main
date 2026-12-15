@@ -64,6 +64,20 @@
       "when": 1797347042301,
       "tag": "0008_split_the_table",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797357709785,
+      "tag": "0009_display_currency",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797361151755,
+      "tag": "0010_demo_trading",
+      "breakpoints": true
     }
   ]
 }

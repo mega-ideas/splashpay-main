@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { motion } from "motion/react";
 import { ArrowDown, Bank, CaretRight, Plant } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb, type OrbTone } from "@/components/glass/orb";
@@ -12,14 +11,14 @@ import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, usePrices, type BalancesResponse } from "@/lib/client/hooks";
 import { RATE_SCALE, formatRinggit, formatUnits } from "@/lib/money";
-import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { TokenCheckChip } from "@/components/token-check/token-check-card";
 import { CashAccounts } from "@/components/screens/cash-accounts";
 import { publicConfig } from "@/lib/config";
+import { CurrencyChip } from "@/components/money/currency-picker";
+import { useMoney } from "@/lib/client/currency";
+import { CURRENCY_DECIMALS, CURRENCY_SYMBOL, formatDisplay, type DisplayCurrency } from "@/lib/currency";
 import { ArtHero } from "@/components/blueprint/blueprint-art";
-
-export type Unit = "MYR" | "USD";
 
 const TONE: Record<string, OrbTone> = { USDC: "blue", USDT: "green", MYRC: "gold" };
 
@@ -42,62 +41,53 @@ export function senToUsdCents(sen: bigint, myrPerUsdc: bigint | null): bigint | 
   return myrPerUsdc && myrPerUsdc > 0n ? (sen * RATE_SCALE) / myrPerUsdc : null;
 }
 
-/** "≈ RM 420.00" or "≈ US$ 101.45" for a row; null when there's no price. */
-export function approxValue(sen: string | null, unit: Unit, myrPerUsdc: bigint | null): string | null {
+/**
+ * "≈ RM 420.00", "≈ Rp 16,000" - a row's worth in whatever the user is
+ * looking at. Null when CoinGecko has no price for the token, which the row
+ * then says in words rather than showing a zero.
+ */
+export function approxValue(
+  sen: string | null,
+  convert: (s: bigint) => bigint | null,
+  currency: DisplayCurrency,
+): string | null {
   if (sen === null) return null;
-  const s = BigInt(sen);
-  if (unit === "MYR") return `≈ ${formatRinggit(s)}`;
-  const c = senToUsdCents(s, myrPerUsdc);
-  return c === null ? null : `≈ US$ ${formatUnits(c, 2)}`;
+  const minor = convert(BigInt(sen));
+  return minor === null ? null : `≈ ${formatDisplay(minor, currency)}`;
 }
 
-export function UnitSwitch({ unit, onChange, id }: { unit: Unit; onChange: (u: Unit) => void; id: string }) {
-  return (
-    <div role="radiogroup" aria-label="Show in" className="relative flex rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
-      {(["MYR", "USD"] as const).map((u) => (
-        <button
-          key={u}
-          type="button"
-          role="radio"
-          aria-checked={unit === u}
-          onClick={() => onChange(u)}
-          className={cn("relative min-h-11 min-w-11 rounded-full px-3.5 text-[13px] font-bold", unit === u ? "text-[var(--btn-primary-text)]" : "text-ink")}
-        >
-          {unit === u ? <motion.span layoutId={id} className="btn-primary absolute inset-0 rounded-full" transition={SHEET_SPRING} /> : null}
-          <span className="relative">{u}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function BalanceCard({ data, error, unit, setUnit }: { data: BalancesResponse | null; error: string | null; unit: Unit; setUnit: (u: Unit) => void }) {
+function BalanceCard({ data, error }: { data: BalancesResponse | null; error: string | null }) {
+  const money = useMoney();
   const totalSen = data ? BigInt(data.totalSen) : null;
   const rate = data?.myrPerUsdc ? BigInt(data.myrPerUsdc) : null;
   const usdCents = totalSen !== null ? senToUsdCents(totalSen, rate) : null;
+  const shown = money.convert(totalSen);
   return (
     <GlassCard strong className="p-5">
       <div className="flex items-center justify-between">
         <p className="text-[15px] text-sub">Wallet balance</p>
-        <UnitSwitch unit={unit} onChange={setUnit} id="assets-unit" />
+        <CurrencyChip />
       </div>
       <div className="mt-4 min-h-[56px]">
         {totalSen === null && !error ? (
           <div className="h-[48px] w-52 animate-pulse rounded-2xl" style={{ background: "var(--chip-neutral-bg)" }} />
         ) : totalSen === null ? (
           <p className="text-[15px] text-red">Couldn&apos;t load your balance. {error}</p>
-        ) : unit === "MYR" ? (
-          <Amount sen={totalSen} className="text-[46px]" />
-        ) : usdCents !== null ? (
-          <Amount sen={usdCents} currency="US$" className="text-[46px]" />
+        ) : shown !== null ? (
+          <Amount
+            sen={shown}
+            currency={CURRENCY_SYMBOL[money.currency]}
+            decimals={CURRENCY_DECIMALS[money.currency]}
+            className="text-[46px]"
+          />
         ) : (
-          <p className="text-[15px] text-sub">US$ view needs a CoinGecko rate.</p>
+          <p className="text-[15px] text-sub">No {money.currency} rate from CoinGecko right now.</p>
         )}
       </div>
       <p className="mt-2 text-[13px] text-sub">
-        {unit === "MYR" && usdCents !== null ? `≈ US$ ${formatUnits(usdCents, 2)} · ` : null}
-        {unit === "USD" && totalSen !== null ? `≈ ${formatRinggit(totalSen)} · ` : null}
-        rates by CoinGecko{data?.priceStale ? " (last good price)" : ""}
+        {money.currency !== "MYR" && totalSen !== null ? `≈ ${formatRinggit(totalSen)} · ` : null}
+        {money.currency === "MYR" && usdCents !== null ? `≈ US$ ${formatUnits(usdCents, 2)} · ` : null}
+        rates by CoinGecko{money.stale || data?.priceStale ? " (last good price)" : ""}
       </p>
       <div className="mt-4 grid grid-cols-2 gap-2">
         <PillLink href="/add">
@@ -113,14 +103,14 @@ function BalanceCard({ data, error, unit, setUnit }: { data: BalancesResponse | 
   );
 }
 
-function TokenList({ data, unit, images }: { data: BalancesResponse | null; unit: Unit; images: Record<string, string> }) {
-  const rate = data?.myrPerUsdc ? BigInt(data.myrPerUsdc) : null;
+function TokenList({ data, images }: { data: BalancesResponse | null; images: Record<string, string> }) {
+  const money = useMoney();
   if (!data) return <div className="h-40 animate-pulse rounded-[var(--radius-card)]" style={{ background: "var(--chip-neutral-bg)" }} />;
   return (
     <GlassCard className="px-4 py-1">
       <ul aria-label="Your tokens">
         {data.tokens.map((t, i) => {
-          const value = approxValue(t.sen, unit, rate);
+          const value = approxValue(t.sen, money.convert, money.currency);
           return (
             <li key={t.mint} className={cn(i > 0 && "border-t border-line")}>
               <Link href={`/assets/${t.symbol}`} className="press flex min-h-16 items-center gap-3 py-2.5">
@@ -153,8 +143,8 @@ function TokenList({ data, unit, images }: { data: BalancesResponse | null; unit
  * the verdict from its checks, because the useful thing to know about a
  * token you did not choose is whether you can get out of it.
  */
-function OtherTokens({ data, unit }: { data: BalancesResponse | null; unit: Unit }) {
-  const rate = data?.myrPerUsdc ? BigInt(data.myrPerUsdc) : null;
+function OtherTokens({ data }: { data: BalancesResponse | null }) {
+  const money = useMoney();
   const others = data?.others ?? [];
   if (others.length === 0) return null;
   return (
@@ -182,7 +172,7 @@ function OtherTokens({ data, unit }: { data: BalancesResponse | null; unit: Unit
                 </span>
                 <span className="flex flex-col items-end">
                   <span className="tabular text-[16px] font-semibold">{formatUnits(BigInt(t.base), t.decimals, 2)}</span>
-                  <span className="tabular text-[13px] text-sub">{approxValue(t.sen, unit, rate) ?? "No price right now"}</span>
+                  <span className="tabular text-[13px] text-sub">{approxValue(t.sen, money.convert, money.currency) ?? "No price right now"}</span>
                 </span>
               </div>
             </li>
@@ -198,7 +188,6 @@ export function AssetsScreen() {
   const address = wallet.authenticated ? wallet.address : null;
   const balances = useBalances(address);
   const prices = usePrices();
-  const [unit, setUnit] = useState<Unit>("MYR");
   // Crypto and cash, the way a person already expects to see them. The cash
   // side is a concept and says so on its own panel, so the tab itself can
   // stay plain rather than shouting a warning the moment you look at it.
@@ -209,7 +198,7 @@ export function AssetsScreen() {
       <GlassCard data-rise strong className="flex flex-col items-start gap-3 p-5">
         <ArtHero name="scene-wallet" />
         <h2 className="text-[20px] font-bold">Sign in to see your assets</h2>
-        <p className="text-[15px] text-sub">Your stablecoins, in RM or US$. Splashz never holds your money.</p>
+        <p className="text-[15px] text-sub">Your stablecoins, counted in your own currency. Splashz never holds your money.</p>
         {wallet.configured ? (
           <PillButton onClick={wallet.login}>Sign in</PillButton>
         ) : (
@@ -222,7 +211,7 @@ export function AssetsScreen() {
   return (
     <>
       <div data-rise>
-        <BalanceCard data={balances.data} error={balances.error} unit={unit} setUnit={setUnit} />
+        <BalanceCard data={balances.data} error={balances.error} />
       </div>
 
       <Link data-rise href="/grow/explore" className="glass press flex min-h-16 items-center gap-3 p-3">
@@ -277,8 +266,8 @@ export function AssetsScreen() {
               <CashAccounts balances={balances.data} />
             ) : (
               <>
-                <TokenList data={balances.data} unit={unit} images={prices.data?.images ?? {}} />
-                <OtherTokens data={balances.data} unit={unit} />
+                <TokenList data={balances.data} images={prices.data?.images ?? {}} />
+                <OtherTokens data={balances.data} />
               </>
             )}
           </>

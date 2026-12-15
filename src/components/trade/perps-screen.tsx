@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowSquareOut, GraduationCap, Info, Warning } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -12,6 +13,16 @@ import { CoinBadge } from "@/components/market/coin-badge";
 import { PerpsSheet, PERPS_RISKS } from "@/components/market/perps-sheet";
 import { PriceSource } from "@/components/market/price-source";
 import { TabHeader } from "@/components/shell/tab-header";
+import { ModeTitle, type MenuOption } from "@/components/market/market-menus";
+
+/**
+ * The same two markets, named the same way, so the title means one thing
+ * wherever you read it. Perpetuals is reachable here, so neither is "soon".
+ */
+const PERPS_MODES: MenuOption<"spot" | "perps">[] = [
+  { id: "spot", label: "Market", hint: "Buy and sell coins outright" },
+  { id: "perps", label: "Perpetuals", hint: "Leveraged, no expiry" },
+];
 import { LevelGate } from "@/components/trade/level-gate";
 import { TradeSwitch } from "@/components/trade/trade-switch";
 import { useJson } from "@/lib/client/hooks";
@@ -46,6 +57,7 @@ import { cn } from "@/lib/cn";
  */
 export function PerpsScreen() {
   const level = useTradeLevel();
+  const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const perps = useJson<PerpsResponse>("/api/perps?vs=usd", { refreshMs: 60_000 });
   const markets = perps.data?.markets ?? [];
@@ -54,7 +66,18 @@ export function PerpsScreen() {
     <RiseIn className="flex flex-col gap-4">
       <LevelGate />
       <EntryWarning ready={level !== null} />
-      <TabHeader title="Trade" />
+      <TabHeader
+        title="Perpetuals"
+        titleControl={
+          <ModeTitle
+            options={PERPS_MODES}
+            value="perps"
+            onChange={(m) => {
+              if (m === "spot") router.push("/market");
+            }}
+          />
+        }
+      />
       <TradeSwitch active="perps" />
 
       <section data-rise aria-labelledby="perps-warning" className="rounded-[22px] p-4" style={{ background: "var(--chip-red-bg)" }}>

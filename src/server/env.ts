@@ -12,6 +12,14 @@ const schema = z.object({
   COINGECKO_API_PLAN: z.enum(["demo", "pro"]).default("demo"),
   COINGECKO_API_KEY: z.string().optional(),
   JUPITER_API_KEY: z.string().optional(),
+  // Buying and selling through a regulated exchange (16 Dec 2026). All three
+  // have to be present before any call is made; the base URL is configuration
+  // because writing an unchecked one here would be a guess the user pays for.
+  EXCHANGE_API_BASE: z.string().optional(),
+  EXCHANGE_API_KEY: z.string().optional(),
+  EXCHANGE_API_SECRET: z.string().optional(),
+  /** What the screen calls the venue, e.g. a partner exchange's own name. */
+  EXCHANGE_VENUE: z.string().optional(),
   DATABASE_URL: z.string().optional(),
   PRIVY_APP_SECRET: z.string().optional(),
   // Zeke (draft-only assistant). Keys only ever go into provider fetch headers.
@@ -33,6 +41,7 @@ const schema = z.object({
   CONCEPTS_ENABLED: z.string().optional(),
   SAVE_WIN_ENABLED: z.string().optional(),
   FIAT_ENABLED: z.string().optional(),
+  DEMO_TRADING_ENABLED: z.string().optional(),
   // Market's Shariah status: the SC Shariah Advisory Council's published
   // rulings (src/lib/coin-listings.ts). On unless "false"; Splash never rates
   // coins itself. "false" is a kill switch that hides every Shariah label.

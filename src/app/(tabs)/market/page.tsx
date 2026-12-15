@@ -3,7 +3,7 @@ import { parseCoinFilter, parseSegment, parseVs } from "@/lib/market";
 import { shariahEnabled } from "@/server/market";
 import { featureOn } from "@/server/flags";
 
-export const metadata = { title: "Spot" };
+export const metadata = { title: "Market" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const q = await searchParams;

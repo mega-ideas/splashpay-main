@@ -1,3 +1,4 @@
+import { DISPLAY_CURRENCIES } from "@/lib/currency";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { COIN_LIST_IDS } from "@/lib/coin-listings";
 import {
@@ -82,7 +83,12 @@ describe("segments", () => {
     expect(parseSegment(undefined)).toBe("top");
     expect(parseVs("usd")).toBe("usd");
     expect(parseVs("idr")).toBe("idr");
-    expect(parseVs("eur")).toBe("myr");
+    // The euro joined the list on 16 Dec 2026, when Market started following
+    // the display currency. A code that is still not one of the twelve falls
+    // back to ringgit.
+    expect(parseVs("eur")).toBe("eur");
+    expect(parseVs("jpy")).toBe("myr");
+    expect(parseVs("nonsense")).toBe("myr");
   });
 });
 
@@ -106,9 +112,12 @@ describe("input validation", () => {
 });
 
 describe("units and ranges", () => {
-  it("offers six currencies, ringgit first and the default", () => {
-    expect(VS).toEqual(["myr", "usd", "idr", "sgd", "php", "thb"]);
-    expect(VS.map((v) => VS_LABEL[v])).toEqual(["MYR", "USD", "IDR", "SGD", "PHP", "THB"]);
+  it("offers the same twelve currencies the app displays in, ringgit first and the default", () => {
+    // Market and the balance on Home read in one currency, so this list and
+    // DISPLAY_CURRENCIES have to stay the same set (16 Dec 2026).
+    expect(VS).toEqual(["myr", "usd", "idr", "sgd", "php", "thb", "vnd", "eur", "gbp", "aud", "cad", "ngn"]);
+    expect([...VS].sort()).toEqual([...DISPLAY_CURRENCIES].map((c) => c.toLowerCase()).sort());
+    expect(VS.map((v) => VS_LABEL[v])).toEqual(["MYR", "USD", "IDR", "SGD", "PHP", "THB", "VND", "EUR", "GBP", "AUD", "CAD", "NGN"]);
     expect(vsQuery("myr")).toBe("");
     expect(vsQuery("usd")).toBe("?vs=usd");
     expect(vsQuery("idr")).toBe("?vs=idr");

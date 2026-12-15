@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle, CurrencyCircleDollar, Plus, WarningCircle } from "@/components/icons";
+import { ArrowLeft, CheckCircle, CurrencyCircleDollar, Plus, UsersThree, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
 import { Orb } from "@/components/glass/orb";
 import { Amount } from "@/components/glass/amount";
@@ -165,6 +165,43 @@ export function PayReviewScreen({
         </ul>
       </GlassCard>
 
+      {/* D53, moved to the top on 16 Dec 2026. Splitting is a decision the
+          table makes before anyone picks a token, not an afterthought under
+          the Pay button - by the time you have scrolled past "Pay RM 104.75"
+          you have already decided to pay it all yourself. */}
+      {canPayWithQr && publicConfig.split ? (
+        <GlassCard data-rise className="flex flex-col gap-2.5 p-4" aria-labelledby="split-heading">
+          <div className="flex items-start gap-3">
+            <Orb tone="teal" size="md">
+              <UsersThree size={20} weight="fill" />
+            </Orb>
+            <div className="min-w-0 flex-1">
+              <h2 id="split-heading" className="text-[16px] font-bold">
+                Split the bill
+              </h2>
+              <p className="text-[13px] text-sub">
+                Everyone gets their own code and pays from their own wallet.
+              </p>
+            </div>
+          </div>
+          <div role="group" aria-label="Split the bill between" className="flex gap-2">
+            {SPLIT_CHOICES.map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => onSplit(n)}
+                disabled={busy || n > review.totalSen}
+                aria-label={`Split between ${n} people`}
+                className="glass press grid h-12 flex-1 place-items-center rounded-full text-[16px] font-bold disabled:opacity-40"
+                style={{ borderRadius: 999 }}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </GlassCard>
+      ) : null}
+
       <section data-rise aria-labelledby="pay-with">
         <h2 id="pay-with" className="mb-2 px-1 text-[15px] font-semibold text-sub">
           Pay with
@@ -293,31 +330,6 @@ export function PayReviewScreen({
           </button>
         ) : null}
 
-        {/* D53. A split is the same payment QR, one per person, so it is
-            offered on exactly the condition a single QR is: the bill needs no
-            swap on the way to the shop. A bill of fewer sen than people can't
-            go round, and that way is dimmed rather than hidden so the table
-            can see why. */}
-        {canPayWithQr && publicConfig.split ? (
-          <div className="mt-2 flex flex-col items-center gap-2">
-            <p className="text-[13px] text-sub">or split it between the table</p>
-            <div role="group" aria-label="Split the bill between" className="flex gap-2">
-              {SPLIT_CHOICES.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => onSplit(n)}
-                  disabled={busy || n > review.totalSen}
-                  aria-label={`Split between ${n} people`}
-                  className="glass press grid size-11 place-items-center rounded-full text-[16px] font-bold disabled:opacity-40"
-                  style={{ borderRadius: 999 }}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
       </div>
     </div>
   );
