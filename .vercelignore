@@ -1,0 +1,23 @@
+# What never goes to Vercel. The CLI uploads from the working directory, not
+# from git, so anything here has to be named even when .gitignore already
+# covers it.
+
+# Confidential: the build spec, the CEO review and partner details. Not in
+# git, and not on a deploy either.
+private/
+
+# Local build output and databases. Vercel builds the app itself.
+.next/
+.next-e2e/
+.data/
+
+# Test runs and their artefacts.
+test-results/
+playwright-report/
+.e2e-*.txt
+
+# Design references (135 MB of PNGs). The app's own images live in public/.
+design/
+
+# Rust build output for the Anchor program, which Vercel does not build.
+programs/target/
