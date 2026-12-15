@@ -310,10 +310,10 @@ for (const p of PALETTES) {
 // is actually rendered - every piece of text on the panel, against the
 // panel's own background - and hold each to the threshold for its size.
 for (const p of PALETTES) {
-  test(`Welcome's words stay legible in ${p}`, async ({ page }) => {
+  test(`Sign in's words stay legible in ${p}`, async ({ page }) => {
     await page.addInitScript((v) => localStorage.setItem("splashz-theme", v), p);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/welcome");
+    await page.goto("/sign-in");
     // Welcome renders the panel twice - one for phones, one from lg up - and
     // the copy inside it twice with it, so waiting on any of that text matches
     // several elements. Wait for the one panel that is actually laid out,

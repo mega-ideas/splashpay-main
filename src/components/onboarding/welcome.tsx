@@ -107,8 +107,9 @@ export function Welcome({ configured, onBrowse }: { configured: boolean; onBrows
       aria-modal="true"
       // A fixed name rather than aria-labelledby: the visible heading is
       // replaced by the sign-in step's own, and a label that points at a
-      // hidden element names the dialog nothing.
-      aria-label="Welcome to Splashz."
+      // hidden element names the dialog nothing. "Sign in" is what the screen
+      // is called everywhere now (16 Dec 2026), so the name says that too.
+      aria-label="Sign in to Splashz."
     >
       {/* From 1024px the screen splits: the pitch moves into a brand panel on
           the left and the right column carries only the sign-in. Below that
@@ -152,11 +153,11 @@ export function Welcome({ configured, onBrowse }: { configured: boolean; onBrows
               01 / 02
             </span>
           </motion.p>
-          <motion.h1 {...rise(1)} id="welcome-title" className="mt-3 text-[32px] font-bold leading-[1.05] tracking-[-0.035em]">
-            Welcome to Splashz.
+          <motion.h1 {...rise(1)} id="sign-in-title" className="mt-3 text-[32px] font-bold leading-[1.05] tracking-[-0.035em]">
+            Sign in
           </motion.h1>
           <motion.p {...rise(2)} className="mt-2 text-[15.5px] text-sub">
-            Create an account or sign in to continue.
+            New here or coming back, it&apos;s the same one step.
           </motion.p>
             </>
           ) : null}

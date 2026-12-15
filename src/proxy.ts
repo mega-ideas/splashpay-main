@@ -1,10 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adminRouting } from "@/lib/admin-host";
+import { landingRouting } from "@/lib/landing-host";
 
-// Next 16 request proxy (formerly middleware.ts). Its only job: serve the
-// admin area on the admin host and hide it everywhere else in production.
-// See lib/admin-host.ts. Authorisation is NOT done here: every admin API call
-// checks the wallet proof against ADMIN_WALLETS on the server.
+// Next 16 request proxy (formerly middleware.ts). It routes by host, and
+// only by host:
+//
+//  - the admin area on the admin host, hidden everywhere else in production
+//    (lib/admin-host.ts);
+//  - the landing page at "/" on any host that is not the app's own
+//    (lib/landing-host.ts), so the marketing site and the wallet can share
+//    one deployment.
+//
+// Authorisation is NOT done here: every admin API call checks the wallet
+// proof against ADMIN_WALLETS on the server.
 
 export function proxy(request: NextRequest) {
   const route = adminRouting({
@@ -24,6 +32,22 @@ export function proxy(request: NextRequest) {
   if (route.kind === "not-found") {
     return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
   }
+
+  // After the admin decision, never before it: on the admin host "/" is the
+  // admin area, and the landing page must not take it.
+  const landing = landingRouting({
+    host: request.headers.get("host") ?? request.nextUrl.host,
+    pathname: request.nextUrl.pathname,
+    // Not a secret: a host name. Read here directly because the proxy must not
+    // pull in server-only modules.
+    walletHost: process.env.WALLET_HOST,
+  });
+  if (landing.kind === "rewrite") {
+    const url = request.nextUrl.clone();
+    url.pathname = landing.pathname;
+    return NextResponse.rewrite(url);
+  }
+
   return NextResponse.next();
 }
 

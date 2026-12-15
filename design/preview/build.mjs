@@ -12,8 +12,11 @@
 // from design/preview/art, which this script copies to public/landing/art.
 //
 // Placeholders in either source: __APP_URL__ (where every app link goes: the
-// sign-in screen at /welcome; LANDING_APP_URL overrides it for a landing
-// hosted apart from the app), __ART__ (the folder the artwork is served from)
+// sign-in screen at /sign-in; LANDING_APP_URL overrides it for a landing
+// hosted apart from the app, which is the case in production - the app has a
+// host of its own and Privy keeps its session per origin, so the link has to
+// name that host or the visitor signs in on the wrong one), __ART__ (the
+// folder the artwork is served from)
 // and __LOGO__ (the mark as a data URI, used by the first landing only).
 //
 // Next serves /landing from the output through the rewrite in next.config.ts.
@@ -41,7 +44,7 @@ if (!source) {
 const src = readFileSync(new URL(`src/${name}.src.html`, dir), "utf8");
 const mark = readFileSync(new URL("art/splashz-mark.svg", dir), "utf8");
 const logo = "data:image/svg+xml;base64," + Buffer.from(mark).toString("base64");
-const appUrl = process.env.LANDING_APP_URL || "/welcome";
+const appUrl = process.env.LANDING_APP_URL || "/sign-in";
 
 let html = src.replaceAll("__LOGO__", logo).replaceAll("__APP_URL__", appUrl).replaceAll("__ART__", source.art);
 

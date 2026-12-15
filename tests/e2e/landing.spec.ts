@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 // pnpm landing:build. The live source is splashz-blueprint.src.html, drawing
 // its art from /splashz/blueprint — the Blueprint illustration set built by
 // design/blueprint/build-assets.cjs. Every app link goes to the sign-in
-// screen at /welcome.
+// screen at /sign-in.
 
 test("landing: the app links reach sign-in, the art loads, nothing is a stale preview", async ({ page, request }) => {
   const missing: string[] = [];
@@ -17,9 +17,16 @@ test("landing: the app links reach sign-in, the art loads, nothing is a stale pr
   await expect(page).toHaveTitle(/Splashz/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Your money\.\s*Your moves\./);
 
-  const openApp = page.locator('a[href="/welcome"]');
+  // "Open Splashz" goes to the sign-in screen. A production build names the
+  // app's own host outright (LANDING_APP_URL), because the landing answers on
+  // the marketing host and a session started on the wrong origin does not
+  // follow the visitor across; a local build leaves the link relative. Either
+  // way it ends at /sign-in, which is what this asserts.
+  const openApp = page.locator('a[href$="/sign-in"]');
   expect(await openApp.count()).toBeGreaterThanOrEqual(3);
-  await expect(page.locator('a[href*="wallet.splashz.xyz"]')).toHaveCount(0);
+  // The host has to be one that exists. An earlier draft of this page shipped
+  // links to splashz.xyz, which was never registered.
+  await expect(page.locator('a[href*="splashz.xyz"]')).toHaveCount(0);
   await expect(page.getByText("Design preview", { exact: false })).toHaveCount(0);
 
   // A relative "blueprint/..." would resolve against /landing and 404, so
@@ -65,8 +72,8 @@ test("landing: the theme previews switch, and reduced motion keeps every illustr
 });
 
 test("landing: the sign-in screen itself (new and returning people alike)", async ({ page }) => {
-  await page.goto("/welcome");
-  await expect(page.getByRole("dialog", { name: "Welcome to Splashz." })).toBeVisible();
+  await page.goto("/sign-in");
+  await expect(page.getByRole("dialog", { name: "Sign in to Splashz." })).toBeVisible();
 });
 
 // Earn & Invest: each card opens itself again, larger, with the description
@@ -128,11 +135,11 @@ test("the shell follows the viewport: side rail and split welcome on a wide scre
   for (const href of phoneNav) expect(railNav).toContain(href);
 
   // --- Welcome splits, and keeps every way in ---
-  await page.goto("/welcome");
+  await page.goto("/sign-in");
   const panel = page.locator("aside");
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("Your money.");
-  await expect(page.getByRole("heading", { name: "Welcome to Splashz." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   // The sign-in buttons themselves are Privy's and this build has no Privy
   // app id (playwright.config serverEnv), so exploring without an account is
   // the one way in that is always here. What this test is for is the split: the panel
