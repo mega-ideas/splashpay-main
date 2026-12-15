@@ -185,6 +185,10 @@ interface OnchainToken {
 export interface SolanaTokenMeta {
   name: string | null;
   symbol: string | null;
+  /** The mint's own decimals, so a held balance can be read without a second call. */
+  decimals: number | null;
+  /** Price in US dollars, or null when CoinGecko has none. */
+  priceUsd: number | null;
   /** Coin image from CoinGecko, loaded at runtime (no bundled logos). */
   imageUrl: string | null;
   /** Total DEX reserve in whole US dollars. */
@@ -203,6 +207,8 @@ export async function getSolanaTokenMeta(mint: string): Promise<SolanaTokenMeta>
   return {
     name: a.name?.slice(0, 40) ?? null,
     symbol: a.symbol?.slice(0, 12) ?? null,
+    decimals: typeof a.decimals === "number" && a.decimals >= 0 && a.decimals <= 18 ? a.decimals : null,
+    priceUsd: a.price_usd && Number.isFinite(Number(a.price_usd)) ? Number(a.price_usd) : null,
     imageUrl: image,
     liquidityUsd: raw && /^\d+(\.\d+)?$/.test(raw) ? BigInt(raw.split(".")[0]!) : null,
     asOf: r.asOf,

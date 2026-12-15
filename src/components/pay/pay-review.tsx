@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle, CurrencyCircleDollar, Plus, WarningCircle } from "@/components/icons";
 import { GlassCard } from "@/components/glass/glass-card";
@@ -8,11 +9,14 @@ import { Amount } from "@/components/glass/amount";
 import { PillButton } from "@/components/glass/pill-button";
 import { QrCode } from "@/components/icons";
 import { formatRinggit, formatUnits } from "@/lib/money";
-import { canAfford, tableLabel, type PaySymbol } from "@/lib/orders/pay";
+import { canAfford, tableLabel } from "@/lib/orders/pay";
+import { SPLIT_CHOICES } from "@/lib/orders/split";
+import { publicConfig } from "@/lib/config";
 import type { BalancesResponse } from "@/lib/client/hooks";
 import type { PayOption, PayReview } from "@/server/orders";
 import type { Check } from "@/server/quote";
 import { cn } from "@/lib/cn";
+import { TokenCheckChip } from "@/components/token-check/token-check-card";
 
 // v7 "Pay the café": the order, the pay token (MYRC direct or USDC swapped
 // to MYRC), what was checked, then one button to the approve sheet.
@@ -37,9 +41,37 @@ export function optionStates(review: PayReview, balances: BalancesResponse | nul
   });
 }
 
+/**
+ * What identifies one pay option.
+ *
+ * The mint, because "pay with anything" means two options can now share a
+ * symbol - which is a trick people actually run, minting a token called
+ * USDC and hoping a picker shows only the name. The symbol is a fallback
+ * for an option with no mint to show, such as one that failed to quote.
+ */
+export function optionKey(o: Pick<PayOption, "mint" | "symbol">): string {
+  return o.mint ?? o.symbol;
+}
+
+/**
+ * The option a pick refers to.
+ *
+ * Options are identified by optionKey (the mint), never by symbol: "pay with
+ * anything you hold" means two options can share a symbol, which is a trick
+ * people actually run. This was comparing `picked` against `option.symbol`
+ * while every other site - the radio's checked state, menu.tsx's guard,
+ * defaultPick's return - used optionKey. A mint never equals a symbol, so the
+ * lookup always missed, `current` was always null, and the café Pay button
+ * could never enable: the hero flow could not be completed at all.
+ */
+export function pickedState(states: OptionState[], picked: string | null): OptionState | null {
+  return states.find((s) => optionKey(s.option) === picked) ?? null;
+}
+
 /** The option to start on: MYRC if it can pay, else the first one that can. */
-export function defaultPick(states: OptionState[]): PaySymbol | null {
-  return (states.find((s) => s.usable && s.option.symbol === "MYRC") ?? states.find((s) => s.usable))?.option.symbol ?? null;
+export function defaultPick(states: OptionState[]): string | null {
+  const s = states.find((x) => x.usable && x.option.symbol === "MYRC") ?? states.find((x) => x.usable);
+  return s ? optionKey(s.option) : null;
 }
 
 /** One "Checked before you pay" line per group: the first failure, or the first check. */
@@ -69,26 +101,37 @@ export function PayReviewScreen({
   onBack,
   onPay,
   onPayWithQr,
+  onSplit,
   busy,
   error,
 }: {
   review: PayReview;
   balances: BalancesResponse | null;
-  picked: PaySymbol | null;
-  onPick: (s: PaySymbol) => void;
+  /** The chosen option's mint. */
+  picked: string | null;
+  onPick: (mint: string) => void;
   onBack: () => void;
   onPay: () => void;
   /** Make a payment QR instead, for a wallet that isn't this phone. */
   onPayWithQr: () => void;
+  /** Split the bill into one QR per person (D53). */
+  onSplit: (ways: number) => void;
   busy: boolean;
   error: string | null;
 }) {
   const states = optionStates(review, balances);
-  const current = states.find((s) => s.option.symbol === picked) ?? null;
+  const current = pickedState(states, picked);
   const q = current?.option.quote ?? null;
   const anyAffordable = states.some((s) => s.option.available && s.option.quote && s.affordable);
   const broke = balances !== null && !anyAffordable && states.some((s) => s.option.available);
-  const canPay = Boolean(current?.usable && review.shopWallet.ok) && !busy;
+  // A token the checks called "Careful" can still be spent, but not by
+  // accident: the person has to say they read the checks first. The tick
+  // is keyed to the mint, so changing your mind about which token to use
+  // asks again rather than carrying an old agreement onto a new token.
+  const [acked, setAcked] = useState<string | null>(null);
+  const needsAck = current?.option.check?.verdict === "careful";
+  const ackDone = !needsAck || (current ? acked === optionKey(current.option) : true);
+  const canPay = Boolean(current?.usable && review.shopWallet.ok) && ackDone && !busy;
   // A QR can only carry a payment the scanning wallet can make on its own.
   // A swap can't: Jupiter's route would have to be quoted against a wallet we
   // meet for the first time while it waits. Where the bill is paid in the
@@ -130,24 +173,26 @@ export function PayReviewScreen({
           {states.map((s) => {
             const o = s.option;
             const oq = o.quote;
-            const on = picked === o.symbol;
+            const on = picked === optionKey(o);
             const sub = !o.available
               ? o.reason
               : !oq
                 ? "Can't quote this right now"
                 : !oq.ok
                   ? oq.reason
-                  : oq.swap
-                    ? `Swapped to ${oq.settle.token.symbol} via Jupiter`
-                    : "Direct · no conversion";
+                  : o.check
+                    ? (o.check.headline ?? `Sold for ${oq.settle.token.symbol} as you pay`)
+                    : oq.swap
+                      ? `Swapped to ${oq.settle.token.symbol} via Jupiter`
+                      : "Direct · no conversion";
             return (
               <button
-                key={o.symbol}
+                key={optionKey(o)}
                 type="button"
                 role="radio"
                 aria-checked={on}
                 disabled={!s.usable}
-                onClick={() => onPick(o.symbol)}
+                onClick={() => onPick(optionKey(o))}
                 className={cn(
                   "press flex min-h-16 w-full items-center gap-3 rounded-[18px] px-3.5 py-2.5 text-left disabled:opacity-55",
                   on ? "border-2 border-[var(--accent)] bg-[var(--chip-teal-bg)]" : "glass border border-line",
@@ -157,9 +202,15 @@ export function PayReviewScreen({
                   <CurrencyCircleDollar size={22} weight="fill" />
                 </Orb>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-bold">
-                    {o.symbol}
-                    {oq && s.amountBase !== null ? <span className="tabular"> {formatUnits(s.amountBase, oq.pay.token.decimals, 2)}</span> : null}
+                  <span className="flex items-center gap-1.5 text-[16px] font-bold">
+                    {/* Symbol and amount stay one run of text: a flex gap is a
+                        picture of a space, not a space, and screen readers and
+                        tests both read "USDC2.98". */}
+                    <span className="truncate tabular">
+                      {o.symbol}
+                      {oq && s.amountBase !== null ? ` ${formatUnits(s.amountBase, oq.pay.token.decimals, 2)}` : ""}
+                    </span>
+                    {o.check ? <TokenCheckChip verdict={o.check.verdict} /> : null}
                   </span>
                   <span className="block text-[13px] text-sub">{sub}</span>
                 </span>
@@ -205,6 +256,25 @@ export function PayReviewScreen({
         </p>
       ) : null}
 
+      {needsAck && current ? (
+        <GlassCard className="p-3.5">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={acked === optionKey(current.option)}
+              onChange={(e) => setAcked(e.target.checked ? optionKey(current.option) : null)}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]"
+            />
+            <span className="text-[14px] leading-snug">
+              I&apos;ve read the checks on {current.option.symbol}
+              {current.option.check?.headline ? (
+                <span className="mt-0.5 block text-[13px] text-sub">{current.option.check.headline}</span>
+              ) : null}
+            </span>
+          </label>
+        </GlassCard>
+      ) : null}
+
       <div data-rise className="flex flex-col items-center gap-2">
         <PillButton size="lg" onClick={onPay} disabled={!canPay} aria-busy={busy}>
           {busy ? "Preparing your payment…" : `Pay ${formatRinggit(review.totalSen)}`}
@@ -221,6 +291,32 @@ export function PayReviewScreen({
             <QrCode size={19} weight="bold" aria-hidden="true" />
             Pay with QR instead
           </button>
+        ) : null}
+
+        {/* D53. A split is the same payment QR, one per person, so it is
+            offered on exactly the condition a single QR is: the bill needs no
+            swap on the way to the shop. A bill of fewer sen than people can't
+            go round, and that way is dimmed rather than hidden so the table
+            can see why. */}
+        {canPayWithQr && publicConfig.split ? (
+          <div className="mt-2 flex flex-col items-center gap-2">
+            <p className="text-[13px] text-sub">or split it between the table</p>
+            <div role="group" aria-label="Split the bill between" className="flex gap-2">
+              {SPLIT_CHOICES.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => onSplit(n)}
+                  disabled={busy || n > review.totalSen}
+                  aria-label={`Split between ${n} people`}
+                  className="glass press grid size-11 place-items-center rounded-full text-[16px] font-bold disabled:opacity-40"
+                  style={{ borderRadius: 999 }}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : null}
       </div>
     </div>

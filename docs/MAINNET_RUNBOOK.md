@@ -19,6 +19,47 @@ Status: **no P0 flow has passed an RM5 mainnet smoke test yet.**
 4. Deploy to mainnet-beta with your upgrade authority.
 5. Set `NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID` to the program ID in `.env.local` (to run the checks) and in Vercel.
 
+### The program must be SBPFv3, or mainnet will refuse it
+
+Found on 15 Dec 2026, deploying to devnet. A build that looks fine fails at
+simulation with:
+
+```
+Detected sbpf_version required by the executable which are not enabled
+Program BPFLoaderUpgradeab1e11111111111111111111111 failed: invalid account data for instruction
+```
+
+Two feature gates are now live on **both** networks, read straight off the
+feature accounts:
+
+| Feature | Pubkey | devnet | mainnet |
+|---|---|---|---|
+| SBPFv3 enabled | `5cC3foj77CWun58pC51ebHFUWavHWKarWyR5UUik7dnC` | active, slot 461808000 | active, slot 428976000 |
+| SIMD-0500, disables deploying v0/v1/v2 | `B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g` | active, slot 528768000 | active, slot 479952000 |
+
+So v3 is the only version either network accepts. Two things follow:
+
+- **Do not trust `solana feature status`.** The CLI in our pinned image looks up
+  a superseded pubkey for SBPFv3 and reports it inactive when it is not. Read
+  the accounts above with `getAccountInfo` instead: byte 0 is `1` when
+  activated, followed by the slot as a little-endian u64.
+- **The pinned image cannot build v3 on its own.** `solanafoundation/anchor:v1.0.2`
+  ships platform-tools v1.52, which only emits v0. `scripts/anchor.sh` and
+  `scripts/devnet-deploy.sh` now build the binary with platform-tools v1.58 and
+  `--arch v3`, cached in the `splashpay-platform-tools` volume, and both refuse
+  to continue unless the ELF header reads `Flags: 0x3`.
+
+Check it yourself before deploying:
+
+```
+readelf -h target/deploy/splash_pay.so | grep Flags   # expect 0x3
+```
+
+A failed deploy leaves a buffer account holding about 1.1 SOL. List them with
+`solana program show --buffers --keypair <deployer> --url <cluster>` and close
+each with `solana program close <buffer> --keypair <deployer> --url <cluster>`
+before retrying, or the rent is stranded.
+
 ## 2. Server environment (Vercel → Settings → Environment Variables)
 
 Required for mainnet. Every `NEXT_PUBLIC_*` value is fixed at build time, so redeploy after changing one.

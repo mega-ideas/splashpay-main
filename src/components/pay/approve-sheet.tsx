@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CaretDown, CheckCircle, ShieldCheck, WarningCircle, SealCheck } from "@/components/icons";
 import { Sheet } from "@/components/glass/sheet";
@@ -8,6 +8,36 @@ import { Amount } from "@/components/glass/amount";
 import { PillButton } from "@/components/glass/pill-button";
 import { EASE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { signingWindowClosed, walletStopped } from "@/lib/client/tx-errors";
+
+/**
+ * End a message with a full stop, unless it already ends in one of its own.
+ *
+ * The simulation messages are written without terminal punctuation because
+ * they are also read mid-sentence. Here one is followed by another sentence,
+ * so it needs the stop or the two run together.
+ */
+export function sentence(text: string): string {
+  return /[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
+}
+
+/**
+ * Re-render once a second while `on`, so elapsed-time checks stay true.
+ *
+ * Starts at 0 rather than the current time: every check below compares it
+ * against a timestamp, so until the first tick arrives they all read as "no
+ * time has passed", which is the safe answer. It also keeps the first render
+ * free of a clock the server could not have agreed with.
+ */
+function useTicker(on: boolean): number {
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [on]);
+  return now;
+}
 
 export interface SheetRow {
   label: string;
@@ -37,6 +67,9 @@ export function ApproveSheet({
   busy,
   status,
   error,
+  builtAt,
+  onRestart,
+  restarting,
 }: {
   open: boolean;
   onClose: () => void;
@@ -57,9 +90,37 @@ export function ApproveSheet({
   busy?: boolean;
   status?: string | null;
   error?: string | null;
+  /** When the transaction on offer was built (ms since epoch). */
+  builtAt?: number | null;
+  /** Build a new one, for when this one has been on the table too long. */
+  onRestart?: () => void;
+  /** A new one is being built right now. */
+  restarting?: boolean;
 }) {
   const [showDetails, setShowDetails] = useState(false);
-  const canPay = Boolean(simulation?.ran && simulation.ok && checks?.ok !== false);
+  const [waitingSince, setWaitingSince] = useState<number | null>(null);
+  const [wasBusy, setWasBusy] = useState(busy);
+  const now = useTicker(open);
+
+  // Remember when the wallet was handed the transaction, to tell "still
+  // working on it" from "never coming back". Adjusted as `busy` changes
+  // rather than in an effect, so the sheet never renders once with the
+  // previous payment's clock.
+  if (wasBusy !== busy) {
+    setWasBusy(busy);
+    // The ticker's reading, not the clock's: reading the clock here would
+    // make the render impure. It is at most a second behind, which no window
+    // measured in tens of seconds can notice. A 0 means the first tick has
+    // not landed yet, and the checks below treat that as "no time passed".
+    setWaitingSince(busy ? now : null);
+  }
+
+  // Past the signing window the transaction is no longer worth offering:
+  // signing it would fail, and the failure is a dead end. Only while idle -
+  // once the wallet has it, the outcome is the wallet's to report.
+  const expired = signingWindowClosed({ builtAt, now, busy, canRestart: Boolean(onRestart) });
+  const walletStalled = walletStopped({ busy, waitingSince, now });
+  const canPay = Boolean(simulation?.ran && simulation.ok && checks?.ok !== false) && !expired;
 
   return (
     <Sheet open={open} onClose={busy ? () => {} : onClose} title={title} dismissible={!busy}>
@@ -133,12 +194,31 @@ export function ApproveSheet({
       ) : null}
       {simulation?.ran && !simulation.ok ? (
         <p role="alert" className="mt-2 flex items-center gap-2 px-1 text-[13px] font-semibold text-red">
-          <WarningCircle size={16} weight="fill" /> {simulation.error ?? "The test run failed."} No money moved.
+          {/* describeError's messages carry no full stop - they are read
+              mid-sentence elsewhere - so this line adds one. Without it the
+              two sentences ran together: "The test run failed No money
+              moved." */}
+          <WarningCircle size={16} weight="fill" /> {sentence(simulation.error ?? "The test run failed")} No money moved.
         </p>
       ) : null}
       {error ? (
         <p role="alert" className="mt-2 px-1 text-[13px] font-semibold text-red">
           {error}
+        </p>
+      ) : null}
+
+      {expired ? (
+        <p role="status" className="mt-2 px-1 text-[13px] text-sub">
+          This has been open a while, so the price it quoted is out of date. Start again for the current one. Nothing has
+          moved.
+        </p>
+      ) : null}
+      {walletStalled ? (
+        /* Careful here: the wallet can fail after sending, so this must not
+           promise that nothing moved - only that leaving is allowed. */
+        <p role="status" className="mt-2 px-1 text-[13px] text-sub">
+          The wallet hasn&apos;t come back. Leaving won&apos;t undo a payment that did go through, so check Recent
+          activity before paying again.
         </p>
       ) : null}
 
@@ -149,9 +229,14 @@ export function ApproveSheet({
             {busy ? (status ?? "Confirming…") : confirmLabel}
           </PillButton>
         ) : null}
+        {expired && onRestart ? (
+          <PillButton size="lg" onClick={onRestart} disabled={restarting} aria-busy={restarting}>
+            {restarting ? "Getting the price…" : "Start again"}
+          </PillButton>
+        ) : null}
         {canPay ? <p className="mt-2 text-center text-[13px] text-sub">Only you can approve this.</p> : null}
-        <PillButton variant="ghost" className="mt-1 w-full" onClick={onClose} disabled={busy}>
-          Cancel
+        <PillButton variant="ghost" className="mt-1 w-full" onClick={onClose} disabled={busy && !walletStalled}>
+          {walletStalled ? "Leave this payment" : "Cancel"}
         </PillButton>
       </div>
     </Sheet>

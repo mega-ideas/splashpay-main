@@ -44,6 +44,31 @@ export function review(totalSen: number, lines: Array<{ itemId: string; name: st
   };
 }
 
+/**
+ * What POST /api/split answers (D53): one open order per person, with the
+ * shares adding back up to the bill exactly - the same arithmetic the unit
+ * tests pin, written out here so the sheet is driven by real-looking amounts.
+ */
+export function split(totalSen: number, ways: number, paid: number[] = []) {
+  const base = Math.floor(totalSen / ways);
+  const extra = totalSen % ways;
+  return {
+    groupId: "spl_e2e_1",
+    ways,
+    totalSen,
+    shop: { slug: "kopi-corner", name: "Kopi Corner", isDemo: true, table: "7" },
+    shares: Array.from({ length: ways }, (_, i) => ({
+      orderId: `ord_e2e_share_${i + 1}`,
+      index: i,
+      label: `Share ${i + 1} of ${ways}`,
+      shareSen: i < extra ? base + 1 : base,
+      status: paid.includes(i) ? "paid" : "created",
+    })),
+    qrPayable: true,
+    expiresAt: new Date(Date.now() + 120_000).toISOString(),
+  };
+}
+
 export function checkout(totalSen: number, simulation: { ok: boolean; error: string | null } = { ok: true, error: null }) {
   const quote = usdcQuote(totalSen);
   return {

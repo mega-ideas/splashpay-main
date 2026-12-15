@@ -355,6 +355,18 @@ export function TakingsScreen({
                           >
                             {o.servedAt ? "Served" : "New"}
                           </span>
+                          {/* D53: one table's shares are one bill. The feed
+                              carries only paid orders, so counting the ones
+                              here against the share count tells the café
+                              whether the table has settled. */}
+                          {o.split ? (
+                            <span
+                              className="rounded-full px-2 py-0.5 text-[11px] font-bold"
+                              style={{ background: "var(--chip-neutral-bg)", color: "var(--text-sub)" }}
+                            >
+                              {`Split · ${(snap?.orders ?? []).filter((x) => x.split?.groupId === o.split?.groupId).length} of ${o.split.ways} paid`}
+                            </span>
+                          ) : null}
                         </p>
                         <p className="truncate text-[13px] text-sub">{o.lines.map((l) => `${l.qty}× ${l.name}`).join(" · ")}</p>
                         <p className="text-[12px] text-sub">

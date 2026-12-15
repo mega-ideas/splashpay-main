@@ -14,18 +14,20 @@ import { Amount } from "@/components/glass/amount";
 import { DemoShopBanner } from "@/components/shell/judge-chip";
 import { MenuIcon } from "@/components/shop/menu-icon";
 import { ApproveSheet } from "@/components/pay/approve-sheet";
-import { PayReviewScreen, defaultPick, optionStates } from "@/components/pay/pay-review";
+import { PayReviewScreen, defaultPick, optionKey, optionStates } from "@/components/pay/pay-review";
 import { PayQrSheet } from "@/components/pay/pay-qr-sheet";
+import { SplitSheet } from "@/components/pay/split-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
+import { arrivedAt, EXPIRED_BLOCKHASH_MESSAGE, isExpiredBlockhash } from "@/lib/client/tx-errors";
 import { postJson, useBalances } from "@/lib/client/hooks";
 import { base64ToBytes, waitForPaid } from "@/lib/client/pay";
 import { formatRinggit, formatUnits } from "@/lib/money";
-import { formatUnitsCeil, rateLine, tableLabel, type PaySymbol } from "@/lib/orders/pay";
+import { formatUnitsCeil, rateLine, tableLabel } from "@/lib/orders/pay";
 import { EASE } from "@/lib/motion";
 import { publicConfig } from "@/lib/config";
 import { cn } from "@/lib/cn";
-import type { CreatedCheckout, PayReview } from "@/server/orders";
+import type { CreatedCheckout, CreatedSplit, PayReview } from "@/server/orders";
 
 interface Item {
   id: string;
@@ -64,11 +66,18 @@ export function MenuScreen({
   const [cart, setCart] = useState<Record<string, number>>({});
   const [tab, setTab] = useState<string>("All");
   const [review, setReview] = useState<PayReview | null>(null);
-  const [picked, setPicked] = useState<PaySymbol | null>(null);
+  // The chosen pay option, by mint: any token the person holds can pay now,
+  // and a symbol no longer identifies one.
+  const [picked, setPicked] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<CreatedCheckout | null>(null);
+  // When the transaction in `checkout` was built. The sheet uses it to stop
+  // offering a transaction whose network window has closed.
+  const [builtAt, setBuiltAt] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   /** The payment QR, when the bill is being paid by a wallet that isn't this phone. */
   const [qr, setQr] = useState(false);
+  /** The split, when the bill is being shared between the table (D53). */
+  const [split, setSplit] = useState<CreatedSplit | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [paying, setPaying] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -77,7 +86,7 @@ export function MenuScreen({
   const balances = useBalances(review ? wallet.address : null);
   const states = review ? optionStates(review, balances.data) : [];
   // Start on MYRC when it can pay; the customer can switch.
-  const pick = picked && states.some((s) => s.option.symbol === picked && s.usable) ? picked : defaultPick(states);
+  const pick = picked && states.some((s) => optionKey(s.option) === picked && s.usable) ? picked : defaultPick(states);
   const categories = useMemo(() => menuCategories(menu), [menu]);
   const shown = tab === "All" ? menu : menu.filter((m) => m.category.trim() === tab);
 
@@ -143,10 +152,39 @@ export function MenuScreen({
         items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
       });
       setCheckout(c);
+      setBuiltAt(arrivedAt());
       if (openPayer) setQr(true);
       else setOpen(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't start the payment.");
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  /**
+   * Split this bill into one QR per person (D53).
+   *
+   * Each share is created as its own open order, so nothing is built or
+   * signed here: the sheet shows a code per person and each wallet pays its
+   * own share straight to the café.
+   */
+  async function startSplit(ways: number) {
+    if (!wallet.address) return;
+    setError(null);
+    setPreparing(true);
+    try {
+      const proof = await getProof();
+      const s = await proofJson<CreatedSplit>("/api/split", proof, {
+        shop: shop.slug,
+        table,
+        payer: wallet.address,
+        ways,
+        items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
+      });
+      setSplit(s);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't split this bill.");
     } finally {
       setPreparing(false);
     }
@@ -169,6 +207,21 @@ export function MenuScreen({
         .catch(() => null)) as { status?: string } | null;
       if (check?.status === "paid") {
         router.push(`/receipt/${id}`);
+        return;
+      }
+      // An expired payment window is the one failure we can be definite
+      // about: the network refused the transaction before it existed, so
+      // nothing moved. Say so, and put them back on the menu, because the
+      // transaction in hand is dead and only a fresh order can be paid.
+      // Tapping Pay again builds a new one.
+      if (isExpiredBlockhash(e)) {
+        setError(EXPIRED_BLOCKHASH_MESSAGE);
+        setPaying(false);
+        setStatus(null);
+        releaseHoldQuietly(wallet.address, id);
+        setCheckout(null);
+        setBuiltAt(null);
+        setOpen(false);
         return;
       }
       setError(e instanceof Error ? e.message : "The payment didn't go through.");
@@ -220,6 +273,7 @@ export function MenuScreen({
             }}
             onPay={() => startPayment(false)}
             onPayWithQr={() => startPayment(true)}
+            onSplit={startSplit}
             busy={preparing}
             error={!open ? error : null}
           />
@@ -374,6 +428,20 @@ export function MenuScreen({
       {checkout && q ? (
         <ApproveSheet
           open={open}
+          builtAt={builtAt}
+          restarting={preparing}
+          onRestart={() => {
+            // The transaction on the table is past its network window. Give
+            // the bill back to today's limit and build a new order at the
+            // current price. The old checkout stays in place until the new
+            // one replaces it, because clearing it here would unmount this
+            // sheet and flicker it shut and open again mid-restart. Nothing
+            // can be signed meanwhile: the window being closed is what put
+            // this button here, and it stays closed until `builtAt` moves.
+            releaseHoldQuietly(wallet.address, checkout.orderId);
+            setError(null);
+            void startPayment();
+          }}
           onClose={() => {
             // Closed without paying: the bill goes back to today's limit (the
             // next "Pay" builds a fresh order).
@@ -471,6 +539,21 @@ export function MenuScreen({
           shopName={shop.name}
           orderSeq={checkout.orderSeq}
           totalSen={checkout.quote.totalSen}
+        />
+      ) : null}
+
+      {split ? (
+        <SplitSheet
+          open
+          onClose={() => {
+            // The shares stay open on Solana until their intents expire, so
+            // anyone who already scanned can still finish; the café's board
+            // shows what was paid either way.
+            setSplit(null);
+            setError(null);
+          }}
+          split={split}
+          shopName={shop.name}
         />
       ) : null}
     </main>

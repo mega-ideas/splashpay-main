@@ -43,6 +43,8 @@ in_docker() {
   MSYS_NO_PATHCONV=1 docker run --rm \
     -v "$root:/work" \
     -v splashpay-cargo-registry:/root/.cargo/registry \
+    -v splashpay-platform-tools:/root/.cache/solana \
+    -v splashpay-agave:/root/.local/share/solana \
     -w /work "$image" bash -lc "$1"
 }
 
@@ -81,11 +83,39 @@ in_docker "
 
 # --- 4. Build ------------------------------------------------------------
 say "3/7  Build"
+# Built twice, on purpose, and not with the image's default toolchain.
+#
+# Solana now refuses to deploy anything older than SBPFv3. Checked against the
+# chain on 15 Dec 2026, by reading the feature accounts directly rather than
+# trusting `solana feature status` (the CLI in this image still looks up a
+# superseded pubkey for SBPFv3 and reports it inactive when it is not):
+#
+#   SBPFv3 enabled              5cC3foj77CWun58pC51ebHFUWavHWKarWyR5UUik7dnC
+#     devnet  active, slot 461808000      mainnet  active, slot 428976000
+#   SIMD-0500, which disables deployment of SBPFv0, v1 and v2
+#                               B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g
+#     devnet  active, slot 528768000      mainnet  active, slot 479952000
+#
+# So v3 is the only version either network will take, and a v0 build fails with
+# "Detected sbpf_version required by the executable which are not enabled".
+# The image's platform-tools v1.52 cannot emit v3, so the program binary is
+# built with v1.58, kept in a named volume so it is downloaded once.
+#
+# `anchor build` does not pass --arch through and pins its own platform-tools,
+# so the first pass exists only to generate the IDL; the second builds the
+# binary that actually gets deployed, and overwrites the first one's output.
 in_docker '
   set -e
   anchor build
   mkdir -p programs/splash-pay/idl
   cp target/idl/splash_pay.json programs/splash-pay/idl/
+  cargo-build-sbf --manifest-path programs/splash-pay/Cargo.toml \
+    --tools-version v1.58 --arch v3 --sbf-out-dir target/deploy
+  flags=$(readelf -h target/deploy/splash_pay.so | awk "/Flags:/ {print \$2}")
+  if [ "$flags" != "0x3" ]; then
+    echo "Program ELF is $flags, expected 0x3 (SBPFv3). The chain will refuse it." >&2
+    exit 1
+  fi
   ls -la target/deploy/splash_pay.so
 '
 
@@ -151,8 +181,19 @@ in_docker "
 
 # --- 5. Deploy -----------------------------------------------------------
 say "5/7  Deploy to devnet"
+# The image's own solana 3.1.10 cannot parse a v3 ELF: it refuses the file
+# locally, before anything reaches the network, with the same "Detected
+# sbpf_version ..." wording the chain uses. So the deploy runs under Agave
+# 4.5.0, installed once into the splashpay-agave volume, which matches the
+# validator devnet is running. It is deliberately NOT on the PATH during the
+# build: anchor 1.0.2 refuses to build against a 4.3+ CLI.
 in_docker '
   set -e
+  if [ ! -x /root/.local/share/solana/install/active_release/bin/solana ]; then
+    sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)" >/dev/null 2>&1
+  fi
+  export PATH="/root/.local/share/solana/install/active_release/bin:$PATH"
+  solana --version
   solana program deploy target/deploy/splash_pay.so \
     --max-len $(wc -c < target/deploy/splash_pay.so | tr -d " ") \
     --program-id .keys/program.json \
@@ -181,7 +222,10 @@ function put(key, value) {
   else s = s.replace(/\s*$/, "") + nl + key + "=" + value + nl;
 }
 
-const [, , programId] = process.argv;
+// `node -e` puts the first argument at argv[1], not argv[2]: there is no
+// script path in between. Reading argv[2] wrote the literal "undefined".
+const programId = process.argv[1];
+if (!programId) { console.error("  no program id passed"); process.exit(1); }
 put("NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID", programId);
 
 // Keep an intent signer that is already there: changing it would orphan

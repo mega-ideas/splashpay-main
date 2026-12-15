@@ -19,6 +19,7 @@ import {
   sol,
   solPerJupsolText,
 } from "@/lib/stake";
+import { stakeRateShort } from "@/components/grow/stake-flow";
 import { JUPSOL, TOKEN_PROGRAM, tokensFor } from "@/lib/solana/tokens";
 import { checkQuote } from "@/lib/solana/swap-checks";
 
@@ -254,5 +255,30 @@ describe("Stake SOL flag", () => {
     vi.resetModules();
     const { publicConfig } = await import("@/lib/config");
     expect(publicConfig.stakeSol).toBe(false);
+  });
+});
+
+describe("the rate on the Earn tile says itself once", () => {
+  // The tile read "5.19% a year, variable a year, variable": grow.tsx added
+  // the qualifier that stakeRateShort already ends with. Every rate in the
+  // app has to say "variable" (CLAUDE.md), which is exactly why the words
+  // are easy to add a second time without noticing.
+  const withRate = (avg: number | null, latest: number | null) =>
+    ({ apy: { avg30dBps: avg, latestBps: latest } }) as Parameters<typeof stakeRateShort>[0];
+
+  it("ends with one qualifier, not two", async () => {
+    const text = stakeRateShort(withRate(519, null));
+    expect(text).toBe("5.19% a year, variable");
+    expect(text!.match(/a year, variable/g)).toHaveLength(1);
+  });
+
+  it("falls back to the 24-hour rate when there is no 30-day average", () => {
+    expect(stakeRateShort(withRate(null, 475))).toBe("4.75% a year, variable");
+  });
+
+  it("says nothing rather than a rate it does not have", () => {
+    // No figure means nothing to qualify, so the tile names the thing instead.
+    expect(stakeRateShort(withRate(null, null))).toBeNull();
+    expect(stakeRateShort(null)).toBeNull();
   });
 });

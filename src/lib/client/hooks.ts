@@ -47,6 +47,19 @@ export function useJson<T>(url: string | null, opts: { refreshMs?: number; heade
 export interface BalancesResponse {
   owner: string;
   tokens: Array<{ symbol: string; mint: string; decimals: number; name: string; base: string; sen: string | null }>;
+  /** Tokens held beyond the allowlist, priced and checked. Absent on older responses. */
+  others?: Array<{
+    mint: string;
+    tokenProgram: string;
+    symbol: string | null;
+    name: string | null;
+    decimals: number;
+    base: string;
+    sen: string | null;
+    imageUrl: string | null;
+    verdict: "cant-use" | "careful" | "looks-ok" | null;
+    headline: string | null;
+  }>;
   totalSen: string;
   myrPerUsdc: string | null;
   priceAsOf: string | null;

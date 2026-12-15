@@ -30,7 +30,16 @@ const phone = {
 const serverEnv: Record<string, string> = {
   NEXT_PUBLIC_SOLANA_CLUSTER: "devnet",
   NEXT_PUBLIC_JUDGE_MODE: "true",
-  NEXT_PUBLIC_FEES_SPONSORED: "true",
+  // What ships. .env.example has this false and nothing turns it on, so a
+  // suite running with it true was checking an approve sheet nobody is
+  // served: it read "Paid by Splashz" while every real customer reads
+  // "Under RM 0.01, from your SOL". networkFeeLabel's unit test still pins
+  // both wordings, so the sponsored one keeps its cover.
+  NEXT_PUBLIC_FEES_SPONSORED: "false",
+  // Cash accounts are a concept behind a flag; the tests turn it on so the
+  // tab exists to be checked, rather than depending on a developer's .env.
+  NEXT_PUBLIC_FIAT_ENABLED: "true",
+  FIAT_ENABLED: "true",
   NEXT_PUBLIC_APP_URL: `http://localhost:${port}`,
   // Empty on purpose: process env wins over .env.local, so a developer's
   // Privy app id can't leak into the test build.
@@ -38,6 +47,13 @@ const serverEnv: Record<string, string> = {
   NEXT_PUBLIC_PRIVY_CLIENT_ID: "",
   NEXT_PUBLIC_HATA_SIGNUP_URL: "",
   DATABASE_URL: "",
+  // Pinned empty so this suite does not read whatever the machine happens to
+  // have. CI has no .env.local, so there the program id is unset and checkout
+  // refuses with a 503 that names the variable; once a devnet deploy put one
+  // in .env.local here, the same run opened the order instead and only the
+  // local run disagreed with CI. Tests that need a working checkout should set
+  // it themselves rather than inherit it.
+  NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID: "",
   PGLITE_DIR: ".data/pglite-e2e",
   // Its own build folder, so a test run never replaces the demo's .next.
   NEXT_DIST_DIR: ".next-e2e",
@@ -63,6 +79,11 @@ const serverEnv: Record<string, string> = {
   // build turns it on and save-win.spec asserts the flag-off shape.
   SAVE_WIN_ENABLED: "false",
   NEXT_PUBLIC_SAVE_WIN_ENABLED: "false",
+  // Split the table on (D53, 15 Dec 2026), which is how it ships: the suite
+  // has to walk the thing customers get, and splitting is a real flow now
+  // rather than a "Coming soon" card.
+  SPLIT_ENABLED: "true",
+  NEXT_PUBLIC_SPLIT_ENABLED: "true",
   // Empty so the webhook answers "not set up" whatever .env.local holds.
   HELIUS_WEBHOOK_SECRET: "",
   // A throwaway admin made for this run (fixtures/admin.ts): public address

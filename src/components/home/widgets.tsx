@@ -24,12 +24,37 @@ import { cn } from "@/lib/cn";
 
 export type WidgetId = "zeke" | "discover" | "activity" | "shops" | "earn" | "coins";
 
+/*
+ * `on` is what a brand-new device starts with, not what is available: every
+ * widget here can be switched on in Edit widgets, and switching one on is
+ * one tap.
+ *
+ * All six used to start on, which gave a first-time visitor a balance, four
+ * actions, an assistant bar, four illustrated tiles, a feed, a shop list, a
+ * rate and a price table before they had put in a single ringgit. For the
+ * people this is built for - Malaysians who have never held crypto - that
+ * reads as a dashboard to be understood rather than a wallet to be used, and
+ * the first screen's job is to answer "where is my money" and "what can I
+ * do", nothing else.
+ *
+ * So Home starts with the balance, the four actions and what you hold, all of
+ * which are part of the screen itself, plus the rate that gives a reason to
+ * come back, your recent payments, and the shops you can pay at.
+ *
+ * Switching those last two off went too far. They are not decoration: a
+ * deposit landing, a café order to open again, a payment to find a receipt
+ * for - that is the screen doing its job, and the tests that cover those
+ * journeys all look for them on Home. What stays off is the part that only
+ * advertises: the assistant bar, the Explore tiles and the price table, none
+ * of which answer "where is my money" or "what can I do". Each is one tap
+ * away in Edit widgets.
+ */
 export const WIDGETS: Record<WidgetId, { title: string; note: string; on: boolean; signedInOnly?: boolean }> = {
-  zeke: { title: "Ask Zeke", note: "Type, speak or upload", on: true },
+  zeke: { title: "Ask Zeke", note: "Type, speak or upload", on: false },
   discover: {
     title: "Explore",
     note: "Earn, Trade, Shops and Card",
-    on: true,
+    on: false,
   },
   activity: {
     title: "Recent activity",
@@ -39,7 +64,7 @@ export const WIDGETS: Record<WidgetId, { title: string; note: string; on: boolea
   },
   shops: { title: "Shops on Splashz", note: "Order at the table", on: true },
   earn: { title: "Earn rate", note: "Today's variable USDC rate", on: true },
-  coins: { title: "Coins today", note: "Prices by CoinGecko", on: true },
+  coins: { title: "Coins today", note: "Prices by CoinGecko", on: false },
 };
 const ORDER = Object.keys(WIDGETS) as WidgetId[];
 
@@ -251,8 +276,8 @@ export function DiscoverWidget() {
     <section data-rise aria-labelledby="discover" className="flex flex-col gap-2.5">
       <SectionHead id="discover" title="Explore" href="/more" cta="All features" />
       <div className="grid grid-cols-2 gap-2.5">
-        {slides.map((s, i) => (
-          <PrismTile key={s.href} n={i + 1} {...s} />
+        {slides.map((s) => (
+          <PrismTile key={s.href} {...s} />
         ))}
       </div>
     </section>

@@ -1,10 +1,14 @@
 import { test, expect } from "./fixtures/api";
 import { CONCEPT_IDS, concept } from "@/lib/concepts";
 
-// Design-only screens (src/lib/concepts.ts). CONCEPTS_ENABLED and
-// SPLIT_ENABLED are both off in the e2e build, which is how they ship, so the
-// thing to prove is that none of them exists: off means no route and no tile,
-// not a "Coming soon" page someone can wander into.
+// Design-only screens (src/lib/concepts.ts). CONCEPTS_ENABLED is off in the
+// e2e build, which is how it ships, so the thing to prove is that none of
+// them exists: off means no route and no tile, not a "Coming soon" page
+// someone can wander into.
+//
+// Split the table used to be on this list. It was built on 15 Dec 2026 (D53)
+// and left the registry, so /split is a real screen now and is covered by
+// split.spec.ts instead.
 //
 // The list comes from the registry, never a copy of it: a concept added there
 // without its route file, or a route left reachable, has to fail here.
@@ -15,7 +19,8 @@ test.beforeEach(({}, info) =>
   test.skip(info.project.name !== "light", "routing and nav are the same in both themes"));
 
 test("the registry is not empty, so the loops below actually assert something", () => {
-  expect(CONCEPTS.length).toBeGreaterThanOrEqual(8);
+  // Seven since Split the table was built and left the registry.
+  expect(CONCEPTS.length).toBeGreaterThanOrEqual(7);
 });
 
 for (const c of CONCEPTS) {
@@ -41,7 +46,9 @@ test("More links to Markets, which is real and opens", async ({ page }) => {
   await expect(page).toHaveURL(/\/market$/);
   // The bottom nav is links with aria-current, not a tablist, and Markets is
   // the name it gives this screen.
-  await expect(page.getByRole("link", { name: "Markets" }).first()).toHaveAttribute("aria-current", "page");
+  // The nav's own label for this screen is "Market"; "Markets" is what More
+  // calls the link that leads here.
+  await expect(page.getByRole("link", { name: "Market", exact: true }).first()).toHaveAttribute("aria-current", "page");
 });
 
 test("Trade offers no concept door while the flag is off", async ({ page }) => {

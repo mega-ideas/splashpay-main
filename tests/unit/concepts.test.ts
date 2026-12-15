@@ -105,11 +105,16 @@ describe("the card concept (D51)", () => {
 });
 
 describe("flags", () => {
-  it("gates everything unbuilt on `concepts`, and Split on its own flag", () => {
-    for (const [id, c] of entries) {
-      if (id === "split") expect(c.flag).toBe("split");
-      else expect(c.flag, id).toBe("concepts");
-    }
+  it("gates everything unbuilt on `concepts`", () => {
+    for (const [, c] of entries) expect(c.flag).toBe("concepts");
+  });
+
+  it("no longer counts Split the table among them", () => {
+    // D53 shipped on 15 Dec 2026: a table's bill really is divided into one
+    // real order per person, so /split is a screen of its own on SPLIT_ENABLED
+    // and not a "Coming soon" card. A concept entry here would say the
+    // opposite of what the app now does.
+    expect(entries.map(([id]) => id)).not.toContain("split");
   });
 
   it("is off by default, so none of these routes exists unless asked for", () => {

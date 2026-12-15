@@ -81,7 +81,9 @@ Added 5 Dec 2026 at the owner's request for a strong Rust backend. It supersedes
 7. Earn: Jupiter Lend deposit and withdraw; café "Move today's USDC to Earn".
 8. Settings → Security: sign-in methods, export key via Privy, backup prompt. Settings → Appearance.
 9. P1 starts only after an RM5 mainnet smoke test passes on every P0 flow:
-   - must ship: Pay from Earn (D52), Split the table (D53);
+   - must ship: Pay from Earn (D52), Split the table (D53 — **shipped 15 Dec 2026**: `SPLIT_ENABLED` on, a bill divides into one
+     real open order per person, each with its own Solana Pay code and its own ledger bit, so the program settles each share
+     exactly once and needed no change. Shares are `orders.split_group_id/_index/_ways`; there is no parent row);
    - then: Market tab (D48), Zeke button on every screen (D47), Themes (D56), Stake SOL as JupSOL (D50), Shops, Zeke drafts;
    - P2: Design your card with five colours (D57) and an NFT from the user's wallet (D58).
 
@@ -97,12 +99,13 @@ Replaces Calm solid and Aurora glass (6 Dec 2026). Spec section 7a has the token
 - Take theme and card colours from spec 7a, not from the preview. Lime, Coral and Electric were shifted off other brands' exact colours. Never name another brand in the UI.
 
 **Surfaces**
-- White cards on a light grey page with a soft accent glow at the top.
+- White cards on a **plain white page** (15 Dec 2026). The soft accent glow across the top is gone: `--page-glow` is `none` in every theme,
+  which is what the body rule in `globals.css` still composes, so setting it per theme brings the glow back.
 - Flat icon tiles, one accent colour, big amounts with small dimmed decimals.
-- Floating nav pill, in two modes (`src/components/glass/bottom-nav.tsx`). Pay: Home, Scan (the lit hero), Earn, Card, with Trade apart on
-  the right. Trade: Home, Markets, Collect (behind its flag), with Pay apart on the left. Earn is a Pay tab; only Trade and Markets switch
-  modes. From 1024px the side rail replaces the pill with the same two groups. (The spec's D48 line still says "Home, Grow, Scan, Card,
-  Market"; the labels were renamed after it.)
+- One floating nav bar of **five flat tabs** (`src/components/glass/bottom-nav.tsx`): Home, Market, Scan (the lit hero), Earn, Card. This is
+  the shape D48 asked for. It replaced a two-mode pill, on 15 Dec 2026, that showed Pay tabs with a button swapping the whole set for Trade
+  tabs: nobody has to learn that the bar has modes, and no tab is reachable only by first switching mode. Scan's accessible name is "Scan to
+  pay". Collect and the Trade mode are gone; `/trade` is still a route.
 - Sheets slide over a dimmed screen.
 
 **Zeke (D47)**

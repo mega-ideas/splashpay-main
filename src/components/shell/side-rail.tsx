@@ -25,17 +25,18 @@ import {
 
 type Item = { href: string; label: string; Icon: typeof House; match: (p: string) => boolean };
 
+// The same five the bottom bar carries, in the same order (15 Dec).
 const MAIN: Item[] = [
   { href: "/", label: "Home", Icon: House, match: (p) => p === "/" },
+  { href: "/market", label: "Market", Icon: ChartLineUp, match: (p) => p.startsWith("/market") },
   { href: "/scan", label: "Scan to pay", Icon: QrCode, match: (p) => p.startsWith("/scan") },
   { href: "/grow", label: "Earn", Icon: Plant, match: (p) => p.startsWith("/grow") },
   { href: "/card", label: "Card", Icon: CreditCard, match: (p) => p.startsWith("/card") },
 ];
 
-const TRADE: Item[] = [
-  { href: "/trade", label: "Trade", Icon: SquaresFour, match: (p) => p === "/trade" },
-  { href: "/market", label: "Markets", Icon: ChartLineUp, match: (p) => p.startsWith("/market") },
-];
+// Trade and Collect left the bottom bar with the two-mode nav. They keep a
+// rail entry here and their own tiles in More, so no route lost its way in.
+const TRADE: Item[] = [{ href: "/trade", label: "Trade", Icon: SquaresFour, match: (p) => p === "/trade" }];
 
 const COLLECT: Item = {
   href: "/trade/collectibles",
@@ -66,7 +67,7 @@ export function SideRail({ collect = false }: { collect?: boolean }) {
       {MAIN.map((item) => (
         <Row key={item.href} item={item} path={path} />
       ))}
-      <p className="rail-label">Markets</p>
+      <p className="rail-label">More</p>
       {trade.map((item) => (
         <Row key={item.href} item={item} path={path} />
       ))}

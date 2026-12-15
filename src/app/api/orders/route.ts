@@ -11,8 +11,14 @@ const Body = z.object({
   table: z.string().regex(/^[A-Za-z0-9-]{1,8}$/),
   payer: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/),
   items: z.array(z.object({ id: z.string().min(1).max(64), qty: z.number().int() })).min(1).max(30),
-  /** USDC is swapped to MYRC by Jupiter; MYRC goes straight to the shop. */
-  payWith: z.enum(["USDC", "MYRC"]).default("USDC"),
+  /**
+   * The mint to pay with. USDC is swapped to MYRC by Jupiter and MYRC goes
+   * straight to the shop; any other token the payer holds is sold for the
+   * shop's settlement token on the way. Accepted as a mint rather than a
+   * symbol because two tokens can share a symbol, and the server re-checks
+   * that the wallet holds it and that the token checks allow spending it.
+   */
+  payWith: z.union([z.enum(["USDC", "MYRC"]), z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/)]).optional(),
   /**
    * Make a payment QR instead: the order is opened to any wallet and no
    * transaction is built here. The caller still proves their wallet, because

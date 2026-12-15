@@ -6,9 +6,17 @@ import { clientKey, rateLimit } from "@/server/rate-limit";
 import { publicConfig } from "@/lib/config";
 import { tokensFor, TOKEN_2022_PROGRAM, TOKEN_PROGRAM } from "@/lib/solana/tokens";
 import { senToMyrcBase, usdBaseToSen } from "@/lib/money";
+import { describeHeldTokens } from "@/server/held-tokens";
 
-// Balances of allowlisted tokens for an address, valued in RM with CoinGecko.
-// Read-only and public data; anything off the allowlist is left out (spec 2).
+// Balances for an address, valued in RM with CoinGecko. Read-only, public data.
+//
+// `tokens` is the allowlist, which is what the app itself can pay and settle
+// in, and what the headline total counts. `others` is everything else the
+// wallet actually holds - bridged assets, tokens someone was paid in - each
+// priced and carrying the checks from /api/token-check, so an unknown token
+// is visible and judged rather than silently dropped. The total deliberately
+// leaves `others` out: a made-up price on an illiquid token would otherwise
+// inflate the one number a person trusts most.
 
 export async function GET(req: Request) {
   try {
@@ -16,7 +24,9 @@ export async function GET(req: Request) {
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(owner)) return json({ error: "Bad address." }, { status: 400 });
     rateLimit("read", `balances:${clientKey(req)}:${owner}`);
     const tokens = tokensFor(publicConfig.cluster);
-    const byMint = new Map<string, bigint>();
+    // Balance and owning program per mint: the program is what lets an
+    // arbitrary token be spent later, since the ATA derivation needs it.
+    const byMint = new Map<string, { base: bigint; tokenProgram: string }>();
 
     for (const programId of [TOKEN_PROGRAM, TOKEN_2022_PROGRAM]) {
       const res = await withRpc((rpc) =>
@@ -27,7 +37,8 @@ export async function GET(req: Request) {
       for (const acct of res.value) {
         const info = (acct.account.data as { parsed?: { info?: { mint?: string; tokenAmount?: { amount?: string } } } }).parsed?.info;
         if (!info?.mint || !info.tokenAmount?.amount) continue;
-        byMint.set(info.mint, (byMint.get(info.mint) ?? 0n) + BigInt(info.tokenAmount.amount));
+        const prev = byMint.get(info.mint);
+        byMint.set(info.mint, { base: (prev?.base ?? 0n) + BigInt(info.tokenAmount.amount), tokenProgram: programId });
       }
     }
 
@@ -38,9 +49,13 @@ export async function GET(req: Request) {
       fx = null;
     }
 
+    // Everything the wallet holds beyond the allowlist, priced and checked.
+    // Never fatal: a CoinGecko outage must not empty a person's balance screen.
+    const others = await describeHeldTokens(byMint).catch(() => []);
+
     let totalSen = 0n;
     const rows = tokens.map((t) => {
-      const base = byMint.get(t.mint) ?? 0n;
+      const base = byMint.get(t.mint)?.base ?? 0n;
       let sen: bigint | null = null;
       if (t.peg === "MYR") sen = base / (senToMyrcBase(1, t.decimals) || 1n);
       else if (fx) sen = usdBaseToSen(base, t.symbol === "USDT" ? fx.myrPerUsdt : fx.myrPerUsdc, t.decimals);
@@ -51,6 +66,7 @@ export async function GET(req: Request) {
     return json({
       owner,
       tokens: rows,
+      others,
       totalSen: totalSen.toString(),
       myrPerUsdc: fx?.myrPerUsdc.toString() ?? null,
       priceAsOf: fx?.asOf.toISOString() ?? null,

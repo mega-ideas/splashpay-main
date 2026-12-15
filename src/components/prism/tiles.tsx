@@ -74,7 +74,6 @@ export function SectionHead({ id, title, href, cta }: { id: string; title: strin
  */
 export function PrismTile({
   href,
-  n,
   kicker,
   title,
   body,
@@ -83,7 +82,6 @@ export function PrismTile({
   className,
 }: {
   href: string;
-  n: number;
   kicker: string;
   title: string;
   body: string;
@@ -94,9 +92,14 @@ export function PrismTile({
   const a = BLUEPRINT_ART[art];
   return (
     <Link href={href} className={cn("press prism-tile", className)} style={{ ["--tile-bg" as string]: `var(--tile-${tone})` }}>
-      {/* Decorative: the numbering is ornament and the category repeats the
-          title, so a link here is named by its title and body alone. */}
-      <Eyebrow n={n} className="opacity-70" aria-hidden>
+      {/* These tiles are parallel choices - Yield, Exchange, Vaults - not
+          steps in a sequence, so the "01 /" that used to sit in front of
+          each category counted them for no reason and made a grid of
+          options read like instructions. The category word stays: it says
+          what kind of thing the tile is, which the title does not.
+          Decorative, because the category repeats in the title's own words,
+          so a link here is named by its title and body alone. */}
+      <Eyebrow className="opacity-70" aria-hidden>
         {kicker}
       </Eyebrow>
       <span className="mt-1.5 block max-w-[86%] text-[17.5px] font-bold leading-[1.15] tracking-[-0.025em]">{title}</span>

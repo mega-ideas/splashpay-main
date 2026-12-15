@@ -14,6 +14,9 @@ import { useBalances, usePrices, type BalancesResponse } from "@/lib/client/hook
 import { RATE_SCALE, formatRinggit, formatUnits } from "@/lib/money";
 import { SHEET_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { TokenCheckChip } from "@/components/token-check/token-check-card";
+import { CashAccounts } from "@/components/screens/cash-accounts";
+import { publicConfig } from "@/lib/config";
 import { ArtHero } from "@/components/blueprint/blueprint-art";
 
 export type Unit = "MYR" | "USD";
@@ -98,7 +101,9 @@ function BalanceCard({ data, error, unit, setUnit }: { data: BalancesResponse | 
       </p>
       <div className="mt-4 grid grid-cols-2 gap-2">
         <PillLink href="/add">
-          <ArrowDown size={18} weight="bold" aria-hidden="true" /> Deposit
+          {/* The screen this opens is called Add money, and Home's tile says
+              Add. "Deposit" was a third name for one thing. */}
+          <ArrowDown size={18} weight="bold" aria-hidden="true" /> Add money
         </PillLink>
         <PillLink href="/cash-out" variant="secondary">
           <Bank size={18} weight="bold" aria-hidden="true" /> Cash out
@@ -138,12 +143,66 @@ function TokenList({ data, unit, images }: { data: BalancesResponse | null; unit
   );
 }
 
+/**
+ * Everything else the wallet holds.
+ *
+ * The app settles in three tokens, but a wallet can hold anything someone
+ * sent it or anything bridged in, and a balance screen that silently drops
+ * those is lying by omission - the person can see them in any explorer.
+ * So they are listed, priced where CoinGecko has a price, and each carries
+ * the verdict from its checks, because the useful thing to know about a
+ * token you did not choose is whether you can get out of it.
+ */
+function OtherTokens({ data, unit }: { data: BalancesResponse | null; unit: Unit }) {
+  const rate = data?.myrPerUsdc ? BigInt(data.myrPerUsdc) : null;
+  const others = data?.others ?? [];
+  if (others.length === 0) return null;
+  return (
+    <section aria-labelledby="other-tokens" className="flex flex-col gap-2">
+      <div className="px-1">
+        <h2 id="other-tokens" className="text-[15px] font-semibold text-sub">
+          Everything else you hold
+        </h2>
+        <p className="text-[12.5px] text-sub">
+          Not part of your Splashz balance. Checks and prices by CoinGecko.
+        </p>
+      </div>
+      <GlassCard className="px-4 py-1">
+        <ul aria-label="Other tokens">
+          {others.map((t, i) => (
+            <li key={t.mint} className={cn(i > 0 && "border-t border-line")}>
+              <div className="flex min-h-16 items-center gap-3 py-2.5">
+                <TokenBadge symbol={t.symbol ?? "?"} image={t.imageUrl} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-[16px] font-semibold">{t.symbol ?? "Unknown token"}</span>
+                    {t.verdict ? <TokenCheckChip verdict={t.verdict} /> : null}
+                  </span>
+                  <span className="block truncate text-[13px] text-sub">{t.headline ?? t.name ?? "No details from CoinGecko"}</span>
+                </span>
+                <span className="flex flex-col items-end">
+                  <span className="tabular text-[16px] font-semibold">{formatUnits(BigInt(t.base), t.decimals, 2)}</span>
+                  <span className="tabular text-[13px] text-sub">{approxValue(t.sen, unit, rate) ?? "No price right now"}</span>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </GlassCard>
+    </section>
+  );
+}
+
 export function AssetsScreen() {
   const wallet = useSplashWallet();
   const address = wallet.authenticated ? wallet.address : null;
   const balances = useBalances(address);
   const prices = usePrices();
   const [unit, setUnit] = useState<Unit>("MYR");
+  // Crypto and cash, the way a person already expects to see them. The cash
+  // side is a concept and says so on its own panel, so the tab itself can
+  // stay plain rather than shouting a warning the moment you look at it.
+  const [tab, setTab] = useState<"crypto" | "cash">("crypto");
 
   if (!wallet.configured || !address) {
     return (
@@ -177,26 +236,12 @@ export function AssetsScreen() {
         <CaretRight size={16} className="text-sub" aria-hidden="true" />
       </Link>
 
-      <nav data-rise aria-label="More with your money" className="grid grid-cols-2 gap-3">
-        <Link href="/cash-out" className="glass press flex min-h-[112px] flex-col items-start gap-2 p-3.5">
-          <Orb tone="violet" size="md">
-            <Bank size={20} weight="fill" />
-          </Orb>
-          <span>
-            <span className="block text-[15px] font-semibold">Cash out</span>
-            <span className="block text-[13px] text-sub">To your own exchange account</span>
-          </span>
-        </Link>
-        <Link href="/add" className="glass press flex min-h-[112px] flex-col items-start gap-2 p-3.5">
-          <Orb tone="gold" size="md">
-            <ArrowDown size={20} weight="bold" />
-          </Orb>
-          <span>
-            <span className="block text-[15px] font-semibold">Add</span>
-            <span className="block text-[13px] text-sub">From your wallet or exchange</span>
-          </span>
-        </Link>
-      </nav>
+      {/* Add money and Cash out used to appear twice on this screen: once as
+          the pair of buttons on the balance card, and again as two large
+          tiles right underneath, with a third name ("Deposit", "Add") for
+          the same two destinations. Four controls, two places to go. The
+          buttons sit above the fold and win; the tiles are gone, and what
+          they explained now belongs on the screens they opened. */}
 
       {/* Crypto only: there are no fiat accounts in Splashz (round 1). */}
       <section data-rise className="flex flex-col gap-2" aria-labelledby="assets-solana">
@@ -208,7 +253,35 @@ export function AssetsScreen() {
             <p className="text-[14px] text-red">Couldn&apos;t load your tokens. {balances.error}</p>
           </GlassCard>
         ) : (
-          <TokenList data={balances.data} unit={unit} images={prices.data?.images ?? {}} />
+          <>
+            {publicConfig.fiat ? (
+              <div role="tablist" aria-label="Balance type" className="flex gap-1 rounded-full p-1" style={{ background: "var(--chip-neutral-bg)" }}>
+                {(["crypto", "cash"] as const).map((t) => (
+                  <button
+                    key={t}
+                    role="tab"
+                    type="button"
+                    aria-selected={tab === t}
+                    onClick={() => setTab(t)}
+                    className={cn(
+                      "press min-h-11 flex-1 rounded-full text-[14.5px] font-semibold capitalize",
+                      tab === t ? "bg-[var(--surface)] shadow-[var(--shadow)]" : "text-sub",
+                    )}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {tab === "cash" && publicConfig.fiat ? (
+              <CashAccounts balances={balances.data} />
+            ) : (
+              <>
+                <TokenList data={balances.data} unit={unit} images={prices.data?.images ?? {}} />
+                <OtherTokens data={balances.data} unit={unit} />
+              </>
+            )}
+          </>
         )}
       </section>
 

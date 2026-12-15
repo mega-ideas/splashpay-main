@@ -13,6 +13,7 @@ import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { SuccessTick } from "@/components/pay/success-tick";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, useJson } from "@/lib/client/hooks";
+import { arrivedAt, buildTooOldToSign, STALE_BUILD_MESSAGE } from "@/lib/client/tx-errors";
 import { base64ToBytes } from "@/lib/client/pay";
 import { cachedProofHeaders, cachedWalletProof, pollRecord, proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
 import { formatRinggit, formatUnits } from "@/lib/money";
@@ -166,6 +167,9 @@ function ZekeChat({ caps, address, suggestion, mode }: { caps: ClientCaps; addre
 
   const [active, setActive] = useState<ZekeDraft | null>(null);
   const [built, setBuilt] = useState<Built | null>(null);
+  // When that build arrived, on this device's clock. Checked before signing:
+  // the blockhash inside it is only good for about a minute.
+  const [builtAt, setBuiltAt] = useState<number | null>(null);
   const [approveOpen, setApproveOpen] = useState(false);
   const [acked, setAcked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -542,6 +546,7 @@ function ZekeChat({ caps, address, suggestion, mode }: { caps: ClientCaps; addre
       }
       signedBuild.current = false;
       setBuilt(b);
+      setBuiltAt(arrivedAt());
       setAcked(!b.firstTime);
       setApproveOpen(true);
     } catch (e) {
@@ -566,6 +571,15 @@ function ZekeChat({ caps, address, suggestion, mode }: { caps: ClientCaps; addre
 
   async function confirm() {
     if (!built || !active) return;
+    // Never hand the wallet a transaction the network will refuse. Past the
+    // window it fails as "Something went wrong" over a retry button that
+    // re-sends the same dead transaction, and our own Cancel is disabled by
+    // then because a payment is in flight. Stopping here, before `busy`, is
+    // what keeps this sheet answerable.
+    if (buildTooOldToSign(builtAt, arrivedAt())) {
+      setError(STALE_BUILD_MESSAGE);
+      return;
+    }
     const d = active;
     const b = built;
     setBusy(true);

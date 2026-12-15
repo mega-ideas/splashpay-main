@@ -30,6 +30,7 @@ import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { CardTopUp } from "@/components/add/card-topup";
 import { postJson, useJson } from "@/lib/client/hooks";
+import { arrivedAt, buildTooOldToSign, STALE_BUILD_MESSAGE } from "@/lib/client/tx-errors";
 import { proofJson, useWalletProof } from "@/lib/client/wallet-proof";
 import { base64ToBytes, waitForSignature } from "@/lib/client/pay";
 import { formatRinggit, formatUnits } from "@/lib/money";
@@ -316,6 +317,9 @@ function Convert({ address }: { address: string }) {
   const { data, reload } = useJson<ConvertResponse>(`/api/convert?owner=${address}`, { refreshMs: 60_000 });
   const [building, setBuilding] = useState<string | null>(null);
   const [built, setBuilt] = useState<BuiltConvert | null>(null);
+  // When that build arrived, on this device's clock. Checked before signing:
+  // the blockhash inside it is only good for about a minute.
+  const [builtAt, setBuiltAt] = useState<number | null>(null);
   const [offer, setOffer] = useState<ConvertOffer | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -333,6 +337,7 @@ function Convert({ address }: { address: string }) {
       const b = await postJson<BuiltConvert>("/api/convert/build", { owner: address, mint: o.mint });
       setOffer(o);
       setBuilt(b);
+      setBuiltAt(arrivedAt());
       setOpen(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't prepare that.");
@@ -343,6 +348,15 @@ function Convert({ address }: { address: string }) {
 
   async function confirm() {
     if (!built) return;
+    // Never hand the wallet a transaction the network will refuse. Past the
+    // window it fails as "Something went wrong" over a retry button that
+    // re-sends the same dead transaction, and our own Cancel is disabled by
+    // then because a payment is in flight. Stopping here, before `busy`, is
+    // what keeps this sheet answerable.
+    if (buildTooOldToSign(builtAt, arrivedAt())) {
+      setError(STALE_BUILD_MESSAGE);
+      return;
+    }
     setBusy(true);
     setError(null);
     setStatus("Waiting for your approval…");

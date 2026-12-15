@@ -181,7 +181,11 @@ test("a small drag across the nav changes nothing", async ({ page }) => {
   await expect(page).toHaveURL(/\/grow$/);
 });
 
-test("bottom nav moves between the Pay tabs, and Trade switches mode", async ({ page }) => {
+test("the bottom nav moves between all five tabs", async ({ page }) => {
+  // The two-mode bar - Pay tabs, with a button that swapped the whole set for
+  // Trade tabs - was replaced on 15 Dec 2026 by one bar of five flat tabs, the
+  // shape D48 asked for. Nobody has to learn that the bar has modes, and no
+  // tab is reachable only by first switching mode.
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
@@ -189,7 +193,6 @@ test("bottom nav moves between the Pay tabs, and Trade switches mode", async ({ 
   await nav.getByRole("link", { name: "Earn" }).click();
   await expect(page).toHaveURL(/\/grow$/);
   await expect(page.getByRole("heading", { name: "Earn", exact: true })).toBeVisible();
-  // Earn is a Pay tab (round 1): the nav stays in Pay mode.
   await expect(nav.getByRole("link", { name: "Earn" })).toHaveAttribute("aria-current", "page");
 
   await nav.getByRole("link", { name: "Card" }).click();
@@ -197,20 +200,15 @@ test("bottom nav moves between the Pay tabs, and Trade switches mode", async ({ 
   await expect(page.getByRole("heading", { name: "Card", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Card" })).toHaveAttribute("aria-current", "page");
 
+  // Market is a tab of its own now, not a mode you have to switch into.
+  await nav.getByRole("link", { name: "Market" }).click();
+  await expect(page).toHaveURL(/\/market$/);
+  await expect(nav.getByRole("link", { name: "Market" })).toHaveAttribute("aria-current", "page");
+
   // Scan opens the camera screen.
   await expect(nav.getByRole("link", { name: "Scan to pay" })).toHaveAttribute("href", "/scan");
 
-  await nav.getByRole("link", { name: "Switch to Trade" }).click();
-  await expect(page).toHaveURL(/\/trade$/);
-  const trade = page.getByRole("navigation", { name: "Trade" });
-  await expect(trade.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
-
-  await trade.getByRole("link", { name: "Markets" }).click();
-  await expect(page).toHaveURL(/\/market$/);
-  await expect(page.getByRole("heading", { name: "Trade", exact: true })).toBeVisible();
-  await expect(trade.getByRole("link", { name: "Markets" })).toHaveAttribute("aria-current", "page");
-
-  await trade.getByRole("link", { name: "Switch to Pay" }).click();
+  await nav.getByRole("link", { name: "Home" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 
@@ -226,28 +224,31 @@ test("the nav paints above its backdrop fade", async ({ page }) => {
     return { fade: num(document.querySelector("[data-nav-fade]")), pills: num(document.querySelector("[data-nav-pills]")) };
   });
   expect(z.pills).toBeGreaterThan(z.fade);
-  // One pixel just inside the pill's left edge against one in the 8 px gap between the pill and the
-  // round button, where only the fade (the page colour) shows. Covered pills make them the same.
-  const pill = (await nav.locator("[data-nav-pills] > div").first().boundingBox())!;
-  const inside = await page.screenshot({ clip: { x: pill.x + 3, y: pill.y + pill.height / 2, width: 1, height: 1 } });
-  const gap = await page.screenshot({ clip: { x: pill.x + pill.width + 4, y: pill.y + pill.height / 2, width: 1, height: 1 } });
-  expect(inside.equals(gap)).toBe(false);
+  // One pixel in the middle of the bar against one just below it, where only the fade (the page
+  // colour) shows. The bar carries its own background and border; a bar the fade paints over
+  // reads as the page, and the two pixels come back identical.
+  const bar = (await nav.locator("[data-nav-pills]").boundingBox())!;
+  const inside = await page.screenshot({ clip: { x: bar.x + bar.width / 2, y: bar.y + bar.height / 2, width: 1, height: 1 } });
+  const below = await page.screenshot({ clip: { x: bar.x + bar.width / 2, y: bar.y + bar.height + 6, width: 1, height: 1 } });
+  expect(inside.equals(below)).toBe(false);
 });
 
-test("Pay nav: Home, Scan, Earn, Card, then Trade. Trade nav: Pay, then Home, Markets (Collect waits for its flag)", async ({ page }) => {
+test("one nav, five tabs: Home, Market, Scan, Earn, Card - and no second mode", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link")).toHaveText(["Home", "Scan", "Earn", "Card", "Trade"]);
+  await expect(nav.getByRole("link")).toHaveText(["Home", "Market", "Scan", "Earn", "Card"]);
   for (const gone of ["Recipients", "Assets", "Zeke"]) await expect(nav.getByRole("link", { name: gone })).toHaveCount(0);
   // The header has no Scan icon any more; the nav's Scan is the one.
   await expect(page.getByRole("link", { name: "Scan a QR" })).toHaveCount(0);
-  await page.goto("/trade");
-  const trade = page.getByRole("navigation", { name: "Trade" });
-  await expect(trade.getByRole("link")).toHaveText(["Pay", "Home", "Markets"]);
-  // Earn no longer switches the nav to Trade.
-  await page.goto("/grow");
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Trade" })).toHaveCount(0);
+  // Nothing swaps the bar for another set of tabs, on any tab.
+  for (const path of ["/", "/grow", "/market", "/card"]) {
+    await page.goto(path);
+    await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Trade" })).toHaveCount(0);
+    for (const gone of ["Switch to Trade", "Switch to Pay"]) {
+      await expect(page.getByRole("link", { name: gone })).toHaveCount(0);
+    }
+  }
 });
 
 test("every tab header has the Zeke button; Back returns to the tab it came from", async ({ page }) => {

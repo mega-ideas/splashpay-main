@@ -465,5 +465,9 @@ export const RISK_ALL_CAN_LOSE = "Every tier can lose money, lower risk included
 export function asOfText(iso: string | null | undefined): string {
   const t = iso ? Date.parse(iso) : NaN;
   if (Number.isNaN(t)) return "";
-  return `, ${new Date(t).toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })}`;
+  // Date, no clock time. The rate is a 30-day mean of DeFiLlama points, so
+  // "7:01 am" claimed a precision the number does not have, and the extra
+  // words pushed the line onto a third row on a 390px screen. The copy rule
+  // asks for the source and the date, which is what is left.
+  return `, ${new Date(t).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" })}`;
 }

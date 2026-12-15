@@ -142,12 +142,31 @@ export const orders = pgTable(
     paidAt: timestamp("paid_at", { withTimezone: true }),
     /** The café marked it served. Status stays "paid". */
     servedAt: timestamp("served_at", { withTimezone: true }),
+    /**
+     * One share of a split table bill (D53), or null for an ordinary order.
+     *
+     * A share is an ordinary order in every other way: it has its own
+     * order_seq, its own reference and its own bit in the shop's on-chain
+     * ledger, so the program settles it exactly once without knowing that a
+     * split exists. These three columns only say which bill a share came
+     * from and where it sat in it, which is what the café's order card and
+     * the table's own screen read to count "2 of 4 paid". There is no parent
+     * row: a stored total would be a second copy of the shares to get out of
+     * step with.
+     */
+    splitGroupId: text("split_group_id"),
+    splitIndex: integer("split_index"),
+    splitWays: integer("split_ways"),
   },
   (t) => [
     uniqueIndex("orders_reference").on(t.referencePubkey),
     uniqueIndex("orders_shop_seq").on(t.shopId, t.orderSeq),
     uniqueIndex("orders_tx_sig").on(t.txSig),
     index("orders_shop_created").on(t.shopId, t.createdAt),
+    // The shares of one bill are always read together.
+    index("orders_split_group").on(t.splitGroupId),
+    // Two shares can never claim the same seat at the same table.
+    uniqueIndex("orders_split_seat").on(t.splitGroupId, t.splitIndex),
   ],
 );
 

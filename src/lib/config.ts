@@ -71,10 +71,21 @@ export const publicConfig = {
    * NEXT_PUBLIC_SAVE_WIN_ENABLED is "true".
    */
   saveWin: process.env.NEXT_PUBLIC_SAVE_WIN_ENABLED === "true",
+
+  /**
+   * Cash accounts (15 Dec 2026): holding USD, GBP, EUR or CAD the way a
+   * person expects a bank to. Splashz cannot do this and will not pretend
+   * to - it needs a licensed banking partner and a licence of our own, and
+   * neither exists. What ships is the concept, with live numbers: what the
+   * wallet is actually worth in each currency right now, so the shape of
+   * the thing is real even though the rails are not. Off unless
+   * NEXT_PUBLIC_FIAT_ENABLED is "true", and refused outright on mainnet.
+   */
+  fiat: process.env.NEXT_PUBLIC_FIAT_ENABLED === "true",
 } as const;
 
 /** The flags above that gate a whole part of the app. */
-export type FeatureFlag = "perps" | "stocks" | "collect" | "split" | "funds" | "concepts" | "saveWin";
+export type FeatureFlag = "perps" | "stocks" | "collect" | "split" | "funds" | "concepts" | "saveWin" | "fiat";
 
 /** Privy's chain id for the configured cluster. */
 export const privyChain = publicConfig.cluster === "mainnet-beta" ? "solana:mainnet" : "solana:devnet";

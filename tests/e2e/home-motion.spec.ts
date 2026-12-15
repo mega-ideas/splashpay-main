@@ -41,21 +41,29 @@ test("each money action still opens its screen", async ({ page }) => {
   }
 });
 
-test("money actions: one decorative illustration each, hidden from screen readers, 44 px targets", async ({ page }) => {
+test("money actions: one decorative icon each, hidden from screen readers, 44 px targets", async ({ page }) => {
   await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Money actions" });
   for (const [label, href] of ACTIONS) {
     const link = actions.getByRole("link", { name: label, exact: true });
     await expect(link).toHaveAttribute("href", href);
-    // Exactly one picture, and it is decorative: the label beside it already
-    // says what the card is, so a screen reader must not hear it twice.
-    const art = link.locator("img");
+    // The Blueprint illustration became a flat icon when Home was matched to
+    // the approved canvas (15 Dec 2026) - "flat icon tiles, one accent
+    // colour". The illustrations are still in use on More and in the widgets,
+    // so this is a change to this row, not a retreat from the artwork. What
+    // the test holds either way: exactly one decorative graphic, and the label
+    // beside it already says what the card is, so a screen reader must not
+    // hear it twice.
+    const art = link.locator("svg");
     await expect(art).toHaveCount(1);
-    await expect(art).toHaveAttribute("alt", "");
     await expect(art).toHaveAttribute("aria-hidden", "true");
-    // It has to have actually loaded - a broken source would leave the card
-    // looking empty and nothing else here would notice.
-    expect(await art.evaluate((el) => (el as HTMLImageElement).naturalWidth), `${label} art loaded`).toBeGreaterThan(0);
+    // An icon that rendered nothing would leave the card looking empty and
+    // nothing else here would notice.
+    const painted = await art.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    expect(painted, `${label} icon drew something`).toBe(true);
     const box = await link.boundingBox();
     expect(box, label).not.toBeNull();
     expect(box!.width, `${label} width`).toBeGreaterThanOrEqual(44);
@@ -63,25 +71,26 @@ test("money actions: one decorative illustration each, hidden from screen reader
   }
 });
 
-test("with motion on, every action keeps drifting, each on its own timing", async ({ page }) => {
+test("with motion on, the action row arrives and then holds still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const actions = page.getByRole("navigation", { name: "Money actions" });
   await expect(actions).toBeVisible();
-  // The four illustrations float for as long as the screen is open: that is
-  // the point of the row, not an entrance that forgot to stop. One per action.
+  // These four used to float for as long as the screen was open. Matching
+  // Home to the approved canvas (15 Dec 2026) took that away: four cards
+  // drifting under the balance pulled the eye off the only number on the
+  // screen that the person came to read, and motion that never stops is the
+  // house style of a demo, not of a bank. The row still arrives - the
+  // entrance stagger is untouched - it just finishes arriving.
   await expect
     .poll(async () => actions.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length), { timeout: SETTLES })
-    .toBe(4);
+    .toBe(0);
 
-  // Four different periods, so the row never pulses as a block.
-  const periods = await actions.evaluate((el) =>
-    el
-      .getAnimations({ subtree: true })
-      .filter((a) => a.playState === "running")
-      .map((a) => Math.round(Number((a.effect?.getComputedTiming().duration as number) ?? 0)))
+  // Nothing is left mid-fade once it has settled.
+  const faded = await actions.evaluate((el) =>
+    [...el.querySelectorAll("a")].map((a) => Number(getComputedStyle(a).opacity))
   );
-  expect(new Set(periods).size, `periods ${periods.join()}`).toBe(4);
+  expect(faded.every((o) => o === 1), `opacities ${faded.join()}`).toBe(true);
 
   await expect(actions.getByRole("link", { name: "Send", exact: true })).toBeVisible();
 });
@@ -122,10 +131,12 @@ test.describe("reduced motion", () => {
     await page.goto("/more");
     await expect(page.getByRole("heading", { name: "More" })).toBeVisible();
     const tiles = page.locator("[data-tile]");
-    // 17 live tiles (Add, Send, Receive, Recipients, Cash out, Assets, Scan,
-    // Shops, Zeke, Explore, Markets, Trade, Business, Me, Security, Theme,
-    // Splashz Card). Concepts are not among them: CONCEPTS_ENABLED is off here.
-    expect(await tiles.count()).toBe(17);
+    // 18 live tiles (Add, Send, Receive, Recipients, Cash out, Assets, Scan,
+    // Shops, Zeke, Split bill, Explore, Markets, Trade, Business, Me,
+    // Security, Theme, Splashz Card). Split bill joined them on 15 Dec 2026
+    // when D53 was built. Concepts are not among them: CONCEPTS_ENABLED is
+    // off here.
+    expect(await tiles.count()).toBe(18);
     const styles = await tiles.evaluateAll((els) => els.map((el) => ({ inline: (el as HTMLElement).style.cssText, opacity: getComputedStyle(el).opacity })));
     for (const s of styles) {
       expect(s.inline).toBe("");

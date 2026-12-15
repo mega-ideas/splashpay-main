@@ -146,9 +146,11 @@ for (const d of DEVICES) {
 test("at 320 px every nav target is at least 44×44 and Scan is labelled Scan to pay", async ({ page }, info) => {
   test.skip(info.project.name === "dark", "layout is the same in both themes");
   await page.setViewportSize({ width: 320, height: 693 });
-  for (const path of ["/", "/trade"]) {
+  // One bar on every screen since 15 Dec 2026, so the narrowest phone has to
+  // fit all five tabs at 44 px rather than two smaller sets.
+  for (const path of ["/", "/market", "/grow"]) {
     await page.goto(path);
-    const nav = page.getByRole("navigation", { name: path === "/trade" ? "Trade" : "Main" });
+    const nav = page.getByRole("navigation", { name: "Main" });
     await expect(nav).toBeVisible();
     const links = nav.getByRole("link");
     const n = await links.count();

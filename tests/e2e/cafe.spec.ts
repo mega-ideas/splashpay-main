@@ -110,7 +110,7 @@ test("review step, then the approve sheet with the bill, the checks and a passed
   await expect(s.getByText("Demo shop by Move Labs · Table 7")).toBeVisible();
   await expect(s.getByText("2.98 USDC from your wallet")).toBeVisible();
   await expect(s.getByText("RM 12.50 as USDC")).toBeVisible();
-  await expect(s.getByText("Paid by Splashz")).toBeVisible();
+  await expect(s.getByText("Under RM 0.01, from your SOL")).toBeVisible();
   await expect(s.getByText("Price, liquidity and shop wallet checked")).toBeVisible();
   await expect(s.getByText("Test run passed: sends exactly 2.98 USDC")).toBeVisible();
   await expect(s.getByText("Only you can approve this.")).toBeVisible();
@@ -123,7 +123,7 @@ test("review step, then the approve sheet with the bill, the checks and a passed
   await expect(s.getByText("verified", { exact: true })).toBeVisible();
   await expect(s.getByText("None, paid in USDC")).toBeVisible();
   await expect(s.getByText("1 USDC = RM 4.19 · CoinGecko")).toBeVisible();
-  await expect(s.getByText("Paid by Splashz")).toBeVisible();
+  await expect(s.getByText("Under RM 0.01, from your SOL")).toBeVisible();
   await expect(s.getByText("RM 0.00")).toBeVisible();
 
   await s.getByRole("button", { name: "Confirm payment" }).click();
@@ -173,7 +173,10 @@ test("a failed test run blocks paying and says no money moved", async ({ page })
   await page.getByRole("button", { name: "Pay RM 4.00" }).click();
 
   const s = sheet(page, "Pay Kopi Corner");
-  await expect(s.getByRole("alert")).toHaveText("Not enough money in your wallet No money moved.");
+  // The reason now ends in a full stop of its own (15 Dec 2026), so it does
+  // not run into the sentence after it. These two are written apart and read
+  // together, which is exactly where a missing stop shows.
+  await expect(s.getByRole("alert")).toHaveText("Not enough money in your wallet. No money moved.");
   await expect(s.getByRole("button", { name: "Confirm payment" })).toHaveCount(0);
   await s.getByRole("button", { name: "Cancel" }).click();
   await expect(s).toBeHidden();

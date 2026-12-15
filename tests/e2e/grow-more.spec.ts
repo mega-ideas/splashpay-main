@@ -278,18 +278,21 @@ test("More: every section, live links only, nothing labelled Soon", async ({ pag
     ["Security", "/me/security"],
     ["Theme", "/me/theme"],
     ["Splashz Card", "/card"],
+    // D53, built 15 Dec 2026: a real screen on SPLIT_ENABLED, not a "Soon" tile.
+    ["Split bill", "/split"],
   ] as const) {
     await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
   }
   // Round 1: no "Soon" tiles at all. Swap, Bills, Verify once, Zeke's allowance and
-  // Funds are gone; Split bill waits for SPLIT_ENABLED; the Card tile has no badge.
+  // Funds are gone; the Card tile has no badge.
   await expect(page.getByText("Soon")).toHaveCount(0);
   await expect(page.getByText("Coming soon")).toHaveCount(0);
   await expect(page.getByRole("group")).toHaveCount(0);
-  for (const name of ["Deposit", "Swap", "Bills", "Split bill", "Funds", "Verify once", "Zeke's allowance"]) {
+  for (const name of ["Deposit", "Swap", "Bills", "Funds", "Verify once", "Zeke's allowance"]) {
     await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
   }
-  await expect(page.locator("[data-tile]")).toHaveCount(17);
+  // 18 since Split bill joined them (D53).
+  await expect(page.locator("[data-tile]")).toHaveCount(18);
   await page.getByRole("link", { name: "Explore", exact: true }).click();
   await expect(page).toHaveURL(/\/grow\/explore$/);
 });

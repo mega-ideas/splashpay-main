@@ -109,17 +109,17 @@ export function MarketScreen({
   return (
     <RiseIn className="flex flex-col gap-4">
       {perpsEnabled ? <LevelGate /> : null}
-      <TabHeader
-        title="Trade"
-        actions={
-          <>
-            <ListPicker value={view} options={options} onChange={pickView} />
-            <UnitToggle value={vs} onChange={pickVs} />
-          </>
-        }
-      />
+      {/* The view and currency pickers used to ride in the header. Activity
+          and Zeke now stand there on every screen (15 Dec), and four controls
+          beside a title do not fit 375 px - so the pickers took their own row,
+          which is where a list's own controls belong. */}
+      <TabHeader title="Trade" />
       {perpsEnabled ? <TradeSwitch active="spot" /> : null}
-      <p data-rise className="-mt-2 px-1 text-[13px] text-sub">
+      <div data-rise className="-mt-1 flex items-center gap-2 px-1">
+        <ListPicker value={view} options={options} onChange={pickView} />
+        <UnitToggle value={vs} onChange={pickVs} />
+      </div>
+      <p data-rise className="-mt-1 px-1 text-[13px] text-sub">
         No leverage · prices by CoinGecko
       </p>
 

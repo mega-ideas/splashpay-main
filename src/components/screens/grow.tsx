@@ -11,7 +11,7 @@ import { RiseIn } from "@/components/glass/rise";
 import { PillButton, PillLink } from "@/components/glass/pill-button";
 import { Sheet } from "@/components/glass/sheet";
 import { TabHeader } from "@/components/shell/tab-header";
-import { Eyebrow, PrismTile, PrismTitle, SectionHead, type TileTone } from "@/components/prism/tiles";
+import { PrismTile, SectionHead, type TileTone } from "@/components/prism/tiles";
 import { BLUEPRINT_ART } from "@/lib/blueprint-assets";
 import Image from "next/image";
 import { CoinBadge } from "@/components/market/coin-badge";
@@ -96,9 +96,13 @@ export function GrowScreen() {
             href: "/grow/stake",
             kicker: "Staking",
             title: "Stake SOL",
-            // Every rate in the app says "variable" (CLAUDE.md). Without a
-            // rate there is no figure to qualify, so the body just names it.
-            body: stakeRate ? `${stakeRate} a year, variable` : "As JupSOL",
+            // Every rate in the app says "variable" (CLAUDE.md), and
+            // stakeRateShort already ends that way - "5.19% a year,
+            // variable" - so this takes it as it comes. It used to add the
+            // same words again, and the tile read "a year, variable a year,
+            // variable". Without a rate there is no figure to qualify, so
+            // the body just names the thing.
+            body: stakeRate ?? "As JupSOL",
             art: "swap",
             tone: "mint",
           },
@@ -123,9 +127,12 @@ export function GrowScreen() {
 
   return (
     <RiseIn className="flex flex-col gap-5">
+      {/* The mainnet chip used to sit beside the title. With Activity and Zeke
+          now standing at the right of every header (15 Dec), a title, a wide
+          chip and three circles no longer fit 375 px, and "Earn" was being
+          truncated to "E..". The chip reads better on its own line anyway. */}
       <TabHeader
         title="Earn"
-        badge={d && !live ? <MainnetChip /> : null}
         actions={
           <button type="button" onClick={() => setAbout(true)} aria-label="About Earn" className="glass press grid h-11 w-11 place-items-center rounded-full" style={{ borderRadius: 999 }}>
             <Info size={20} />
@@ -133,10 +140,20 @@ export function GrowScreen() {
         }
       />
 
+      {d && !live ? (
+        <div data-rise className="-mt-1 px-0.5">
+          <MainnetChip />
+        </div>
+      ) : null}
+
+      {/* The header above already says Earn. This used to add an eyebrow
+          ("Your investment space") and a second, larger title ("Money with
+          purpose.") on top of it: three stacked lines of mood before any
+          money, on a tab somebody opens to check a number. What is left is
+          the one line that answers the question a first-time holder actually
+          has, which is what this tab even is. */}
       <div data-rise className="px-0.5">
-        <Eyebrow className="text-sub">Your investment space</Eyebrow>
-        <PrismTitle className="mt-1">Money with purpose.</PrismTitle>
-        <p className="mt-1.5 text-[14.5px] text-sub">Lending and savings over the money in your own wallet.</p>
+        <p className="text-[14.5px] text-sub">Lending and savings over the money in your own wallet.</p>
       </div>
 
       {/* Hero (round 1): your money leads. With a position: "Your Earn", the balance big,
@@ -232,8 +249,8 @@ export function GrowScreen() {
       <section data-rise aria-labelledby="grow-strategy" className="flex flex-col gap-2.5">
         <SectionHead id="grow-strategy" title="Find your strategy" />
         <div className="grid grid-cols-2 gap-2.5">
-          {strategies.map((t, i) => (
-            <PrismTile key={t.href} n={i + 1} {...t} />
+          {strategies.map((t) => (
+            <PrismTile key={t.href} {...t} />
           ))}
         </div>
       </section>
