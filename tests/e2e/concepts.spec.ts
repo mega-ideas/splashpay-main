@@ -41,7 +41,9 @@ test("More links to Markets, which is real and opens", async ({ page }) => {
   await expect(page).toHaveURL(/\/market$/);
   // The bottom nav is links with aria-current, not a tablist, and Markets is
   // the name it gives this screen.
-  await expect(page.getByRole("link", { name: "Markets" }).first()).toHaveAttribute("aria-current", "page");
+  // The nav's own label for this screen is "Market"; "Markets" is what More
+  // calls the link that leads here.
+  await expect(page.getByRole("link", { name: "Market", exact: true }).first()).toHaveAttribute("aria-current", "page");
 });
 
 test("Trade offers no concept door while the flag is off", async ({ page }) => {

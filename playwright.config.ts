@@ -42,6 +42,13 @@ const serverEnv: Record<string, string> = {
   NEXT_PUBLIC_PRIVY_CLIENT_ID: "",
   NEXT_PUBLIC_HATA_SIGNUP_URL: "",
   DATABASE_URL: "",
+  // Pinned empty so this suite does not read whatever the machine happens to
+  // have. CI has no .env.local, so there the program id is unset and checkout
+  // refuses with a 503 that names the variable; once a devnet deploy put one
+  // in .env.local here, the same run opened the order instead and only the
+  // local run disagreed with CI. Tests that need a working checkout should set
+  // it themselves rather than inherit it.
+  NEXT_PUBLIC_SPLASH_PAY_PROGRAM_ID: "",
   PGLITE_DIR: ".data/pglite-e2e",
   // Its own build folder, so a test run never replaces the demo's .next.
   NEXT_DIST_DIR: ".next-e2e",
