@@ -293,34 +293,44 @@ for (const p of PALETTES) {
   });
 }
 
-// The Splashz mark on the dark stage, in every theme.
+// Welcome's words on its coloured panel, in every theme.
 //
-// `.stage` (Welcome, the splash screen, Home's hero panel) is the dark
-// panel in BOTH light and dark, like the Scan screen, and sets its own
-// `color: var(--stage-ink)`. A mark that pins the PAGE's `var(--text)`
-// instead draws a near-black Z on that panel in light theme while looking
-// perfect in dark - which is how it shipped and why nothing here caught it:
-// the contrast test above reads `color` on text, and the mark's colour is a
-// `fill` on an SVG group. So read the fill, and read it against the LIGHTER
-// end of the stage gradient, the worst case for a dark mark.
+// This replaces a check on `.stage`, the night-teal panel Welcome used to
+// open with: the mark was an SVG whose group carried a `fill`, and a mark
+// that pinned the PAGE's `var(--text)` drew a near-black Z on that panel in
+// light theme while looking perfect in dark. Welcome was rebuilt as one
+// panel at every width (`186a8c1`), the mark became a flat image, and the
+// `.stage` the check looked for stopped existing - so it had been failing
+// on main for all eight themes in both modes, which is the whole of that
+// job's red.
+//
+// The fault it guarded is still live, because the panel is still coloured
+// in BOTH modes while the rest of the page flips: a colour picked by eye in
+// dark can fail in light and nothing else here would say so. So read what
+// is actually rendered - every piece of text on the panel, against the
+// panel's own background - and hold each to the threshold for its size.
 for (const p of PALETTES) {
-  test(`the mark stays visible on the stage in ${p}`, async ({ page }) => {
+  test(`Welcome's words stay legible in ${p}`, async ({ page }) => {
     await page.addInitScript((v) => localStorage.setItem("splashz-theme", v), p);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/welcome");
-    await expect(page.locator(".stage").first()).toBeVisible();
-    const marks = await page.evaluate(() => {
-      const stage = document.querySelector(".stage");
-      if (!stage) return null;
-      const top = getComputedStyle(stage).getPropertyValue("--stage-top").trim();
-      const rgb = (c: string): number[] => {
-        if (c.startsWith("#")) {
-          const h = c.slice(1);
-          const w = h.length === 3 ? [...h].map((x) => x + x) : [h.slice(0, 2), h.slice(2, 4), h.slice(4, 6)];
-          return w.map((x) => parseInt(x, 16));
-        }
-        return (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-      };
+    // Welcome renders the panel twice - one for phones, one from lg up - and
+    // the copy inside it twice with it, so waiting on any of that text matches
+    // several elements. Wait for the one panel that is actually laid out,
+    // which is the one the measurement below reads.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('[style*="welcome-panel"]')].some((el) => el.getBoundingClientRect().height > 0),
+    );
+
+    const read = await page.evaluate(() => {
+      // The panel is the element whose inline style paints it with the token.
+      // Welcome renders two - one for phones, one from lg up - and only one of
+      // them is laid out, so take the one with a box.
+      const panels = [...document.querySelectorAll<HTMLElement>('[style*="welcome-panel"]')];
+      const panel = panels.find((el) => el.getBoundingClientRect().height > 0);
+      if (!panel) return null;
+
+      const rgb = (c: string): number[] => (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
       const lum = (c: number[]) =>
         c.map((v) => v / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))
           .reduce((s, x, i) => s + x * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
@@ -328,16 +338,36 @@ for (const p of PALETTES) {
         const [hi = 0, lo = 0] = [lum(a), lum(b)].sort((m, n) => n - m);
         return (hi + 0.05) / (lo + 0.05);
       };
-      const back = rgb(top);
-      return [...stage.querySelectorAll("svg")]
-        .filter((s) => s.getBoundingClientRect().width > 20 && s.querySelector("g"))
-        .map((s) => ({
-          size: Math.round(s.getBoundingClientRect().width),
-          ratio: Math.round(ratio(rgb(getComputedStyle(s.querySelector("g")!).fill), back) * 100) / 100,
-        }));
+
+      const back = rgb(getComputedStyle(panel).backgroundColor);
+      // Only elements holding text of their own: a wrapper's colour is the
+      // colour of whatever it happens to contain, and would be counted twice.
+      const owns = (el: Element) =>
+        [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim().length > 1);
+
+      return [...panel.querySelectorAll<HTMLElement>("p, span, h1, h2, a, strong")]
+        .filter((el) => owns(el) && el.getBoundingClientRect().height > 0)
+        .map((el) => {
+          const cs = getComputedStyle(el);
+          // Not parseFloat: the project reserves it for money, and a computed
+          // font size is always "<n>px" anyway.
+          const size = Number(cs.fontSize.replace("px", ""));
+          const weight = Number(cs.fontWeight) || 400;
+          // WCAG's "large text": 24px, or 18.66px when bold.
+          const large = size >= 24 || (size >= 18.66 && weight >= 700);
+          return {
+            text: (el.textContent ?? "").trim().slice(0, 24),
+            size: Math.round(size),
+            min: large ? 3 : 4.5,
+            ratio: Math.round(ratio(rgb(cs.color), back) * 100) / 100,
+          };
+        });
     });
-    expect(marks, "the stage is on Welcome").not.toBeNull();
-    expect(marks!.length, "Welcome draws the brand mark and the big lit mark").toBeGreaterThanOrEqual(2);
-    for (const m of marks!) expect(m.ratio, `${m.size}px mark on the stage`).toBeGreaterThanOrEqual(3);
+
+    expect(read, "Welcome draws its coloured panel").not.toBeNull();
+    expect(read!.length, "the panel carries the pitch").toBeGreaterThanOrEqual(3);
+    for (const t of read!) {
+      expect(t.ratio, `${t.size}px "${t.text}" on the panel`).toBeGreaterThanOrEqual(t.min);
+    }
   });
 }
