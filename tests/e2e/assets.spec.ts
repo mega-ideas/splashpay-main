@@ -63,7 +63,9 @@ test("assets: balance in RM or US$, tokens; no Fiat tab (round 1)", async ({ pag
   for (const gone of ["Fiat", "RM and USD accounts", "Coming soon"]) await expect(page.getByText(gone, { exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "On Solana" })).toBeVisible();
 
-  await expect(page.getByRole("link", { name: /Deposit/ })).toHaveAttribute("href", "/add");
+  // "Deposit" was renamed to "Add money" (15 Dec 2026), so this screen, Home's
+  // tile and the screen it opens all call one thing by one name.
+  await expect(page.getByRole("link", { name: /Add money/ })).toHaveAttribute("href", "/add");
   await expect(page.getByRole("link", { name: "Cash out", exact: true })).toHaveAttribute("href", "/cash-out");
 });
 
@@ -72,11 +74,16 @@ test("assets shortcuts: Earn explores Earn, cash out to your own exchange, Add; 
   await page.goto("/assets");
   // Scoped to main: the nav has an Earn tab too since round 1.
   await expect(page.getByRole("main").getByRole("link", { name: /^Earn/ })).toHaveAttribute("href", "/grow/explore");
-  const more = page.getByRole("navigation", { name: "More with your money" });
-  await expect(more.getByRole("link", { name: /Cash out To your own exchange account/ })).toHaveAttribute("href", "/cash-out");
-  await expect(more.getByRole("link", { name: /^Add/ })).toHaveAttribute("href", "/add");
-  await expect(more.getByRole("link", { name: /Shariah funds/ })).toHaveCount(0);
-  await expect(more.getByText("Coming soon")).toHaveCount(0);
+  // The "More with your money" nav is gone (15 Dec 2026): Add money and Cash
+  // out each appeared twice on this screen, as pills on the balance card and
+  // again as tiles below, under three names for two destinations. The pills
+  // stayed, so the destinations are asserted there and the absences are
+  // scoped to the screen rather than to a nav that no longer exists.
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Cash out", exact: true })).toHaveAttribute("href", "/cash-out");
+  await expect(main.getByRole("link", { name: /Add money/ })).toHaveAttribute("href", "/add");
+  await expect(main.getByRole("link", { name: /Shariah funds/ })).toHaveCount(0);
+  await expect(main.getByText("Coming soon")).toHaveCount(0);
 });
 
 test("a token row opens its detail: balance, peg check, its own activity", async ({ page }) => {

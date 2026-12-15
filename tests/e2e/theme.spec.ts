@@ -180,13 +180,19 @@ test("a slow phone never sees a blank screen: with no app JS, items still show",
   await expect(items.last()).toHaveCSS("opacity", "1", { timeout: 4000 });
 });
 
-test("cards are solid with no blur; the page has the soft accent glow at the top", async ({ page }) => {
+test("cards are solid with no blur, on a flat page with no glow", async ({ page }) => {
+  // The accent glow across the top of every screen was dropped on 15 Dec 2026:
+  // the brief was a plain white page, and a tinted wash behind the balance is
+  // the thing that reads as a crypto app rather than a bank. `--page-glow` is
+  // still the token that would bring it back, set to `none` in every theme, so
+  // the body rule below composes to nothing but the page colour.
   await page.goto("/");
   const card = page.locator(".glass").first();
   await expect(card).toBeVisible();
   await expect(card).toHaveCSS("backdrop-filter", "none");
   await expect(card).toHaveCSS("background-image", "none");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundImage)).toMatch(/^radial-gradient/);
+  const page_bg = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  expect(page_bg.replace(/[\s,]/g, "")).toBe("nonenone");
   await expect(page.locator(".aurora")).toHaveCount(0);
 });
 
@@ -204,7 +210,10 @@ for (const p of PALETTES) {
       [".hero header a[aria-label='Me and settings'] span.text-\\[16px\\]", 4.5], // the name
       [".hero section[aria-label='Total balance'] p.text-sub", 4.5],
       [".hero [aria-label='RM 104.75'] > span", 3],
-      [".hero a[href='/assets']", 4.5],
+      // The link out to Assets moved from the hero down to the heading of the
+      // token list on 15 Dec 2026, so it now sits on the page, not on the
+      // hero's own background. Its contrast still has to hold.
+      ["main a[href='/assets']", 4.5],
       // The label is the last span in the link: pinning its font-size class
       // here meant every type tweak broke the contrast suite.
       ["nav[aria-label='Money actions'] a > span:last-child", 4.5],

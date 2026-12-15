@@ -173,7 +173,10 @@ test("a failed test run blocks paying and says no money moved", async ({ page })
   await page.getByRole("button", { name: "Pay RM 4.00" }).click();
 
   const s = sheet(page, "Pay Kopi Corner");
-  await expect(s.getByRole("alert")).toHaveText("Not enough money in your wallet No money moved.");
+  // The reason now ends in a full stop of its own (15 Dec 2026), so it does
+  // not run into the sentence after it. These two are written apart and read
+  // together, which is exactly where a missing stop shows.
+  await expect(s.getByRole("alert")).toHaveText("Not enough money in your wallet. No money moved.");
   await expect(s.getByRole("button", { name: "Confirm payment" })).toHaveCount(0);
   await s.getByRole("button", { name: "Cancel" }).click();
   await expect(s).toBeHidden();
