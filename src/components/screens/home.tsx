@@ -142,7 +142,9 @@ function OpenBalance({ address }: { address: string }) {
             onClick={() => setHidden((h) => !h)}
             aria-label={hidden ? "Show balance" : "Hide balance"}
             aria-pressed={hidden}
-            className="press -my-2 grid h-11 w-9 place-items-center rounded-full text-sub"
+            /* 44 square, not 36 wide: a target this small is the one on this
+               screen a thumb reaches for without looking. */
+            className="press -my-2 grid size-11 place-items-center rounded-full text-sub"
           >
             {hidden ? <EyeSlash size={16} /> : <Eye size={16} />}
           </button>
@@ -154,7 +156,8 @@ function OpenBalance({ address }: { address: string }) {
                 role="radio"
                 aria-checked={unit === u}
                 onClick={() => setUnit(u)}
-                className={cn("relative min-h-9 rounded-full px-3 text-[12.5px] font-semibold", unit === u ? "text-ink" : "text-sub")}
+                /* min-h-11 so the switch clears 44 px; the pill grows with it. */
+                className={cn("relative min-h-11 min-w-11 rounded-full px-3 text-[12.5px] font-semibold", unit === u ? "text-ink" : "text-sub")}
               >
                 {unit === u ? (
                   <motion.span
@@ -252,7 +255,16 @@ function TokenList({ address }: { address: string }) {
         <h2 id="your-tokens" className="text-[11px] font-semibold uppercase tracking-[0.09em] text-sub">
           Your tokens
         </h2>
-        <Link href="/assets" className="press -my-1 flex min-h-9 items-center gap-0.5 text-[12.5px] font-semibold text-accent">
+        {/* 44 square: it is laid out as a flex row, so the inline-link
+            exception to the touch-target rule does not cover it. */}
+        <Link
+          href="/assets"
+          /* "All" is enough beside the heading it sits on, but on its own -
+             which is how a screen reader reads a link - it says nothing about
+             what of. The visible word stays; the name spells it out. */
+          aria-label="See your assets"
+          className="press -my-1 -mr-2 flex min-h-11 min-w-11 items-center justify-end gap-0.5 pr-2 text-[12.5px] font-semibold text-accent"
+        >
           All
           <CaretRight size={12} weight="bold" aria-hidden="true" />
         </Link>
@@ -277,7 +289,7 @@ function TokenList({ address }: { address: string }) {
                   </span>
                   <span className="shrink-0 text-right">
                     {t.sen !== null ? (
-                      <Amount sen={BigInt(t.sen)} className="block text-[15px] font-semibold" />
+                      <Amount sen={BigInt(t.sen)} name={t.symbol} className="block text-[15px] font-semibold" />
                     ) : (
                       <span className="block text-[12.5px] text-sub">No price yet</span>
                     )}

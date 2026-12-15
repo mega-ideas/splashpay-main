@@ -20,19 +20,29 @@ export function Amount({
   currency = "RM",
   signed = false,
   countUp = false,
+  name,
 }: {
   sen: bigint | number;
   className?: string;
   currency?: string | null;
   signed?: boolean;
   countUp?: boolean;
+  /**
+   * What this amount is of, for screen readers: "USDC, RM 104.75".
+   *
+   * Two amounts on one screen can hold the same figure - a wallet with one
+   * token has a total equal to that token's row - and read out bare they are
+   * the same sentence twice with no way to tell which is which.
+   */
+  name?: string;
 }) {
   const root = useRef<HTMLSpanElement>(null);
   const wholeRef = useRef<HTMLSpanElement>(null);
   const centsRef = useRef<HTMLSpanElement>(null);
   const target = typeof sen === "bigint" ? sen : BigInt(sen);
   const parts = ringgitParts(target, signed);
-  const label = `${parts.sign}${currency ? `${currency} ` : ""}${parts.whole}.${parts.cents}`;
+  const value = `${parts.sign}${currency ? `${currency} ` : ""}${parts.whole}.${parts.cents}`;
+  const label = name ? `${name}, ${value}` : value;
 
   useGSAP(
     () => {

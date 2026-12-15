@@ -216,7 +216,11 @@
   --surface: #f4f5f7; /* this theme's tint is its container */
   --text: #0e1013;
   --text-sub: #5f6672;
-  --accent: #5b5bf7;
+  /* Was #5b5bf7, which came to 4.49:1 against this theme's #f4f5f7 container -
+     a hair under the 4.5 that small text needs, so accent-coloured labels on it
+     failed AA. Four points darker clears it at 4.81 and is not a visible
+     change; it also lifts white-on-accent from 4.90 to 5.24. */
+  --accent: #5757ee;
   --hero-card: #3a3ad6; /* Midnight */
   --accent-text: #ffffff;
   --accent-soft: #eeeefe;
