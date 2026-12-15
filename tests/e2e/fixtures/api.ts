@@ -24,6 +24,27 @@ export const defaults = {
     priceAsOf: NOW(),
     priceStale: false,
   },
+  // The display-currency rate table. Round numbers against MYR_PER_USDC so a
+  // RM 104.75 balance is exactly US$ 25.00 and Rp 400,000.
+  "/api/fx": {
+    perUsdc: {
+      USD: "100000000",
+      MYR: MYR_PER_USDC,
+      SGD: "130000000",
+      IDR: "1600000000000",
+      PHP: "5800000000",
+      THB: "3400000000",
+      VND: "2500000000000",
+      EUR: "92000000",
+      GBP: "78000000",
+      AUD: "155000000",
+      CAD: "144000000",
+      NGN: "137000000000",
+    },
+    asOf: NOW(),
+    stale: false,
+    source: "CoinGecko",
+  },
   "/api/activity": { items: [] },
   "/api/deposits": { items: [], scanError: null, checkWindowMs: 300000, screening: "US Treasury OFAC sanctions list" },
   "/api/convert": { available: false, reason: "Convert uses Jupiter on mainnet, so it's off in judge mode.", offers: [] },

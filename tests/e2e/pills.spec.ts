@@ -69,16 +69,19 @@ async function expectReadable(el: Locator, what: string) {
 // solid hex in light but 16% alpha in dark - compositing that against the
 // glass behind it would be guesswork, so the row is held to the thing that
 // actually breaks: it must carry a background, and one its neighbours do not.
-test("Market: the list you are on is visible, in the trigger and in the menu", async ({ page }) => {
+test("Market: the list you are on is visible, in the chip and in the menu", async ({ page }) => {
   await page.goto("/market");
+  // The list chip moved up beside Activity and Zeke (16 Dec 2026), which left
+  // the row under the title to the search field. What still has to hold is
+  // that the chip names the list without being opened, and that the chosen
+  // row inside the menu is visibly different from its neighbours.
   const trigger = page.getByRole("button", { name: /^Which list:/ });
-  await expectReadable(trigger, "Market list trigger (All)");
-  await expect(trigger, "trigger names the list").toHaveAttribute("aria-label", "Which list: All");
+  await expectReadable(trigger, "Market list chip (All)");
+  await expect(trigger, "the chip names the list").toHaveAttribute("aria-label", "Which list: All");
 
   await trigger.click();
   const menu = page.getByRole("listbox", { name: "Which list" });
-  const chosen = menu.getByRole("option", { selected: true });
-  await expect(chosen, "chosen row").toBeVisible();
+  await expect(menu.getByRole("option", { selected: true }), "chosen row").toBeVisible();
   const rows = await menu.getByRole("option").evaluateAll((els) =>
     els.map((el) => ({ on: el.getAttribute("aria-selected") === "true", bg: getComputedStyle(el).backgroundColor })),
   );
@@ -90,9 +93,40 @@ test("Market: the list you are on is visible, in the trigger and in the menu", a
     "its neighbours do not",
   ).not.toContain(marked[0]!.bg);
 
-  await menu.getByRole("option", { name: /Stable/ }).click();
-  await expect(trigger, "trigger follows the choice").toHaveAttribute("aria-label", "Which list: Stable");
-  await expectReadable(trigger, "Market list trigger (Stable)");
+  await menu.getByRole("option", { name: /^Stable/ }).click();
+  await expect(trigger, "the chip follows the choice").toHaveAttribute("aria-label", "Which list: Stable");
+  await expectReadable(trigger, "Market list chip (Stable)");
+});
+
+test("Market: the title says which market you are in, and opens the way to change it", async ({ page }) => {
+  await page.goto("/market");
+  // The heading IS the button, named by its own text: the page announces
+  // itself as "Market", and aria-haspopup says a menu opens from it.
+  const title = page.getByRole("heading", { name: "Market", exact: true }).getByRole("button");
+  // The title is the page's own heading, so it sits on the page rather than in
+  // a pill: what it owes the reader is contrast against the page and a target
+  // big enough to hit, not a background of its own.
+  await expect(title).toBeVisible();
+  const box = (await title.boundingBox())!;
+  expect(box.height, "the title is a real target").toBeGreaterThanOrEqual(44);
+  const shades = await title.evaluate((el) => {
+    let bg = getComputedStyle(el).backgroundColor;
+    let n: HTMLElement | null = el as HTMLElement;
+    while (n && /transparent|rgba\(0, 0, 0, 0\)/.test(bg)) {
+      n = n.parentElement;
+      if (n) bg = getComputedStyle(n).backgroundColor;
+    }
+    return { bg, fg: getComputedStyle(el).color };
+  });
+  expect(contrast(shades.fg, shades.bg), `title contrast ${shades.fg} on ${shades.bg}`).toBeGreaterThanOrEqual(4.5);
+  await title.click();
+  const menu = page.getByRole("listbox", { name: "Which market" });
+  await expect(menu.getByRole("option", { name: /^Market/ })).toHaveAttribute("aria-selected", "true");
+  // Perpetuals is named so the shape is honest, and cannot be picked while
+  // PERPS_ENABLED is off.
+  const perps = menu.getByRole("option", { name: /^Perpetuals/ });
+  await expect(perps).toContainText("Coming next");
+  await expect(perps).toBeDisabled();
 });
 
 test("Coin detail: range and chart-type pills show, in the page and full screen", async ({ page }) => {
@@ -116,10 +150,13 @@ test("Coin detail: range and chart-type pills show, in the page and full screen"
   await expectVisiblePill(checkedRadio(full, "Chart type"), "Full-screen chart type");
 });
 
-test("Assets: the unit pill (MYR) shows", async ({ page }) => {
+test("Assets: the display-currency chip shows, and says which money you are in", async ({ page }) => {
   await signIn(page);
   await page.goto("/assets");
-  await expectVisiblePill(checkedRadio(page, "Show in"), "Assets unit (MYR)");
-  await page.getByRole("radio", { name: "USD" }).click();
-  await expectVisiblePill(checkedRadio(page, "Show in"), "Assets unit (USD)");
+  // en-MY, so ringgit without anyone picking it.
+  const chip = page.getByRole("button", { name: "Show amounts in - MYR" });
+  await expectReadable(chip, "Assets currency chip (MYR)");
+  await chip.click();
+  await page.getByRole("dialog", { name: "Show amounts in" }).getByRole("radio", { name: /^USD/ }).click();
+  await expectReadable(page.getByRole("button", { name: "Show amounts in - USD" }), "Assets currency chip (USD)");
 });

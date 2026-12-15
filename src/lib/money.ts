@@ -77,16 +77,29 @@ export interface RinggitParts {
   cents: string;
 }
 
-/** Split sen into display parts: 182670 -> { whole: "1,826", cents: "70" }. */
-export function ringgitParts(sen: bigint | number, signed = false): RinggitParts {
-  const v = toBig(sen);
+/**
+ * Split a minor-unit amount into display parts, at any number of decimals:
+ * 182670 at 2 -> { whole: "1,826", cents: "70" }, and 16000 at 0 ->
+ * { whole: "16,000", cents: "" }.
+ *
+ * The decimals argument is what lets one Amount component show rupiah and
+ * dong, which are written without any (Part 1, 16 Dec 2026).
+ */
+export function minorParts(value: bigint | number, decimals = 2, signed = false): RinggitParts {
+  const v = toBig(value);
   const abs = v < 0n ? -v : v;
   const sign = v < 0n ? "-" : signed && v > 0n ? "+" : "";
+  const scale = 10n ** BigInt(decimals);
   return {
     sign,
-    whole: groupThousands((abs / SEN_PER_RINGGIT).toString()),
-    cents: (abs % SEN_PER_RINGGIT).toString().padStart(2, "0"),
+    whole: groupThousands((abs / scale).toString()),
+    cents: decimals > 0 ? (abs % scale).toString().padStart(decimals, "0") : "",
   };
+}
+
+/** Split sen into display parts: 182670 -> { whole: "1,826", cents: "70" }. */
+export function ringgitParts(sen: bigint | number, signed = false): RinggitParts {
+  return minorParts(sen, 2, signed);
 }
 
 /** "RM 18.50", "-18.50" (bare), "+RM 50.00". */

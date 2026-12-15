@@ -26,11 +26,14 @@ Checks: `pnpm check` (lint, typecheck, unit tests) and `pnpm test:e2e` (Playwrig
 
 ## How the CoinGecko API is used
 
-Every ringgit figure in the app comes from CoinGecko. All calls are made server-side with a 45-second cache and a last-good fallback that is shown with its timestamp, so an outage never blanks a screen or invents a price. "Price data by CoinGecko" appears wherever prices show.
+Every figure in the app comes from CoinGecko. All calls are made server-side with a short cache and a last-good fallback that is shown with its timestamp, so an outage never blanks a screen or invents a price. "Price data by CoinGecko" appears wherever prices show.
+
+Amounts are shown in one of **twelve display currencies**, defaulted from the browser's region. The ledger is unchanged: every stored amount is still sen, and a display currency is a lens over it, never a second copy. Conversion pivots through USDC with both legs taken from one cached call, so the two halves can never be minutes apart, and a screen with no rate says so rather than printing a figure.
 
 | Where | Endpoint |
 |---|---|
-| Checkout quote, every RM amount, MYR/USD toggle | `/simple/price` (usd, myr) |
+| Checkout quote and every stored amount | `/simple/price` (usd, myr) |
+| The twelve display currencies, in one call | `/simple/price?ids=usd-coin&vs_currencies=…` |
 | Peg checks for MYRC, USDC and USDT | `/simple/price`, `/coins/{id}/market_chart` (7 days) |
 | Any-token "Convert to USDC?" safety (price and pool liquidity) | `/simple/token_price/solana`, `/onchain/networks/solana/tokens/{mint}` |
 | Market: top coins, Solana, stablecoins, coin detail charts | `/coins/markets` (+ categories), `/coins/{id}/market_chart` |
@@ -62,6 +65,10 @@ Every ringgit figure in the app comes from CoinGecko. All calls are made server-
 | Security: sign-in methods, backup prompt, export key via Privy | Real (Privy) |
 | Light and dark (Kopi Night) themes | Real |
 | Market, coin detail, peg checks | Real CoinGecko data |
+| Display currency: twelve currencies across Home, Assets and Market | Real |
+| Buy / Sell on a coin page | Honest refusal until an exchange is configured (`EXCHANGE_API_BASE`, `EXCHANGE_API_KEY`, `EXCHANGE_API_SECRET`); "Buy on a regulated exchange" works today |
+| Practice trading account | Off by default (`DEMO_TRADING_ENABLED`). Live prices, real arithmetic, money that does not exist - labelled as such on every screen, and no order is placed |
+| Split the bill at a café table | Real: one open order per person, each with its own code and its own ledger bit |
 | Assets and asset detail, Recipients | Real (your wallet's tokens; contacts you have paid) |
 | Grow: Explore yields, vault detail | Real DeFiLlama and Jupiter Lend data |
 | Me: profile, @handle, photo | Real (the photo stays on this phone); .sol names, invites and Pay from Earn are coming soon |

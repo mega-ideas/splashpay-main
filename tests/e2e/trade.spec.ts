@@ -29,7 +29,8 @@ test("Trade Home: Spot only, no Perpetual card, no experience question, no Colle
 
 test("Market: no Spot/Perpetual switch and no futures question while perps are off", async ({ page }) => {
   await page.goto("/market");
-  await expect(page.getByRole("heading", { name: "Trade", exact: true })).toBeVisible();
+  // The screen is called Market now, and Spot/Perpetual never sat on it.
+  await expect(page.getByRole("heading", { name: "Market", exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Spot or perpetual" })).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Your trading experience" })).toHaveCount(0);
 });

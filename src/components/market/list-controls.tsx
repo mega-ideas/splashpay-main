@@ -36,7 +36,7 @@ export interface ListView {
  * rather than in a second row of chips.
  */
 export function views({ stocks, shariah }: { stocks: boolean; shariah: boolean }): ListView[] {
-  const out: ListView[] = [{ id: "all", label: "All", name: "Every coin on Hata and Luno", segment: "top", filter: "all" }];
+  const out: ListView[] = [{ id: "all", label: "All", name: "Every coin we price", segment: "top", filter: "all" }];
   if (shariah) out.push({ id: "shariah", label: "Shariah", name: "Coins with an SC Shariah ruling", segment: "top", filter: "shariah" });
   out.push({ id: "stable", label: "Stable", name: "Stablecoins", segment: "stable", filter: "all" });
   if (stocks) out.push({ id: "stocks", label: "Stocks", name: "Tokenized US stocks", segment: "stocks", filter: "all" });

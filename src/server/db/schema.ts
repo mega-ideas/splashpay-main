@@ -300,6 +300,13 @@ export const userPrefs = pgTable("user_prefs", {
   cardNftImageUrl: text("card_nft_image_url"),
   cardNftCheckedAt: timestamp("card_nft_checked_at", { withTimezone: true }),
   cardWaitlistAt: timestamp("card_waitlist_at", { withTimezone: true }),
+  /**
+   * What money the app shows amounts in (Part 1, 16 Dec 2026). Null means the
+   * user has never chosen, so the browser's own locale decides - which is why
+   * this is nullable rather than defaulted to a currency here. The ledger is
+   * unaffected: every stored amount stays sen.
+   */
+  displayCurrency: text("display_currency"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -326,3 +333,44 @@ export const savingsGoals = pgTable(
 export type Shop = typeof shops.$inferSelect;
 export type MenuItem = typeof menuItems.$inferSelect;
 export type Order = typeof orders.$inferSelect;
+
+/**
+ * The demo trading account (16 Dec 2026).
+ *
+ * Splashz is not a broker. This is a practice account: real CoinGecko prices,
+ * real arithmetic, and money that does not exist. Nothing here touches a
+ * wallet, a chain or a real order book, and every screen that shows it says
+ * so. It lives behind DEMO_TRADING_ENABLED, and when a real exchange is
+ * configured the live path takes over and this stays a practice ground.
+ *
+ * Cash is sen, like every other amount in this file. Units of a coin are a
+ * 1e8 fixed-point integer, because a holding of 0.00000001 BTC is a real
+ * number a float would round away.
+ */
+export const demoAccounts = pgTable("demo_accounts", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  /** Practice cash left, in sen. Never real money. */
+  cashSen: bigint("cash_sen", { mode: "bigint" }).notNull(),
+  createdAt: createdAt(),
+});
+
+export const demoPositions = pgTable(
+  "demo_positions",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    /** CoinGecko's id, so the position can be repriced later. */
+    coinId: text("coin_id").notNull(),
+    symbol: text("symbol").notNull(),
+    /** Units held, 1e8 fixed point. */
+    units: bigint("units", { mode: "bigint" }).notNull(),
+    /** What those units cost in sen, for the gain-or-loss line. */
+    costSen: bigint("cost_sen", { mode: "bigint" }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("demo_positions_user_coin").on(t.userId, t.coinId)],
+);

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { motion } from "motion/react";
 import {
   ArrowDown,
   Bank,
@@ -37,7 +36,10 @@ import { TokenBadge } from "@/components/screens/assets";
 import { useBalances, useJson } from "@/lib/client/hooks";
 import { cachedProofHeaders } from "@/lib/client/wallet-proof";
 import { formatRinggit, formatUnits, RATE_SCALE } from "@/lib/money";
-import { SHEET_SPRING } from "@/lib/motion";
+import { CurrencyChip } from "@/components/money/currency-picker";
+import { useMoney } from "@/lib/client/currency";
+import { CURRENCY_DECIMALS, CURRENCY_SYMBOL } from "@/lib/currency";
+
 import { cn } from "@/lib/cn";
 import { depositTitle, type ActivityItem } from "@/lib/activity";
 import { solscanTx } from "@/lib/config";
@@ -124,13 +126,16 @@ function FirstSteps() {
  * Don't give this a background.
  */
 function OpenBalance({ address }: { address: string }) {
-  const [unit, setUnit] = useState<"MYR" | "USD">("MYR");
   const [hidden, setHidden] = useState(false);
+  const money = useMoney();
   const { data, error, loading } = useBalances(address);
   const totalSen = data ? BigInt(data.totalSen) : null;
   const rate = data?.myrPerUsdc ? BigInt(data.myrPerUsdc) : null;
   // US cents = sen / rate (rate is MYR per USD, 1e8 fixed point).
   const usdCents = totalSen !== null && rate ? (totalSen * RATE_SCALE) / rate : null;
+  // The balance in whatever the user picked. Null means no rate arrived, and
+  // the screen says so rather than showing a figure built on a guess.
+  const shown = money.convert(totalSen);
 
   return (
     <>
@@ -149,28 +154,7 @@ function OpenBalance({ address }: { address: string }) {
             {hidden ? <EyeSlash size={16} /> : <Eye size={16} />}
           </button>
           <span className="flex-1" />
-          <div role="radiogroup" aria-label="Show in" className="relative flex rounded-full p-0.5" style={{ background: "var(--surface)" }}>
-            {(["MYR", "USD"] as const).map((u) => (
-              <button
-                key={u}
-                role="radio"
-                aria-checked={unit === u}
-                onClick={() => setUnit(u)}
-                /* min-h-11 so the switch clears 44 px; the pill grows with it. */
-                className={cn("relative min-h-11 min-w-11 rounded-full px-3 text-[12.5px] font-semibold", unit === u ? "text-ink" : "text-sub")}
-              >
-                {unit === u ? (
-                  <motion.span
-                    layoutId="unit-pill"
-                    className="absolute inset-0 rounded-full"
-                    style={{ background: "var(--surface-2)", boxShadow: "0 1px 3px rgba(16,24,40,.10)" }}
-                    transition={SHEET_SPRING}
-                  />
-                ) : null}
-                <span className="relative">{u}</span>
-              </button>
-            ))}
-          </div>
+          <CurrencyChip />
         </div>
 
         <div className="mt-1.5 min-h-[52px]">
@@ -182,12 +166,16 @@ function OpenBalance({ address }: { address: string }) {
             <div className="h-[46px] w-52 animate-pulse rounded-2xl" style={{ background: "var(--surface)" }} />
           ) : error && totalSen === null ? (
             <p className="text-[15px] text-red">Couldn&apos;t load your balance. {error}</p>
-          ) : unit === "MYR" && totalSen !== null ? (
-            <Amount sen={totalSen} countUp className="balance text-[46px]" />
-          ) : usdCents !== null ? (
-            <Amount sen={usdCents} currency="US$" countUp className="balance text-[46px]" />
+          ) : shown !== null ? (
+            <Amount
+              sen={shown}
+              currency={CURRENCY_SYMBOL[money.currency]}
+              decimals={CURRENCY_DECIMALS[money.currency]}
+              countUp
+              className="balance text-[46px]"
+            />
           ) : (
-            <p className="text-[15px] text-sub">US$ view needs a CoinGecko rate.</p>
+            <p className="text-[15px] text-sub">No {money.currency} rate from CoinGecko right now.</p>
           )}
         </div>
 
@@ -195,7 +183,14 @@ function OpenBalance({ address }: { address: string }) {
           <ShieldCheck size={15} weight="fill" className="shrink-0 text-green" aria-hidden="true" />
           In your own wallet · Splashz never holds your money
         </p>
-        {!hidden && unit === "MYR" && usdCents !== null ? (
+        {/* The second line is always the other currency that matters here: the
+            ringgit a Malaysian cafe will actually bill, or US dollars when
+            ringgit is already on top. */}
+        {hidden ? null : money.currency !== "MYR" && totalSen !== null ? (
+          <p className="mt-0.5 text-[12.5px] text-sub">
+            ≈ {formatRinggit(totalSen)} · rates by CoinGecko{money.stale || data?.priceStale ? " (last good price)" : ""}
+          </p>
+        ) : usdCents !== null ? (
           <p className="mt-0.5 text-[12.5px] text-sub">
             ≈ US${formatUnits(usdCents, 2)} · rates by CoinGecko{data?.priceStale ? " (last good price)" : ""}
           </p>

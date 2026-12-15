@@ -87,6 +87,43 @@ Added 5 Dec 2026 at the owner's request for a strong Rust backend. It supersedes
    - then: Market tab (D48), Zeke button on every screen (D47), Themes (D56), Stake SOL as JupSOL (D50), Shops, Zeke drafts;
    - P2: Design your card with five colours (D57) and an NFT from the user's wallet (D58).
 
+## 16 Dec 2026: the app stops being Malaysia-only
+
+- **Display currency.** Amounts are shown in one of twelve currencies (`src/lib/currency.ts`), defaulted from the
+  browser's region and saved in `user_prefs.display_currency` plus a `splashz-currency` cookie. The ledger is
+  unchanged: every stored amount is still sen, and a display currency is a lens over it, never a second copy.
+  `useMoney()` converts through USDC as the pivot (`/api/fx`, one cached CoinGecko call for all twelve), and when a
+  rate is missing the screen says so instead of showing a figure. The MYR/USD toggles on Home and Assets are gone;
+  a currency chip opens the picker, and Me → Display currency holds the same list.
+- **Market** reads in that same currency, so the coin list and the balance can never disagree on one phone. Its own
+  MYR/USD toggle is gone, the screen is called Market (it said Trade), the Spot/Perpetual switch has left it, the
+  lists are visible tabs rather than a dropdown, and the search field is on top at every width instead of hiding
+  behind a floating button on phones.
+- **Split the bill** moved to the top of the pay screen, above the token picker: how many of us is a decision the
+  table makes before anyone picks what to pay in.
+- **The Market screen asks two questions with two controls.** Which market you are in - spot or perpetuals - is the
+  title (`Market ▾`), because it names the screen. Which list you are looking at inside it - All, Shariah, Stable,
+  Stocks - is a chip in the header beside Activity and Zeke. Tokenized stocks reads like a third mode and is not
+  one: it is a list that exists under both, so folding it into the mode menu would put the same word in two places
+  meaning something different in each. Picking Perpetuals goes to `/trade/perps`, a real screen behind
+  `PERPS_ENABLED`; with the flag off the option is named, marked "Coming next" and unpickable, which is also how
+  Stocks behaves while `STOCKS_ENABLED` is off. Both menus are opaque, not glass: they open over a dense list of
+  prices, and a translucent panel puts two sets of numbers in the same place.
+- **The practice account** (`DEMO_TRADING_ENABLED`, off by default) fills against the live CoinGecko price with the
+  same integer arithmetic as the rest of the app and remembers the result in `demo_accounts` / `demo_positions`.
+  It is not a simulated exchange dressed up as a real one: every screen that shows it says the money is not real
+  and no order is placed, the server prices every fill itself rather than trusting the browser, and a configured
+  exchange makes `/api/demo-trade` refuse so the two can never both be live. It is kept in ringgit rather than the
+  display currency, because converting a practice balance through a second rate would print a number matching
+  neither the ledger nor the price it filled at. `tests/unit/demo-trade.test.ts` holds it to the one rule that
+  matters: buy then sell at one price and the account is where it started, to the sen.
+- **Buy and Sell** on a coin page open one sheet that asks `/api/exchange`. Splashz holds no exchange credentials,
+  so `src/server/exchange.ts` answers `connected: false` with a sentence the screen shows, and points at "Buy on a
+  regulated exchange", which works today. The base URL is `EXCHANGE_API_BASE` rather than a constant: writing an
+  unchecked URL here would be a fabrication with a plausible shape, and the first person to trust it would be the
+  one placing an order. Nothing is quoted, filled or charged until all of `EXCHANGE_API_BASE`, `EXCHANGE_API_KEY`
+  and `EXCHANGE_API_SECRET` are set, over https.
+
 ## Design system: Splashz white fintech (D45–D49)
 
 Replaces Calm solid and Aurora glass (6 Dec 2026). Spec section 7a has the tokens and the five-style table.

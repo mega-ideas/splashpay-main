@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
-import { ringgitParts } from "@/lib/money";
+import { minorParts } from "@/lib/money";
 import { GSAP_EASE } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
@@ -21,12 +21,20 @@ export function Amount({
   signed = false,
   countUp = false,
   name,
+  decimals = 2,
 }: {
   sen: bigint | number;
   className?: string;
   currency?: string | null;
   signed?: boolean;
   countUp?: boolean;
+  /**
+   * How many decimal places this currency is written with. Two for ringgit
+   * and dollars; zero for rupiah and dong, which never show any. The value is
+   * in that currency's minor units either way, so `sen` at 0 decimals is
+   * whole rupiah.
+   */
+  decimals?: number;
   /**
    * What this amount is of, for screen readers: "USDC, RM 104.75".
    *
@@ -40,8 +48,8 @@ export function Amount({
   const wholeRef = useRef<HTMLSpanElement>(null);
   const centsRef = useRef<HTMLSpanElement>(null);
   const target = typeof sen === "bigint" ? sen : BigInt(sen);
-  const parts = ringgitParts(target, signed);
-  const value = `${parts.sign}${currency ? `${currency} ` : ""}${parts.whole}.${parts.cents}`;
+  const parts = minorParts(target, decimals, signed);
+  const value = `${parts.sign}${currency ? `${currency} ` : ""}${parts.whole}${parts.cents ? `.${parts.cents}` : ""}`;
   const label = name ? `${name}, ${value}` : value;
 
   useGSAP(
@@ -58,15 +66,15 @@ export function Amount({
           duration: 1.1,
           ease: GSAP_EASE.enter,
           onUpdate: () => {
-            const p = ringgitParts(Math.round(counter.v));
+            const p = minorParts(Math.round(counter.v), decimals);
             if (wholeRef.current) wholeRef.current.textContent = p.whole;
-            if (centsRef.current) centsRef.current.textContent = `.${p.cents}`;
+            if (centsRef.current) centsRef.current.textContent = p.cents ? `.${p.cents}` : "";
           },
         });
       });
       return () => mm.revert();
     },
-    { scope: root, dependencies: [target.toString(), countUp], revertOnUpdate: true },
+    { scope: root, dependencies: [target.toString(), countUp, decimals], revertOnUpdate: true },
   );
 
   return (
@@ -76,7 +84,7 @@ export function Amount({
         {currency ? <span className="cur mr-[0.18em]">{currency}</span> : null}
         <span ref={wholeRef}>{parts.whole}</span>
         <span ref={centsRef} className="cents">
-          .{parts.cents}
+          {parts.cents ? `.${parts.cents}` : ""}
         </span>
       </span>
     </span>

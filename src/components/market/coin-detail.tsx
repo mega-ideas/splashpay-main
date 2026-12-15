@@ -9,6 +9,7 @@ import { PillButton } from "@/components/glass/pill-button";
 import { SubPage } from "@/components/shell/sub-page";
 import { BuyOptions } from "@/components/market/buy-options";
 import { BuySheet } from "@/components/market/buy-sheet";
+import { TradeSheet } from "@/components/market/trade-sheet";
 import { CandleChart, ChartAttribution, type ChartMode } from "@/components/market/candle-chart";
 import { ChartFullScreen } from "@/components/market/chart-fullscreen";
 import { CoinBadge } from "@/components/market/coin-badge";
@@ -79,6 +80,8 @@ export function CoinDetailScreen({
   const [range, setRange] = useState<Range>(initialRange);
   const [mode, setMode] = useState<ChartMode>("candles");
   const [sheet, setSheet] = useState<"none" | "buy" | "perps">("none");
+  // Which side the Buy/Sell sheet is open on, or null when it is closed.
+  const [tradeSide, setTradeSide] = useState<"buy" | "sell" | null>(null);
   const [full, setFull] = useState(false);
   const q = useJson<CoinDetailResponse>(`/api/market/${encodeURIComponent(id)}?vs=${vs}`, { refreshMs: 60_000 });
   const k = useJson<CandlesResponse>(`/api/market/${encodeURIComponent(id)}/candles?vs=${vs}&range=${range}`, {
@@ -213,7 +216,13 @@ export function CoinDetailScreen({
           <ShariahCard shariah={d.shariah} />
           <CoinLinks profile={d.profile} />
 
-          <BuyOptions symbol={d.symbol} stock={d.stock ?? isWatchOnly(d.id)} jupiterUrl={d.jupiter?.url ?? null} onRegulated={() => setSheet("buy")} />
+          <BuyOptions
+            symbol={d.symbol}
+            stock={d.stock ?? isWatchOnly(d.id)}
+            jupiterUrl={d.jupiter?.url ?? null}
+            onRegulated={() => setSheet("buy")}
+            onTrade={setTradeSide}
+          />
 
           {/* Perps (PERPS_ENABLED only): one link out to Jupiter Perps behind the risk sheet. */}
           {d.perps && publicConfig.perps ? (
@@ -246,6 +255,14 @@ export function CoinDetailScreen({
           ) : null}
 
           <BuySheet open={sheet === "buy"} onClose={() => setSheet("none")} symbol={d.symbol} coinId={d.id} initialCountry={country} />
+          <TradeSheet
+            open={tradeSide !== null}
+            onClose={() => setTradeSide(null)}
+            coinId={d.id}
+            symbol={d.symbol}
+            side={tradeSide ?? "buy"}
+            onRegulated={() => setSheet("buy")}
+          />
           <PerpsSheet open={sheet === "perps"} onClose={() => setSheet("none")} />
         </>
       ) : q.error ? (

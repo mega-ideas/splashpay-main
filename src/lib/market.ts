@@ -40,11 +40,30 @@ export type CoinFilter = (typeof COIN_FILTERS)[number];
 
 export const COIN_FILTER_LABEL: Record<CoinFilter, string> = { shariah: "Shariah-compliant", all: "All" };
 
-export const VS = ["myr", "usd", "idr", "sgd", "php", "thb"] as const;
+/**
+ * What Market prices coins in. The same twelve the app's display currency
+ * offers, so a list never contradicts the balance above it: pick rupiah once
+ * and the wallet, the coin list and the coin page all read in rupiah
+ * (16 Dec 2026). CoinGecko prices against every one of these directly.
+ */
+export const VS = ["myr", "usd", "idr", "sgd", "php", "thb", "vnd", "eur", "gbp", "aud", "cad", "ngn"] as const;
 export type Vs = (typeof VS)[number];
 
 /** Currency picker labels: ISO codes, so the picker reads the same everywhere. */
-export const VS_LABEL: Record<Vs, string> = { myr: "MYR", usd: "USD", idr: "IDR", sgd: "SGD", php: "PHP", thb: "THB" };
+export const VS_LABEL: Record<Vs, string> = {
+  myr: "MYR",
+  usd: "USD",
+  idr: "IDR",
+  sgd: "SGD",
+  php: "PHP",
+  thb: "THB",
+  vnd: "VND",
+  eur: "EUR",
+  gbp: "GBP",
+  aud: "AUD",
+  cad: "CAD",
+  ngn: "NGN",
+};
 
 /** The currency's name, under its code in the picker. */
 export const VS_NAME: Record<Vs, string> = {
@@ -54,7 +73,19 @@ export const VS_NAME: Record<Vs, string> = {
   sgd: "Singapore dollar",
   php: "Philippine peso",
   thb: "Thai baht",
+  vnd: "Vietnamese dong",
+  eur: "Euro",
+  gbp: "British pound",
+  aud: "Australian dollar",
+  cad: "Canadian dollar",
+  ngn: "Nigerian naira",
 };
+
+/** The display currency as Market's `vs` code: "MYR" -> "myr". */
+export function vsForCurrency(code: string): Vs {
+  const lower = code.toLowerCase();
+  return (VS as readonly string[]).includes(lower) ? (lower as Vs) : "usd";
+}
 
 /** The `?vs=` to carry a non-default unit into a link ("" for RM, the default). */
 export function vsQuery(vs: Vs): string {
@@ -443,7 +474,20 @@ export function idrDecimals(n: number): number {
   return priceDecimals(n);
 }
 
-const PREFIX: Record<Vs, string> = { myr: "RM ", usd: "US$", idr: "Rp ", sgd: "S$", php: "₱", thb: "฿" };
+const PREFIX: Record<Vs, string> = {
+  myr: "RM ",
+  usd: "US$",
+  idr: "Rp ",
+  sgd: "S$",
+  php: "\u20B1",
+  thb: "\u0E3F",
+  vnd: "\u20AB",
+  eur: "\u20AC",
+  gbp: "\u00A3",
+  aud: "A$",
+  cad: "C$",
+  ngn: "\u20A6",
+};
 
 export function currencyPrefix(vs: Vs): string {
   return PREFIX[vs];
@@ -452,7 +496,8 @@ export function currencyPrefix(vs: Vs): string {
 /** A price as a bare number in the unit's style, no prefix: "278.13", "804.053.092". Display only. */
 export function formatNumber(n: number | null | undefined, vs: Vs): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "–";
-  const d = vs === "idr" ? idrDecimals(n) : priceDecimals(n);
+  // Rupiah and dong are written without decimals once the number is big.
+  const d = vs === "idr" || vs === "vnd" ? idrDecimals(n) : priceDecimals(n);
   return `${n < 0 ? "-" : ""}${fixed(n, d, sepsFor(vs))}`;
 }
 

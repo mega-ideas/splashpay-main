@@ -86,9 +86,13 @@ async function pickList(page: import("@playwright/test").Page, label: string) {
   await page.getByRole("option", { name: new RegExp(`^${label}`) }).click();
 }
 
-/** Search is a floating button on a phone: it has to be opened before it is a field. */
+/** The chip says which list is showing without anything being opened. */
+function currentList(page: import("@playwright/test").Page, label: string) {
+  return page.getByRole("button", { name: `Which list: ${label}` });
+}
+
+/** The search field is on the page from the start now, on every size. */
 async function openSearch(page: import("@playwright/test").Page, label = "Search coins") {
-  await page.getByRole("button", { name: label, exact: true }).click();
   return page.getByRole("searchbox", { name: label });
 }
 
@@ -96,7 +100,7 @@ test("Coins: everything by default, Shariah chips on the ruled ones, and the SC 
   const asked = await fakeCoins(page);
   await page.goto("/market");
   // The list opens unfiltered: screening is a choice, not the shape of the market.
-  await expect(page.getByRole("button", { name: "Which list: All" })).toBeVisible();
+  await expect(currentList(page, "All")).toBeVisible();
   // Poll rather than read once: the picker can paint before the fetch it
   // triggered has been recorded, and did on a dark run once the nav started
   // loading its own icons. What matters is the query the list asks for, not
@@ -113,7 +117,10 @@ test("Coins: everything by default, Shariah chips on the ruled ones, and the SC 
   await expect(page.getByRole("link", { name: /Dogecoin/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Dogecoin/ }).getByText("Shariah", { exact: true })).toHaveCount(0);
 
-  await expect(page.getByText("Coins you can buy with ringgit on Hata or Luno Malaysia, both registered with the Securities Commission Malaysia.")).toBeVisible();
+  // The note stopped naming Malaysian exchanges when the app stopped being
+  // Malaysia-only (16 Dec 2026). The Shariah source below it still names where
+  // the lists and the ruling come from, which is the part that is a claim.
+  await expect(page.getByText("Live prices for coins, stocks and more on Solana.")).toBeVisible();
   const source = page.getByText(/^Shariah status: SC Shariah Advisory Council · Lists from Hata and Luno, checked 5 Dec 2026$/);
   await expect(source).toBeVisible();
   const sc = source.getByRole("link", { name: "SC Shariah Advisory Council" });
@@ -127,7 +134,7 @@ test("Shariah: only ruled coins, and the choice is kept in the address", async (
   const asked = await fakeCoins(page);
   await page.goto("/market");
   await pickList(page, "Shariah");
-  await expect(page.getByRole("button", { name: "Which list: Shariah" })).toBeVisible();
+  await expect(currentList(page, "Shariah")).toBeVisible();
   await expect(page).toHaveURL(/\/market\?filter=shariah$/);
   // Filtering is local: no second CoinGecko list call.
   expect(asked.filter((q) => q.startsWith("segment=top"))).toHaveLength(1);
@@ -139,7 +146,7 @@ test("Shariah: only ruled coins, and the choice is kept in the address", async (
 
   // It survives a reload, and going back to All clears it from the address.
   await page.reload();
-  await expect(page.getByRole("button", { name: "Which list: Shariah" })).toBeVisible();
+  await expect(currentList(page, "Shariah")).toBeVisible();
   await pickList(page, "All");
   await expect(page).toHaveURL(/\/market$/);
   await expect(page.getByRole("link", { name: /Dogecoin/ })).toBeVisible();
@@ -148,16 +155,20 @@ test("Shariah: only ruled coins, and the choice is kept in the address", async (
 test("old ?segment links open the right list, and Stablecoins carries no Shariah source", async ({ page }) => {
   await fakeCoins(page);
   await page.goto("/market?segment=top");
-  await expect(page.getByRole("button", { name: "Which list: All" })).toBeVisible();
+  await expect(currentList(page, "All")).toBeVisible();
   await expect(page.getByRole("link", { name: /Solana/ })).toBeVisible();
-  // Stocks waits for STOCKS_ENABLED (round 1): not in the picker, and an old
-  // link lands on the coins list rather than an empty one.
+  // Stocks waits for STOCKS_ENABLED (round 1). The menu names it so the shape
+  // of the market is honest, marked "Coming next" and impossible to pick, and
+  // an old link lands on the coins list rather than an empty one.
   await page.goto("/market?segment=stocks");
-  await expect(page.getByRole("button", { name: "Which list: All" })).toBeVisible();
+  await expect(currentList(page, "All")).toBeVisible();
   await page.getByRole("button", { name: /^Which list:/ }).click();
-  await expect(page.getByRole("option", { name: /^Stocks/ })).toHaveCount(0);
-  await page.getByRole("option", { name: /^Stable/ }).click();
-  await expect(page.getByRole("button", { name: "Which list: Stable" })).toBeVisible();
+  const stocks = page.getByRole("option", { name: /^Stocks/ });
+  await expect(stocks).toContainText("Coming next");
+  await expect(stocks).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await pickList(page, "Stable");
+  await expect(currentList(page, "Stable")).toBeVisible();
   await expect(page.getByText(/^Shariah status:/)).toHaveCount(0);
 });
 

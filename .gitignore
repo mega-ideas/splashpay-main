@@ -42,3 +42,4 @@ design/round1/
 
 # The e2e build, kept apart from the demo's .next (14 Dec).
 .next-e2e/
+.e2e-*.txt

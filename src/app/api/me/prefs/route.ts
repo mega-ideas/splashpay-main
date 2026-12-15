@@ -6,6 +6,7 @@ import { handle, json } from "@/server/http";
 import { ensureUser, requireWallet } from "@/server/wallet-auth";
 import { clientKey, rateLimit } from "@/server/rate-limit";
 import { APPEARANCES, CARD_COLORS, DEFAULT_PREFS, PALETTES, isSafeImageUrl, type Prefs } from "@/lib/prefs";
+import { DISPLAY_CURRENCIES, isDisplayCurrency } from "@/lib/currency";
 
 // The signed-in user's look and card design (D56-D58). Wallet proof required,
 // as for /api/activity. Nothing here moves or holds money.
@@ -23,6 +24,9 @@ function view(row: Row | undefined): Prefs {
     cardNftImageUrl: row.cardNftImageUrl ?? null,
     cardNftCheckedAt: row.cardNftCheckedAt?.toISOString() ?? null,
     cardWaitlistAt: row.cardWaitlistAt?.toISOString() ?? null,
+    // A code the column holds but this build no longer knows is read as unset,
+    // so the browser's locale decides rather than the screen breaking.
+    displayCurrency: isDisplayCurrency(row.displayCurrency) ? row.displayCurrency : null,
   };
 }
 
@@ -55,6 +59,8 @@ const Patch = z
     cardNftImageUrl: z.string().max(2048).refine(isSafeImageUrl).nullable(),
     /** true marks "Join the waitlist" now; nothing is issued. */
     cardWaitlist: z.literal(true),
+    /** null puts the user back on their browser's locale. */
+    displayCurrency: z.enum(DISPLAY_CURRENCIES).nullable(),
   })
   .partial()
   .strict();
@@ -79,6 +85,7 @@ export async function PATCH(req: Request) {
       set.cardNftImageUrl = body.cardNftImageUrl ?? null;
       set.cardNftCheckedAt = body.cardNftAssetId ? now : null;
     }
+    if (body.displayCurrency !== undefined) set.displayCurrency = body.displayCurrency;
     if (body.cardWaitlist) set.cardWaitlistAt = now;
     if (row) await db.update(userPrefs).set(set).where(eq(userPrefs.userId, user.id));
     else await db.insert(userPrefs).values({ userId: user.id, ...set });

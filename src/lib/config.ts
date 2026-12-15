@@ -56,6 +56,12 @@ export const publicConfig = {
   stocks: process.env.NEXT_PUBLIC_STOCKS_ENABLED === "true",
   collect: process.env.NEXT_PUBLIC_COLLECT_ENABLED === "true",
   split: process.env.NEXT_PUBLIC_SPLIT_ENABLED === "true",
+  /**
+   * The practice trading account (16 Dec 2026): real CoinGecko prices, real
+   * arithmetic, money that does not exist. Every screen that shows it says so,
+   * and when a real exchange is configured the live path takes over.
+   */
+  demoTrading: process.env.NEXT_PUBLIC_DEMO_TRADING_ENABLED === "true",
   funds: process.env.NEXT_PUBLIC_FUNDS_ENABLED === "true",
   /**
    * The design-only screens in src/lib/concepts.ts — savings, bills, rewards,
@@ -85,7 +91,7 @@ export const publicConfig = {
 } as const;
 
 /** The flags above that gate a whole part of the app. */
-export type FeatureFlag = "perps" | "stocks" | "collect" | "split" | "funds" | "concepts" | "saveWin" | "fiat";
+export type FeatureFlag = "perps" | "stocks" | "collect" | "split" | "funds" | "concepts" | "saveWin" | "fiat" | "demoTrading";
 
 /** Privy's chain id for the configured cluster. */
 export const privyChain = publicConfig.cluster === "mainnet-beta" ? "solana:mainnet" : "solana:devnet";

@@ -82,8 +82,10 @@ test("home, signed in: balance from the wallet and both units", async ({ page })
   await expect(page.getByText("@sky", { exact: true })).toBeVisible();
   // 25 USDC at RM 4.19 (faked CoinGecko rate).
   await expect(page.locator('[aria-label="RM 104.75"]')).toBeVisible();
-  await page.getByRole("radio", { name: "USD" }).click();
-  await expect(page.getByRole("radio", { name: "USD" })).toHaveAttribute("aria-checked", "true");
+  // en-MY opens in ringgit; the chip switches the whole app, not one screen.
+  await page.getByRole("button", { name: "Show amounts in - MYR" }).click();
+  await page.getByRole("dialog", { name: "Show amounts in" }).getByRole("radio", { name: /^USD/ }).click();
+  await expect(page.getByRole("button", { name: "Show amounts in - USD" })).toBeVisible();
   await expect(page.locator('[aria-label="US$ 25.00"]')).toBeVisible();
   // Round 1: Assets left the nav; tapping the balance opens it.
   await expect(page.getByRole("main").getByRole("link", { name: "See your assets" })).toHaveAttribute("href", "/assets");
