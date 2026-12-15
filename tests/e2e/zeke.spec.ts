@@ -137,8 +137,10 @@ test("“Pay Aisyah RM50” → draft → approve sheet; the test wallet can't s
   const card = page.getByLabel("Draft: RM 50.00 to @aisyah");
   await expect(card.getByText("Ready for you to approve")).toBeVisible();
   await expect(card.getByText("@aisyah · saved recipient")).toBeVisible();
-  // The token it pays in (the balance that covers it), free, and Zeke's limit.
-  await expect(card.getByText(/^Pays in USDC · Free · expires /)).toBeVisible();
+  // The token it pays in (the balance that covers it) and Zeke's limit. "Free"
+  // sits between them only where fees are sponsored, and they are not here -
+  // the draft drops the word rather than promise it, which is the point.
+  await expect(card.getByText(/^Pays in USDC · expires /)).toBeVisible();
   await expect(card.getByText(LIMIT_LINE)).toBeVisible();
   await expect(card.getByText(/balance is too low/)).toHaveCount(0);
   // One primary action; Edit and Cancel are text links (still 44 px to tap). Edit opens Send prefilled.

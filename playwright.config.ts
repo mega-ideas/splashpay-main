@@ -30,7 +30,12 @@ const phone = {
 const serverEnv: Record<string, string> = {
   NEXT_PUBLIC_SOLANA_CLUSTER: "devnet",
   NEXT_PUBLIC_JUDGE_MODE: "true",
-  NEXT_PUBLIC_FEES_SPONSORED: "true",
+  // What ships. .env.example has this false and nothing turns it on, so a
+  // suite running with it true was checking an approve sheet nobody is
+  // served: it read "Paid by Splashz" while every real customer reads
+  // "Under RM 0.01, from your SOL". networkFeeLabel's unit test still pins
+  // both wordings, so the sponsored one keeps its cover.
+  NEXT_PUBLIC_FEES_SPONSORED: "false",
   // Cash accounts are a concept behind a flag; the tests turn it on so the
   // tab exists to be checked, rather than depending on a developer's .env.
   NEXT_PUBLIC_FIAT_ENABLED: "true",
