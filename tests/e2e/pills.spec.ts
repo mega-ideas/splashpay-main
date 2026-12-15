@@ -108,7 +108,10 @@ test("Market: the title says which market you are in, and opens the way to chang
   // big enough to hit, not a background of its own.
   await expect(title).toBeVisible();
   const box = (await title.boundingBox())!;
-  expect(box.height, "the title is a real target").toBeGreaterThanOrEqual(44);
+  // 44 CSS px, allowing for the sub-pixel the browser rounds it to: a
+  // min-h-11 control measures 43.99999809 on some devices, and a test that
+  // calls that a small target fails on arithmetic rather than on design.
+  expect(box.height, "the title is a real target").toBeGreaterThan(43.5);
   const shades = await title.evaluate((el) => {
     let bg = getComputedStyle(el).backgroundColor;
     let n: HTMLElement | null = el as HTMLElement;
