@@ -18,6 +18,7 @@ import { PayReviewScreen, defaultPick, optionKey, optionStates } from "@/compone
 import { PayQrSheet } from "@/components/pay/pay-qr-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
+import { EXPIRED_BLOCKHASH_MESSAGE, isExpiredBlockhash } from "@/lib/client/tx-errors";
 import { postJson, useBalances } from "@/lib/client/hooks";
 import { base64ToBytes, waitForPaid } from "@/lib/client/pay";
 import { formatRinggit, formatUnits } from "@/lib/money";
@@ -68,6 +69,9 @@ export function MenuScreen({
   // and a symbol no longer identifies one.
   const [picked, setPicked] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<CreatedCheckout | null>(null);
+  // When the transaction in `checkout` was built. The sheet uses it to stop
+  // offering a transaction whose network window has closed.
+  const [builtAt, setBuiltAt] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   /** The payment QR, when the bill is being paid by a wallet that isn't this phone. */
   const [qr, setQr] = useState(false);
@@ -145,6 +149,7 @@ export function MenuScreen({
         items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
       });
       setCheckout(c);
+      setBuiltAt(Date.now());
       if (openPayer) setQr(true);
       else setOpen(true);
     } catch (e) {
@@ -171,6 +176,21 @@ export function MenuScreen({
         .catch(() => null)) as { status?: string } | null;
       if (check?.status === "paid") {
         router.push(`/receipt/${id}`);
+        return;
+      }
+      // An expired payment window is the one failure we can be definite
+      // about: the network refused the transaction before it existed, so
+      // nothing moved. Say so, and put them back on the menu, because the
+      // transaction in hand is dead and only a fresh order can be paid.
+      // Tapping Pay again builds a new one.
+      if (isExpiredBlockhash(e)) {
+        setError(EXPIRED_BLOCKHASH_MESSAGE);
+        setPaying(false);
+        setStatus(null);
+        releaseHoldQuietly(wallet.address, id);
+        setCheckout(null);
+        setBuiltAt(null);
+        setOpen(false);
         return;
       }
       setError(e instanceof Error ? e.message : "The payment didn't go through.");
@@ -376,6 +396,20 @@ export function MenuScreen({
       {checkout && q ? (
         <ApproveSheet
           open={open}
+          builtAt={builtAt}
+          restarting={preparing}
+          onRestart={() => {
+            // The transaction on the table is past its network window. Give
+            // the bill back to today's limit and build a new order at the
+            // current price. The old checkout stays in place until the new
+            // one replaces it, because clearing it here would unmount this
+            // sheet and flicker it shut and open again mid-restart. Nothing
+            // can be signed meanwhile: the window being closed is what put
+            // this button here, and it stays closed until `builtAt` moves.
+            releaseHoldQuietly(wallet.address, checkout.orderId);
+            setError(null);
+            void startPayment();
+          }}
           onClose={() => {
             // Closed without paying: the bill goes back to today's limit (the
             // next "Pay" builds a fresh order).

@@ -5,6 +5,7 @@ import { PrivyProvider, useAddFunds, usePrivy } from "@privy-io/react-auth";
 import { useExportWallet, useSignAndSendTransaction, useSignMessage, useWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions, getBase58Decoder } from "@solana/kit";
 import { privyChain, publicConfig, publicWsUrl } from "@/lib/config";
+import { isExpiredBlockhash, PaymentWindowClosedError } from "@/lib/client/tx-errors";
 import { cardTopUpOptions, type CardMethod, type TopUpCurrency } from "@/lib/card-topup";
 
 /**
@@ -145,13 +146,26 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
   const signAndSend = useCallback(
     async (wire: Uint8Array, opts?: { sponsor?: boolean }) => {
       if (!wallet) throw new Error("No wallet yet. Sign in first.");
-      const { signature } = await signAndSendTransaction({
-        transaction: wire,
-        wallet,
-        chain: privyChain,
-        options: { sponsor: opts?.sponsor ?? publicConfig.feesSponsored },
-      });
-      return getBase58Decoder().decode(signature);
+      try {
+        const { signature } = await signAndSendTransaction({
+          transaction: wire,
+          wallet,
+          chain: privyChain,
+          options: { sponsor: opts?.sponsor ?? publicConfig.feesSponsored },
+        });
+        return getBase58Decoder().decode(signature);
+      } catch (e) {
+        // A transaction carries a blockhash good for about a minute, and the
+        // minute is spent reading the approve sheet. Past it the network
+        // refuses the transaction outright, and the wallet reports that as
+        // "Something went wrong" - which reads, to someone paying for a
+        // coffee, as though their money might be somewhere. It is not:
+        // nothing was ever accepted. Translating it here means every flow
+        // that already shows e.message says so, without any of them needing
+        // to know what a blockhash is.
+        if (isExpiredBlockhash(e)) throw new PaymentWindowClosedError(e);
+        throw e;
+      }
     },
     [wallet, signAndSendTransaction],
   );
