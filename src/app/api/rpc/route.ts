@@ -1,5 +1,5 @@
 import { rawRpc } from "@/server/solana";
-import { handle } from "@/server/http";
+import { handle, sameSiteBrowserRequest } from "@/server/http";
 import { clientKey, rateLimit } from "@/server/rate-limit";
 
 // The browser's RPC. Keeps the Helius key on the server and only forwards the
@@ -26,9 +26,10 @@ const ALLOWED = new Set([
 const MAX_BODY = 64 * 1024;
 
 export async function POST(req: Request) {
-  // Browsers only: another site's page can't use our Helius quota.
-  const origin = req.headers.get("origin");
-  if (origin && origin !== new URL(req.url).origin) return Response.json({ error: "Cross-site requests aren't allowed" }, { status: 403 });
+  // Browsers only: another site's page can't use our Helius quota. The host
+  // comparison lives in sameSiteBrowserRequest, which explains why comparing
+  // whole origins cannot work behind a proxy that terminates TLS.
+  if (!sameSiteBrowserRequest(req)) return Response.json({ error: "Cross-site requests aren't allowed" }, { status: 403 });
   try {
     rateLimit("rpc", clientKey(req));
   } catch (e) {
