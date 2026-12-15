@@ -13,6 +13,7 @@ import { ApproveSheet } from "@/components/pay/approve-sheet";
 import { SuccessTick } from "@/components/pay/success-tick";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, usePrices } from "@/lib/client/hooks";
+import { arrivedAt, buildTooOldToSign, STALE_BUILD_MESSAGE } from "@/lib/client/tx-errors";
 import { base64ToBytes } from "@/lib/client/pay";
 import { cachedWalletProof, pollRecord, proofJson, releaseHoldQuietly, RequestError, useWalletProof } from "@/lib/client/wallet-proof";
 import { findLookalike, type KnownAddress } from "@/lib/lookalike";
@@ -208,6 +209,9 @@ export function CashOutScreen({ initialRoute = "hata" }: { initialRoute?: Exchan
   const [amount, setAmount] = useState("20");
   const [picked, setPicked] = useState<TokenSymbol | null>(null);
   const [built, setBuilt] = useState<Built | null>(null);
+  // When that build arrived, on this device's clock. Checked before signing:
+  // the blockhash inside it is only good for about a minute.
+  const [builtAt, setBuiltAt] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
   // Once the wallet has signed, the amount stays held even if the sheet closes.
   const [signed, setSigned] = useState(false);
@@ -274,6 +278,7 @@ export function CashOutScreen({ initialRoute = "hata" }: { initialRoute?: Exchan
       const proof = await getProof();
       const b = await proofJson<Built>("/api/cash-out/build", proof, { exchange: route, symbol, amountSen: sen.toString() });
       setBuilt(b);
+      setBuiltAt(arrivedAt());
       setSigned(false);
       setSheet(true);
     } catch (e) {
@@ -285,6 +290,15 @@ export function CashOutScreen({ initialRoute = "hata" }: { initialRoute?: Exchan
 
   async function confirm() {
     if (!built) return;
+    // Never hand the wallet a transaction the network will refuse. Past the
+    // window it fails as "Something went wrong" over a retry button that
+    // re-sends the same dead transaction, and our own Cancel is disabled by
+    // then because a payment is in flight. Stopping here, before `busy`, is
+    // what keeps this sheet answerable.
+    if (buildTooOldToSign(builtAt, arrivedAt())) {
+      setError(STALE_BUILD_MESSAGE);
+      return;
+    }
     setBusy(true);
     setError(null);
     setStatus("Waiting for your approval…");

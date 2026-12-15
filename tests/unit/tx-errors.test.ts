@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildTooOldToSign,
   EXPIRED_BLOCKHASH_MESSAGE,
   isExpiredBlockhash,
   PaymentWindowClosedError,
   SIGNING_WINDOW_MS,
   signingWindowClosed,
+  STALE_BUILD_MESSAGE,
   WALLET_PATIENCE_MS,
   walletStopped,
 } from "@/lib/client/tx-errors";
@@ -148,5 +150,43 @@ describe("when to let someone off a stuck payment", () => {
   it("waits rather than guess, before the clock has been read", () => {
     expect(walletStopped({ busy: true, waitingSince: 0, now: 120_000 })).toBe(false);
     expect(walletStopped({ busy: true, waitingSince: null, now: T })).toBe(false);
+  });
+});
+
+describe("refusing to sign a stale build", () => {
+  const T = 1_000_000;
+
+  it("signs a fresh one", () => {
+    expect(buildTooOldToSign(T, T + 1_000)).toBe(false);
+    expect(buildTooOldToSign(T, T + SIGNING_WINDOW_MS)).toBe(false);
+  });
+
+  it("refuses one past the window", () => {
+    expect(buildTooOldToSign(T, T + SIGNING_WINDOW_MS + 1)).toBe(true);
+  });
+
+  it("has nothing to say before anything is built", () => {
+    // These flows call it on every confirm, including the first one, where a
+    // true would block a payment that was never stale.
+    expect(buildTooOldToSign(null, T)).toBe(false);
+    expect(buildTooOldToSign(undefined, T)).toBe(false);
+    expect(buildTooOldToSign(0, T)).toBe(false);
+  });
+
+  it("agrees with the sheet about when the window closes", () => {
+    // Two routes to the same question - the café sheet asks before offering,
+    // these flows ask before signing - so a build the sheet still offers must
+    // never be one this refuses.
+    const atEdge = T + SIGNING_WINDOW_MS;
+    expect(signingWindowClosed({ builtAt: T, now: atEdge, canRestart: true })).toBe(false);
+    expect(buildTooOldToSign(T, atEdge)).toBe(false);
+    expect(signingWindowClosed({ builtAt: T, now: atEdge + 1, canRestart: true })).toBe(true);
+    expect(buildTooOldToSign(T, atEdge + 1)).toBe(true);
+  });
+
+  it("tells someone what to do, without saying 'blockhash'", () => {
+    expect(STALE_BUILD_MESSAGE).not.toMatch(/blockhash/i);
+    expect(STALE_BUILD_MESSAGE).toMatch(/nothing has moved/i);
+    expect(STALE_BUILD_MESSAGE).toMatch(/again/i);
   });
 });

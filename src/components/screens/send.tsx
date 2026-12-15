@@ -16,6 +16,7 @@ import { SentReceipt } from "@/components/send/sent-receipt";
 import { useContacts } from "@/components/screens/recipients";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { useBalances, useJson, usePrices } from "@/lib/client/hooks";
+import { arrivedAt, buildTooOldToSign, STALE_BUILD_MESSAGE } from "@/lib/client/tx-errors";
 import { base64ToBytes } from "@/lib/client/pay";
 import { pollRecord, proofJson, releaseHoldQuietly, RequestError, useWalletProof } from "@/lib/client/wallet-proof";
 import { checkHandle, normalizeHandle } from "@/lib/handles";
@@ -188,6 +189,9 @@ export function SendScreen({
   const tokens = tokensFor(publicConfig.cluster);
   const [picked, setPicked] = useState<TokenSymbol | null>(initialToken);
   const [built, setBuilt] = useState<Built | null>(null);
+  // When that build arrived, on this device's clock. Checked before signing:
+  // the blockhash inside it is only good for about a minute.
+  const [builtAt, setBuiltAt] = useState<number | null>(null);
   const [sheet, setSheet] = useState(false);
   // Once the wallet has signed, the amount stays held even if the sheet closes.
   const [signed, setSigned] = useState(false);
@@ -276,6 +280,7 @@ export function SendScreen({
         amountSen: sen.toString(),
       });
       setBuilt(b);
+      setBuiltAt(arrivedAt());
       setSigned(false);
       setAcked(!b.firstTime);
       setSheet(true);
@@ -288,6 +293,15 @@ export function SendScreen({
 
   async function confirm() {
     if (!built || !address) return;
+    // Never hand the wallet a transaction the network will refuse. Past the
+    // window it fails as "Something went wrong" over a retry button that
+    // re-sends the same dead transaction, and our own Cancel is disabled by
+    // then because a payment is in flight. Stopping here, before `busy`, is
+    // what keeps this sheet answerable.
+    if (buildTooOldToSign(builtAt, arrivedAt())) {
+      setError(STALE_BUILD_MESSAGE);
+      return;
+    }
     setBusy(true);
     setError(null);
     setStatus("Waiting for your approval…");

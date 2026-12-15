@@ -18,7 +18,7 @@ import { PayReviewScreen, defaultPick, optionKey, optionStates } from "@/compone
 import { PayQrSheet } from "@/components/pay/pay-qr-sheet";
 import { useSplashWallet } from "@/components/wallet/wallet-provider";
 import { proofJson, releaseHoldQuietly, useWalletProof } from "@/lib/client/wallet-proof";
-import { EXPIRED_BLOCKHASH_MESSAGE, isExpiredBlockhash } from "@/lib/client/tx-errors";
+import { arrivedAt, EXPIRED_BLOCKHASH_MESSAGE, isExpiredBlockhash } from "@/lib/client/tx-errors";
 import { postJson, useBalances } from "@/lib/client/hooks";
 import { base64ToBytes, waitForPaid } from "@/lib/client/pay";
 import { formatRinggit, formatUnits } from "@/lib/money";
@@ -149,7 +149,7 @@ export function MenuScreen({
         items: Object.entries(cart).map(([id, qty]) => ({ id, qty })),
       });
       setCheckout(c);
-      setBuiltAt(Date.now());
+      setBuiltAt(arrivedAt());
       if (openPayer) setQr(true);
       else setOpen(true);
     } catch (e) {

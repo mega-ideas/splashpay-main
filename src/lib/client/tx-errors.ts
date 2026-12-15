@@ -111,3 +111,39 @@ export function walletStopped(a: { busy?: boolean; waitingSince?: number | null;
   if (!a.busy || !a.waitingSince) return false;
   return a.now - a.waitingSince > WALLET_PATIENCE_MS;
 }
+
+/**
+ * What to tell someone whose build went stale before they approved it.
+ *
+ * Used where there is no re-quote to offer in place, so it has to say what to
+ * do next. The café sheet has a "Start again" button instead and says its own
+ * thing; these flows send the person back to the amount they typed, which is
+ * still on the screen behind the sheet.
+ */
+export const STALE_BUILD_MESSAGE = "This has been open a while, so its price and network window are out of date. Close this and set it up again - nothing has moved.";
+
+/**
+ * Is this build too old to hand to a wallet?
+ *
+ * Called just before signing. Signing past the window fails, and the failure
+ * is not a retry: the wallet shows "Something went wrong" over a button that
+ * re-sends the same dead transaction. Refusing early keeps the sheet alive
+ * and the person in control.
+ */
+export function buildTooOldToSign(builtAt: number | null | undefined, now: number): boolean {
+  if (!builtAt) return false;
+  return now - builtAt > SIGNING_WINDOW_MS;
+}
+
+/**
+ * This device's clock, for stamping when a build arrived.
+ *
+ * The server's clock is not used on purpose: every comparison here is between
+ * two readings of the same clock, so skew between the two machines cannot
+ * make a fresh build look stale or the other way round. Wrapping the call
+ * also keeps React's purity rule satisfied, which cannot tell that these
+ * readings happen in event handlers rather than during a render.
+ */
+export function arrivedAt(): number {
+  return Date.now();
+}
