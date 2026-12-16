@@ -124,6 +124,29 @@ Added 5 Dec 2026 at the owner's request for a strong Rust backend. It supersedes
   one placing an order. Nothing is quoted, filled or charged until all of `EXCHANGE_API_BASE`, `EXCHANGE_API_KEY`
   and `EXCHANGE_API_SECRET` are set, over https.
 
+## 16 Dec 2026: the landing page and the app get separate addresses
+
+- **Two hosts, one deployment.** `splashz.vercel.app` serves the landing page at `/`; the app answers on
+  `splashz-wallet.vercel.app`. `src/proxy.ts` tells them apart by host, with the decision in
+  `src/lib/landing-host.ts` beside the admin rule it sits next to. Host rather than path: moving the app under
+  `/app` would have renamed every route in it and every link, redirect and test that names one, to change which
+  address a visitor types.
+- **`wallet.splashz.vercel.app` is not obtainable.** Vercel reserves `*.vercel.app` subdomains and refuses it with
+  403 on every plan, so the app's host is `splashz-wallet.vercel.app` for now. It is one variable, `WALLET_HOST`:
+  on a real domain, `wallet.splashz.app` needs no code change. Rebuild the landing with `LANDING_APP_URL` to match.
+- **One origin owns sign-in.** Privy keeps its session per origin, so anyone who signed in on the marketing host
+  would reach the wallet signed out. Everything but `/` on the marketing host is therefore redirected (307, not
+  308 - a permanent redirect would outlive `WALLET_HOST` in every browser that saw it) to the same path on the
+  app's host, and the landing's "Open Splashz" names that host outright. The APIs, the build output, files and
+  `/landing` itself are never redirected, and neither is the admin host, which `adminRouting` has already judged.
+  A redirect keeps the printed table QR codes under `/m` working, since the path survives the hop.
+- **The screen is Sign in,** at `/sign-in`. "Welcome to Splashz." named a screen whose only job is signing you in,
+  and the landing page does the welcoming. `/welcome` still answers, redirecting: it is the address the earlier
+  landing pages and the QR material were built against, and a printed link cannot be reissued.
+- **Unset `WALLET_HOST` and the app answers at `/` everywhere,** which is what a local run and the end-to-end
+  suite want; a local host stays on the app even when it is set, so configuring it cannot quietly replace the app
+  you are working on.
+
 ## Design system: Splashz white fintech (D45–D49)
 
 Replaces Calm solid and Aurora glass (6 Dec 2026). Spec section 7a has the tokens and the five-style table.

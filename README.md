@@ -6,8 +6,13 @@ Splash Pay is a non-custodial mobile web payments app on Solana, by Move Labs Te
 
 Built for the CoinGecko x Superteam "Long Tail" hackathon, Consumer Apps track.
 
-- Live link: _added at deploy_
+- Live link: **https://splashz.vercel.app** - the landing page. "Open Splashz" opens the app.
+- The app itself: **https://splashz-wallet.vercel.app** - sign in there, not on the landing page. Privy keeps its
+  session per origin, so the two addresses do not share one; the landing's button points straight at the app.
 - 3-minute video: _added at submission_
+
+The deploy runs on Solana **devnet** with judge mode on, so a judge can click through every flow without funding a
+mainnet wallet. The demo shop is labelled "Demo shop by Move Labs" on every screen.
 
 ## Run it in judge mode (devnet, under 5 minutes)
 

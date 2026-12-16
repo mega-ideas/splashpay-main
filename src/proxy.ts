@@ -38,14 +38,25 @@ export function proxy(request: NextRequest) {
   const landing = landingRouting({
     host: request.headers.get("host") ?? request.nextUrl.host,
     pathname: request.nextUrl.pathname,
-    // Not a secret: a host name. Read here directly because the proxy must not
+    // Not secrets: host names. Read here directly because the proxy must not
     // pull in server-only modules.
     walletHost: process.env.WALLET_HOST,
+    adminHost: process.env.ADMIN_HOST,
   });
   if (landing.kind === "rewrite") {
     const url = request.nextUrl.clone();
     url.pathname = landing.pathname;
     return NextResponse.rewrite(url);
+  }
+  if (landing.kind === "redirect") {
+    const url = request.nextUrl.clone();
+    url.host = landing.host;
+    url.port = "";
+    url.protocol = "https:";
+    // 307, not 308: the method and body survive either way, but a permanent
+    // redirect is cached by the browser indefinitely, so clearing WALLET_HOST
+    // later would not undo it for anyone who had already been sent across.
+    return NextResponse.redirect(url, 307);
   }
 
   return NextResponse.next();

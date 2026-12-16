@@ -29,7 +29,13 @@ export function isAdminPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/api/admin" || pathname.startsWith("/api/admin/");
 }
 
-function passesThrough(pathname: string): boolean {
+/**
+ * Paths no host rule may touch: the APIs, the build output and any file.
+ * Exported because lib/landing-host.ts has to honour exactly the same set -
+ * two copies of this would drift, and the day they did a redirect would start
+ * eating /api or a font.
+ */
+export function passesThrough(pathname: string): boolean {
   return (
     pathname === "/api" ||
     pathname.startsWith("/api/") ||

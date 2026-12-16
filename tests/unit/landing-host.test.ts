@@ -26,13 +26,58 @@ describe("landing host", () => {
     expect(at(WALLET.toUpperCase(), "/")).toEqual({ kind: "next" });
   });
 
-  // Only "/" moves. A deep link, an API call and the table QR codes under /m
-  // have to keep working on either host - a printed code cannot be reissued.
-  it("leaves every path but the root alone, on both hosts", () => {
-    for (const path of ["/market", "/sign-in", "/m/kopi-corner/t/1", "/api/fx", "/business"]) {
-      expect(at("splashz.vercel.app", path)).toEqual({ kind: "next" });
+  it("leaves every path on the app's own host alone", () => {
+    for (const path of ["/", "/market", "/sign-in", "/m/kopi-corner/t/1", "/api/fx", "/business"]) {
       expect(at(WALLET, path)).toEqual({ kind: "next" });
     }
+  });
+
+  // One origin owns sign-in. The app answers on both hosts, and Privy keeps
+  // its session per origin, so signing in on the marketing host would strand
+  // the visitor signed out the moment they crossed to the wallet.
+  it("sends the app's own paths on the marketing host to the app's host", () => {
+    for (const path of ["/market", "/sign-in", "/assets", "/business", "/m/kopi-corner/t/1"]) {
+      expect(at("splashz.vercel.app", path)).toEqual({ kind: "redirect", host: WALLET });
+    }
+  });
+
+  // The APIs, the build output and files are never redirected: a redirect
+  // there would eat a font or break a fetch rather than move a visitor.
+  it("never touches the APIs, build output or files", () => {
+    for (const path of [
+      "/api",
+      "/api/fx",
+      "/_next/static/chunk.js",
+      "/favicon.ico",
+      "/manifest.webmanifest",
+      "/brand/splashz-swirl.webp",
+      // The landing's own artwork, which sits OUTSIDE /landing and so depends
+      // on the file rule alone. Redirect these and the page loads with no
+      // pictures, which is the most visible way this could break.
+      "/splashz/blueprint/hero-pay.webp",
+      "/landing/geist-variable.woff2",
+    ]) {
+      expect(at("splashz.vercel.app", path)).toEqual({ kind: "next" });
+    }
+  });
+
+  // The landing page itself and its artwork are served from the marketing
+  // host - redirecting them would bounce the page away from its own images.
+  it("serves the landing page's own files where they are", () => {
+    for (const path of ["/landing", "/landing/index.html", "/landing/art/mark.svg"]) {
+      expect(at("splashz.vercel.app", path)).toEqual({ kind: "next" });
+    }
+  });
+
+  // adminRouting answers "next" for /admin on the admin host, so without an
+  // explicit pass the redirect below would send the whole admin area away.
+  it("leaves the admin host to the admin area", () => {
+    const admin = (pathname: string) =>
+      landingRouting({ host: "admin.splashz.xyz", pathname, walletHost: WALLET, adminHost: "admin.splashz.xyz" });
+    expect(admin("/")).toEqual({ kind: "next" });
+    expect(admin("/admin/shops")).toEqual({ kind: "next" });
+    // And with ADMIN_HOST unset, the documented default is still not marketing.
+    expect(landingRouting({ host: "admin.splashz.xyz", pathname: "/admin", walletHost: WALLET })).toEqual({ kind: "next" });
   });
 
   // Called directly, not through at(): passing undefined to a parameter with
